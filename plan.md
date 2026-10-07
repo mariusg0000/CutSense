@@ -118,6 +118,8 @@ After M9: plan P2 (3D, surfaces, bitmap, STEP, Gerber, side profile, calculator,
 
 Open item (found in T2): text-to-outline conversion needs a font engine (FreeType or SkiaSharp) and is not yet assigned to a task. Text entities have no extents until then. Needed by scenarios 3 to 5 and 9; to be proposed to the user before T7 starts.
 
+Open item (found in T4): Fillet, Intersection Points, Break At Intersections, Break at points and Remove overlaps ([cad-editing](specs/design/cad-editing.md)) are not in T4; they are added to T19 with the other edit commands. Splines have no evaluation yet (convert to nothing).
+
 ## Dependencies
 
 T0 -> all. T1 -> T2 -> T3. T1 -> T4. T2 + T3 -> T5. T5 + T4 -> T6 -> T7 -> T8, T9, T10. T4 -> T11 -> T12 (needs T6). T7..T12 -> T13 -> T14. T3 -> T15. T3 -> T16 -> T17 -> T18 -> T19, T20. T14 + T18 -> T21 -> T22.
@@ -132,7 +134,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T1 | Geometry primitives | done |
 | T2 | Document model | done |
 | T3 | Native file, undo | done |
-| T4 | 2D geometry ops | todo |
+| T4 | 2D geometry ops | done |
 | T5 | Libraries and styles | todo |
 | T6 | MOP base model | todo |
 | T7 | Profile | todo |
