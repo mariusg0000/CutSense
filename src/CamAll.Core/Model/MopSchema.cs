@@ -55,6 +55,15 @@ public static class MopProp
     public const string FinishStepover = nameof(FinishStepover);
     public const string FinishStepoverAtTargetDepth = nameof(FinishStepoverAtTargetDepth);
     public const string RegionFillStyle = nameof(RegionFillStyle);
+    public const string DrillingMethod = nameof(DrillingMethod);
+    public const string HoleDiameter = nameof(HoleDiameter);
+    public const string PeckDistance = nameof(PeckDistance);
+    public const string RetractHeight = nameof(RetractHeight);
+    public const string Dwell = nameof(Dwell);
+    public const string SpiralFlatBase = nameof(SpiralFlatBase);
+    public const string DrillLeadOut = nameof(DrillLeadOut);
+    public const string DrillLeadOutLength = nameof(DrillLeadOutLength);
+    public const string CustomScript = nameof(CustomScript);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -120,6 +129,15 @@ public static class MopSchema
         new(MopProp.FinishStepover, 0.0, K),
         new(MopProp.FinishStepoverAtTargetDepth, false, K),
         new(MopProp.RegionFillStyle, "OutsideOffsets", K),
+        new(MopProp.DrillingMethod, "CannedCycle", D),
+        new(MopProp.HoleDiameter, 0.0, D),
+        new(MopProp.PeckDistance, 0.0, D),
+        new(MopProp.RetractHeight, 1.0, D),
+        new(MopProp.Dwell, 0.0, D),
+        new(MopProp.SpiralFlatBase, true, D),
+        new(MopProp.DrillLeadOut, false, D),
+        new(MopProp.DrillLeadOutLength, 0.0, D),
+        new(MopProp.CustomScript, "", D),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

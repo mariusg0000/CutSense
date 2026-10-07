@@ -10,11 +10,19 @@ using CamAll.Core.Geometry;
 
 namespace CamAll.Core.Cam;
 
-public enum MoveType { Rapid, Line, ArcCw, ArcCcw }
+/// <summary>Drill: a canned cycle at End's XY; Script: text emitted as is (Custom Script of a drill hole).</summary>
+public enum MoveType { Rapid, Line, ArcCw, ArcCcw, Drill, Script }
 
 public enum FeedKind { None, Cut, Plunge, Stepover, LeadIn, LeadOut }
 
-public readonly record struct Move(MoveType Type, Point3 End, Point3 Center, FeedKind Feed)
+/// <summary>Canned drilling cycle: hole bottom Z, retract (R) Z, peck depth (0 = none) and dwell (0 = none).</summary>
+public sealed record DrillCycle(double Bottom, double Retract, double Peck, double Dwell);
+
+/// <summary>
+/// One tool move. A Drill move starts and ends at clearance height above the hole (End is where the
+/// tool is afterwards); a Script move leaves the tool where it was and carries its text in Script.
+/// </summary>
+public readonly record struct Move(MoveType Type, Point3 End, Point3 Center, FeedKind Feed, DrillCycle? Cycle = null, string? Script = null)
 {
     public bool IsArc => Type is MoveType.ArcCw or MoveType.ArcCcw;
 }
@@ -28,7 +36,7 @@ public sealed class Toolpath
     public Point3? Current => Moves.Count > 0 ? Moves[^1].End : null;
 
     /// <summary>Length of the feed moves (everything except rapids).</summary>
-    public double CutLength => LengthOf(m => m.Type != MoveType.Rapid);
+    public double CutLength => LengthOf(m => m.Type is MoveType.Line or MoveType.ArcCw or MoveType.ArcCcw);
 
     /// <summary>3D length of the moves that satisfy `pick`.</summary>
     public double LengthOf(Func<Move, bool> pick)
@@ -130,6 +138,36 @@ public sealed class PathWriter
             {
                 Line(end, feed);
             }
+        }
+    }
+
+    /// <summary>Drills a hole with a canned cycle from the clearance plane above `at`; the tool ends there.</summary>
+    public void Drill(Point3 at, DrillCycle cycle)
+    {
+        var above = new Point3(at.X, at.Y, _clearance);
+        Rapid(above);
+        _path.Moves.Add(new Move(MoveType.Drill, above, above, FeedKind.Plunge, cycle));
+    }
+
+    /// <summary>Adds text for the post processor to emit unchanged; the tool position is unchanged.</summary>
+    public void Script(string text)
+    {
+        var at = Current ?? new Point3(0, 0, _clearance);
+        _path.Moves.Add(new Move(MoveType.Script, at, at, FeedKind.None, null, text));
+    }
+
+    /// <summary>Follows the polyline in 3D: each end point keeps its own Z plus `zOffset`.</summary>
+    public void FollowSource(Polyline path, double zOffset, FeedKind feed)
+    {
+        foreach (var s in path.Segments)
+        {
+            var end = new Point3(s.End.X, s.End.Y, s.End.Z + zOffset);
+            if (s.IsArc)
+            {
+                var c = s.ToArc().Center;
+                Arc(end, new Point3(c.X, c.Y, end.Z), s.Bulge > 0, feed);
+            }
+            else if (s.End.DistanceTo(s.Start) > 1e-12) Line(end, feed);
         }
     }
 
