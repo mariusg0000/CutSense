@@ -3,6 +3,7 @@
 // HOW: Entity IDs are positive and never reused while the drawing exists (a counter only grows);
 // an entity that already has an ID (undo, load) keeps it if it is free. A drawing always has at
 // least one layer and exactly one active layer.
+using System.Text.Json.Nodes;
 using CamAll.Core.Geometry;
 
 namespace CamAll.Core.Model;
@@ -28,6 +29,7 @@ public sealed class Layer
     public bool Locked { get; set; }
     public string Tag { get; set; } = "";
     public List<Entity> Entities { get; } = new();
+    public JsonObject Extra { get; set; } = new();
     public int EntityCount => Entities.Count;
 }
 
@@ -55,6 +57,16 @@ public sealed class Drawing
     public ToolpathVisibility ToolpathVisibility { get; set; } = ToolpathVisibility.All;
     public CacheConflictAction CacheConflictAction { get; set; } = CacheConflictAction.Unspecified;
 
+    /// <summary>Properties of the file this version does not know; written back unchanged.</summary>
+    public JsonObject Extra { get; set; } = new();
+
+    /// <summary>Highest entity ID ever assigned; saved so IDs are not reused after a reload.</summary>
+    public int LastEntityId
+    {
+        get => _lastId;
+        set => _lastId = Math.Max(_lastId, value);
+    }
+
     public List<Layer> Layers { get; } = new();
     public Layer ActiveLayer { get; private set; }
 
@@ -70,6 +82,9 @@ public sealed class Drawing
         ActiveLayer = layer;
         return layer;
     }
+
+    /// <summary>Re-inserts a removed layer at its old position (undo).</summary>
+    public void InsertLayer(int index, Layer layer) => Layers.Insert(index, layer);
 
     public void SetActiveLayer(Layer layer)
     {

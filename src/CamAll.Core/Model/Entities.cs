@@ -5,6 +5,7 @@
 // sampled outline points, so rotated or scaled curves report their true extent within the
 // tolerance. Text outlines need the font engine and spline evaluation is not implemented yet: both
 // currently report no extent (text) or the control points (spline).
+using System.Text.Json.Nodes;
 using CamAll.Core.Geometry;
 
 namespace CamAll.Core.Model;
@@ -14,6 +15,9 @@ public abstract class Entity
     public int Id { get; internal set; }
     public string Tag { get; set; } = "";
     public Matrix4 Transform { get; set; } = Matrix4.Identity;
+
+    /// <summary>Properties of the file this version does not know; written back unchanged.</summary>
+    public JsonObject Extra { get; set; } = new();
 
     public abstract string TypeName { get; }
 
