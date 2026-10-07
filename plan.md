@@ -152,7 +152,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T11 | Skeleton spike | done (sampled Voronoi via Delaunator package, DP-simplified; works on rectangle, triangle, annulus, L, stadium, circle) |
 | T12 | V-Carve | done |
 | T13 | Post and gcode | done (Rebuild-before-post policy is applied by the app layer; Core always regenerates) |
-| T14 | CLI | todo |
+| T14 | CLI | done |
 | T15 | DXF | todo |
 | T16 | UI shell | todo |
 | T17 | Viewport | todo |

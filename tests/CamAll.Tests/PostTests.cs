@@ -567,3 +567,60 @@ public class GcodeOutputTests
         finally { Directory.Delete(folder, true); }
     }
 }
+
+public class SystemFolderTests
+{
+    [Fact]
+    public void Expand_ReplacesPathMacros()
+    {
+        Assert.Equal("/u/CamAll", SystemFolder.Expand("{$user}/CamAll", user: "/u"));
+        Assert.Equal("/c/x/h", SystemFolder.Expand("{$common}/x/{$home}", common: "/c", home: "h"));
+    }
+
+    [Fact]
+    public void EnsureCreated_MakesFoldersAndShippedContentOnceAndKeepsEdits()
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var system = new SystemFolder(root);
+            system.EnsureCreated();
+            Assert.All(SystemFolder.SubFolders, s => Assert.True(Directory.Exists(System.IO.Path.Combine(root, s))));
+            var libs = system.LoadLibraries();
+            Assert.Equal(new[] { "Standard-in", "Standard-mm" }, libs.Styles.Select(l => l.Name).OrderBy(n => n));
+            Assert.Equal(new[] { "Default-in", "Default-mm" }, libs.Tools.Select(l => l.Name).OrderBy(n => n));
+            Assert.Equal(5, libs.Posts.Count);
+            Assert.NotNull(libs.Tools.First(l => l.Name == "Default-mm").Find(4));
+            File.WriteAllText(System.IO.Path.Combine(system.Post, "Generic.campp"), "[Post File]\nedited\n");
+            system.EnsureCreated();
+            Assert.Equal("edited", system.LoadLibraries().Posts.First(p => p.Name == "Generic").Text("Post File"));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ProduceFromSavedDrawingAndSystemFolder_MatchesInMemoryRun()
+    {
+        var root = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var system = new SystemFolder(root);
+            system.EnsureCreated();
+            var d = new Drawing("box");
+            var circle = d.AddEntity(new CircleEntity { Center = Point3.Origin, Diameter = 20 });
+            var mop = d.Machining.AddMop(MopType.Profile, new[] { circle.Id });
+            mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+            mop.Properties.SetValue(MopProp.TargetDepth, -2.0);
+            mop.Properties.SetValue(MopProp.DepthIncrement, 1.0);
+            var path = System.IO.Path.Combine(root, "box.camall");
+            DrawingFile.Save(d, path);
+            var now = new DateTime(2026, 10, 7);
+            var loaded = GcodeProducer.Produce(DrawingFile.Load(path), system.LoadLibraries(), now).Text;
+            var memory = GcodeProducer.Produce(d, new GcodeLibraries(ShippedLibraries.Styles(), ShippedLibraries.Tools(), DefaultPosts.Shipped()), now).Text;
+            Assert.Equal(memory, loaded);
+            Assert.Contains("G21", loaded);
+            Assert.Contains("G1 ", loaded);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+}
