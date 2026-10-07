@@ -42,6 +42,12 @@ public sealed class Workspace
     public int DiagnosticLevel { get; set; } = 1;
     public int Backups { get; set; } = 2;
 
+    /// <summary>When true, edit commands bake transformations into the geometry instead of leaving a Transform matrix.</summary>
+    public bool AutoApplyTransformations { get; set; } = true;
+
+    /// <summary>Curve flattening tolerance for edit operations, scaled to the drawing units.</summary>
+    public double Tolerance => Drawing.Units == Units.Inch ? 0.0005 : 0.01;
+
     /// <summary>Increases with every change of the document, selection excluded; views use it to refresh caches.</summary>
     public int Revision { get; private set; }
 
@@ -161,6 +167,56 @@ public sealed class Workspace
     {
         layer ??= Drawing.ActiveLayer;
         Do($"Add {entity.TypeName}", () => Drawing.AddEntity(entity, layer), () => layer.Entities.Remove(entity));
+    }
+
+    /// <summary>Applies a ChangeSet as one undoable step.</summary>
+    public void Apply(string name, ChangeSet cs)
+    {
+        if (cs.IsEmpty) return;
+        var layer = cs.Layer ?? Drawing.ActiveLayer;
+        LayerOf(cs.Replaced.Select(r => r.Old).Concat(cs.Removed));
+        foreach (var (old, @new) in cs.Replaced) @new.Id = old.Id;
+        var removed = cs.Removed.Select(e => (Entity: e, Layer: LayerOfEntity(e), Index: LayerOfEntity(e).Entities.IndexOf(e)))
+            .OrderBy(x => x.Index).ToList();
+        var before = _selection.ToList();
+        var after = cs.Select ?? before.Select(e => cs.Replaced.Where(r => r.Old == e).Select(r => r.New).DefaultIfEmpty(e).First())
+            .Where(e => !cs.Removed.Contains(e)).ToList();
+        Do(name, () =>
+        {
+            foreach (var (old, @new) in cs.Replaced)
+            {
+                var l = LayerOfEntity(old);
+                l.Entities[l.Entities.IndexOf(old)] = @new;
+            }
+            foreach (var x in removed) x.Layer.Entities.Remove(x.Entity);
+            foreach (var e in cs.Added) Drawing.AddEntity(e, layer);
+            SetSelection(after);
+        }, () =>
+        {
+            SetSelection(before);
+            foreach (var e in cs.Added) Drawing.RemoveEntity(e);
+            foreach (var x in removed) x.Layer.Entities.Insert(Math.Min(x.Index, x.Layer.Entities.Count), x.Entity);
+            foreach (var (old, @new) in cs.Replaced)
+            {
+                var l = LayerOfEntity(@new);
+                l.Entities[l.Entities.IndexOf(@new)] = old;
+            }
+        });
+    }
+
+    private Layer LayerOfEntity(Entity e) =>
+        Drawing.Layers.FirstOrDefault(l => l.Entities.Contains(e)) ?? throw new ArgumentException("Entity is not in this drawing.");
+
+    private void LayerOf(IEnumerable<Entity> entities)
+    {
+        foreach (var e in entities) LayerOfEntity(e);
+    }
+
+    private void SetSelection(IEnumerable<Entity> entities)
+    {
+        _selection.Clear();
+        _selection.AddRange(entities);
+        SelectionChanged?.Invoke();
     }
 
     public void DeleteEntities(IEnumerable<Entity> entities)

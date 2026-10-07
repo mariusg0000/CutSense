@@ -30,6 +30,12 @@ public static class EntityTransform
                 result = new PolylineEntity();
                 Fill(((PolylineEntity)result).Shape, EntityConvert.Apply(x.Shape, total, tolerance));
                 break;
+            case RectangleEntity x when IsTranslation(total):
+                result = new RectangleEntity
+                {
+                    LowerLeft = total.Transform(x.LowerLeft), Width = x.Width, Height = x.Height, CornerRadius = x.CornerRadius,
+                };
+                break;
             case RectangleEntity x:
                 result = new PolylineEntity();
                 Fill(((PolylineEntity)result).Shape, EntityConvert.Apply(x.ToPolyline(), total, tolerance));
@@ -69,6 +75,75 @@ public static class EntityTransform
         }
         result.Tag = e.Tag;
         return result;
+    }
+
+    private static bool IsTranslation(Matrix4 m) =>
+        m[0, 0] == 1 && m[0, 1] == 0 && m[0, 2] == 0 && m[1, 0] == 0 && m[1, 1] == 1 && m[1, 2] == 0
+        && m[2, 0] == 0 && m[2, 1] == 0 && m[2, 2] == 1;
+
+    /// <summary>An exact copy (same type, Transform and Tag, ID 0).</summary>
+    public static Entity Copy(Entity e)
+    {
+        Entity r;
+        switch (e)
+        {
+            case LineEntity x:
+                var line = new LineEntity();
+                line.Points.AddRange(x.Points);
+                r = line;
+                break;
+            case PointListEntity x:
+                var points = new PointListEntity();
+                points.Points.AddRange(x.Points);
+                r = points;
+                break;
+            case PolylineEntity x:
+                var pl = new PolylineEntity();
+                Fill(pl.Shape, x.Shape);
+                r = pl;
+                break;
+            case CircleEntity x:
+                r = new CircleEntity { Center = x.Center, Diameter = x.Diameter };
+                break;
+            case ArcEntity x:
+                r = new ArcEntity { Center = x.Center, Radius = x.Radius, Start = x.Start, Sweep = x.Sweep };
+                break;
+            case RectangleEntity x:
+                r = new RectangleEntity { LowerLeft = x.LowerLeft, Width = x.Width, Height = x.Height, CornerRadius = x.CornerRadius };
+                break;
+            case RegionEntity x:
+                var region = new RegionEntity();
+                Fill(region.Outer, x.Outer);
+                foreach (var h in x.Holes)
+                {
+                    var hole = new Polyline();
+                    Fill(hole, h);
+                    region.Holes.Add(hole);
+                }
+                r = region;
+                break;
+            case SplineEntity x:
+                var spline = new SplineEntity { Degree = x.Degree };
+                spline.ControlPoints.AddRange(x.ControlPoints);
+                spline.Weights.AddRange(x.Weights);
+                spline.Knots.AddRange(x.Knots);
+                r = spline;
+                break;
+            case TextEntity x:
+                r = new TextEntity
+                {
+                    Text = x.Text, Font = x.Font, Regular = x.Regular, Bold = x.Bold, Italic = x.Italic, Height = x.Height,
+                    CharSpace = x.CharSpace, LineSpace = x.LineSpace, Location = x.Location,
+                    HorizontalAlignment = x.HorizontalAlignment, VerticalAlignment = x.VerticalAlignment,
+                };
+                break;
+            default:
+                throw new NotSupportedException($"Entity type {e.TypeName} cannot be copied.");
+        }
+        r.Tag = e.Tag;
+        r.Transform = e.Transform;
+        r.Extra = (System.Text.Json.Nodes.JsonObject)e.Extra.DeepClone();
+        return r;
     }
 
     private static double Scale(Matrix4 m) => Math.Sqrt(m[0, 0] * m[0, 0] + m[1, 0] * m[1, 0]);
