@@ -149,7 +149,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T8 | Lead moves and tabs | done |
 | T9 | Pocket | done |
 | T10 | Drill and Engrave | done |
-| T11 | Skeleton spike | todo |
+| T11 | Skeleton spike | done (sampled Voronoi via Delaunator package, DP-simplified; works on rectangle, triangle, annulus, L, stadium, circle) |
 | T12 | V-Carve | todo |
 | T13 | Post and gcode | todo |
 | T14 | CLI | todo |
