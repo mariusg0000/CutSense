@@ -94,6 +94,61 @@ public static class Shapes2D
         return FromPaths(grown, new[] { open }, tolerance);
     }
 
+    /// <summary>
+    /// One-sided offset of an open polyline: `distance` is positive to the left of the travel direction
+    /// and negative to the right. Built from the flat-ended outline Clipper makes around the path, so
+    /// a path that crosses itself is not supported.
+    /// </summary>
+    public static List<Polyline> SideOffset(Polyline open, double distance, double tolerance)
+    {
+        var path = FlattenXY(open, tolerance);
+        var result = new List<Polyline>();
+        if (path.Count < 2 || distance == 0) return result;
+        var d = Math.Abs(distance);
+        var grown = Clipper.InflatePaths(new PathsD { path }, d, JoinType.Round, EndType.Butt, 2.0, Precision, tolerance);
+        if (grown.Count == 0) return result;
+        var outline = grown.OrderByDescending(p => Math.Abs(Clipper.Area(p))).First();
+        if (!Clipper.IsPositive(outline)) outline.Reverse();
+
+        var left = distance > 0;
+        PointD Corner(PointD at, PointD from, PointD to)
+        {
+            var (dx, dy) = (to.x - from.x, to.y - from.y);
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            var sign = left ? 1 : -1;
+            return new PointD(at.x - sign * d * dy / len, at.y + sign * d * dx / len);
+        }
+        var startCorner = Corner(path[0], path[0], path[1]);
+        var endCorner = Corner(path[^1], path[^2], path[^1]);
+        var iStart = Nearest(outline, startCorner);
+        var iEnd = Nearest(outline, endCorner);
+
+        // Counter-clockwise outline: the right side runs start to end, the left side end to start.
+        var from = left ? iEnd : iStart;
+        var to = left ? iStart : iEnd;
+        var chain = new Polyline();
+        var z = open.Points[0].Z;
+        for (var i = from; ; i = (i + 1) % outline.Count)
+        {
+            chain.Points.Add(new PolyPoint(outline[i].x, outline[i].y, z));
+            if (i == to) break;
+        }
+        result.Add(ArcFit(left ? Reverse(chain) : chain, tolerance));
+        return result;
+    }
+
+    private static int Nearest(PathD path, PointD p)
+    {
+        var best = 0;
+        var bestDistance = double.MaxValue;
+        for (var i = 0; i < path.Count; i++)
+        {
+            var dist = (path[i].x - p.x) * (path[i].x - p.x) + (path[i].y - p.y) * (path[i].y - p.y);
+            if (dist < bestDistance) (best, bestDistance) = (i, dist);
+        }
+        return best;
+    }
+
     // -------------------------------------------------------------- booleans
 
     public static List<Polyline> Union(IEnumerable<Polyline> subjects, double tolerance) =>

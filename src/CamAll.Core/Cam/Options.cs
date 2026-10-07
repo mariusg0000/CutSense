@@ -1,0 +1,11 @@
+// WHAT: Enumerations of the option-valued MOP properties; the values are stored in the
+// PropertySet as their names.
+namespace CamAll.Core.Cam;
+
+public enum MillingDirection { Climb, Conventional, Mixed }
+
+public enum CutOrdering { DepthFirst, ByLevel }
+
+public enum InsideOutside { Inside, Outside }
+
+public enum OptimisationMode { New, Legacy, None }
