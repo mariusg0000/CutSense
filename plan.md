@@ -1,0 +1,152 @@
+# Plan: CamAll P1 implementation
+
+Objective: implement phase P1 of the specifications (`specs/design/`): 2D/2.5D CAD, Profile, Pocket, Drill, Engrave, V-Carve, lead moves, tabs, styles, tool libraries, post processor, gcode output, DXF, 3D view with toolpath display, configuration, undo/redo. P2 and P3 are planned after P1 is accepted.
+
+Status: PLAN PREPARED, NOT APPROVED. No implementation starts without the user's explicit go on this plan.
+
+Stack (accepted 2026-10-07): C# / .NET 8+, Avalonia, OpenGL 3.3 via Silk.NET, Clipper2, xUnit. Pending in [platform-architecture.md](specs/design/platform-architecture.md): scripting (P3), STEP (P2).
+
+## Working rules for every task
+
+- Order: Implement, then Test (from the acceptance criteria of the Design document, not from the code), then at milestone end Specify (Implemented document, Design marks `[X]`, `specs/specs.md`, decision records for significant choices, `specs/project-context.md` if affected).
+- Tests run with filtered output (`dotnet test > log 2>&1`, then tail/grep). Full suite and builds go to the `test-runner` agent. After 3 failed rounds, stop and report.
+- `coder` agent only for mechanical multi-file edits under a full contract; reviewed diff after each delegation.
+- Simplicity: smallest direct change per task; no abstractions, options, or layers beyond the specs.
+- Deterministic output: sorted keys, invariant culture, fixed number formats ([product-overview.md](specs/design/product-overview.md)).
+- Development status: no migration or compatibility code for the file format; file format changes are applied directly to test fixtures.
+- Git: nothing is committed unless the user asks (see decision D2 below).
+
+## Solution layout (proposed)
+
+```
+CamAll.sln
+src/CamAll.Core   geometry, model, libraries, CAM generators, post processor, DXF (no UI dependency; namespaces per area)
+src/CamAll.Cli    headless commands: post, check, dxf
+src/CamAll.App    Avalonia UI, OpenGL view
+tests/CamAll.Tests  xUnit, golden files under tests/golden/
+```
+
+One Core project (namespaces `Geometry`, `Model`, `Cam`, `Post`, `Io`) rather than many assemblies; split only if a reason appears.
+
+## Decisions needed from the user before starting
+
+- D1 .NET SDK is not installed. Allow installing the SDK for the user only (`~/.dotnet`, official `dotnet-install` script, no sudo)? Internet and NuGet access are required.
+- D2 Initialize a git repository (so each task can be a commit; commits only on request)?
+- D3 Milestone order: engine first (headless, tested by scenarios) and UI after (M7), as below. Alternative: UI shell first.
+
+## Milestones and tasks
+
+Each task lists: specs, deliverable, verification. All verification is by automated tests unless marked manual.
+
+### M0 Setup
+
+| # | Task | Verification |
+|---|------|--------------|
+| T0 | Install SDK (D1); create solution, projects, xUnit, CI-free local scripts; add Clipper2 and verify licences | `dotnet build` and `dotnet test` run headless; licence list recorded |
+
+### M1 Geometry, model, file
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T1 | Geometry primitives: point, vector, matrix (transform), bulge polyline, arc, bounding box, extrema | [product-overview](specs/design/product-overview.md) (conventions), [cad-entities](specs/design/cad-entities.md) | bulge = tan(sweep/4) cases, extremas of a circle (utilities-tools acceptance) |
+| T2 | Document model: Drawing, Layers, entities (line, circle, arc, polyline, rectangle, point list, text, region), unique IDs, units, transform; value states Default/Auto/Value | [document-model](specs/design/document-model.md), [cad-entities](specs/design/cad-entities.md) | document-model acceptance criteria |
+| T3 | Native `.camall` JSON: save/load, determinism, unknown-property preservation, backups `.b1..`; undo/redo command stack | [document-model](specs/design/document-model.md) | save/load/save byte-identical; backups; undo of layer delete |
+
+### M2 2D operations and libraries
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T4 | 2D geometry ops over Clipper2: offset (with arcs refit by Arc Fit Tolerance), union/difference/intersection, region from nested shapes, join, explode, convert to polyline | [cad-editing](specs/design/cad-editing.md), [platform-architecture](specs/design/platform-architecture.md) | offsets and booleans within 1e-6; property tests (area, closedness) |
+| T5 | Tool library, CAM style library, resolution chain Default/Auto/Value, cache and conflict detection, text storage with backups | [cam-styles-libraries](specs/design/cam-styles-libraries.md), [document-model](specs/design/document-model.md) | chain and library acceptance criteria |
+
+### M3 Machining operations
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T6 | Machining, Part, MOP base model; common properties, stock, Primitive IDs, depth levels | [cam-operations-common](specs/design/cam-operations-common.md) | depth levels (-2,-4,-6; final increment), target depth clamping |
+| T7 | Profile generator: inside/outside/on, direction, cut width, corner overcut, optimisation, rapids | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 2 numbers (10 levels, hole radius 3) |
+| T8 | Lead moves (spiral, tangent) and holding tabs (auto and manual), side profile deferred to P2 | [cam-toolpath-features](specs/design/cam-toolpath-features.md) | feature acceptance criteria |
+| T9 | Pocket generator: offset fill, islands, stepover, finish stepover, roughing clearance, final depth increment | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 (4 levels), scenario 3 island checks |
+| T10 | Drill (canned G81/G82/G83, peck, spiral mill, custom script macros) and Engrave (2D and 3D lines) | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 holes, scenario 5 depth |
+
+### M4 V-Carve
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T11 | Skeleton (medial axis) spike: algorithm chosen with a prototype and measured on text outlines; decision record | [cam-operations-vcarve](specs/design/cam-operations-vcarve.md), [platform-architecture](specs/design/platform-architecture.md) | R equals distance to boundary within Tolerance; rectangle, ring, "O", "I" cases |
+| T12 | V-Carve generator: depth from width, limits, flat areas, flat clearing, depth passes, ordering, Inlay Female/Male | [cam-operations-vcarve](specs/design/cam-operations-vcarve.md) | scenario 9 numbers |
+
+Risk: T11 is the highest technical risk; if no robust algorithm is found in the timebox, report to the user before T12.
+
+### M5 Post processor and gcode (headless end to end)
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T13 | Toolpath model to gcode: post processor file (`.campp`) parser, sections, code definitions, `$macro` language, numbering, arc centre modes, default posts (mm and inch), Machining options, Produce Gcode, Rebuild-before-post policy | [gcode-postprocessor](specs/design/gcode-postprocessor.md), [gcode-output](specs/design/gcode-output.md) | scenario 1 gcode golden file; arc centre modes; deterministic reruns |
+| T14 | CLI: `camall post file.camall` produces gcode headless | [platform-architecture](specs/design/platform-architecture.md) | CLI run reproduces the golden file |
+
+### M6 Import and export
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T15 | DXF import (lines, arcs, circles, polylines with bulge, text, points, blocks, layers) and AC1009 export with polyline conversions | [io-formats](specs/design/io-formats.md) | round trip within 1e-6; block rotation; skipped-entity message |
+
+### M7 Application shell and 3D view
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T16 | Avalonia shell: layout, drawing tree, System tab, property grid with Basic/Advanced, message window, menus, toolbar, shortcuts, file open/save, recent state | [ui-workspace](specs/design/ui-workspace.md) | smoke test starts and opens a file; manual checklist from the spec |
+| T17 | OpenGL viewport: entities, grid, axis, navigation (rotate modes, pan, zoom), planes, display toggles, toolpath rendering with filter, cut widths | [ui-viewport](specs/design/ui-viewport.md), [config-system](specs/design/config-system.md) | render smoke test; manual checklist |
+| T18 | Selection (click, rectangle, tree sync), snapping (grid, points), prompts and drawing tools (polyline, circle, arc, rectangle, point list, text) | [ui-viewport](specs/design/ui-viewport.md), [cad-entities](specs/design/cad-entities.md) | picking tests on the model; manual checklist |
+
+### M8 Interactive editing and system features
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T19 | Edit commands in the UI: move, rotate, resize, mirror, arrays, centring, align, offset, booleans, convert, polyline edit commands, clipboard, paste format | [cad-editing](specs/design/cad-editing.md), [document-model](specs/design/document-model.md) | command-level tests on the model; manual checklist |
+| T20 | Configuration (Tools - Options), system folder and path macros, Tools menu (extremas, measure, reload posts, save settings), library management UI | [config-system](specs/design/config-system.md), [utilities-tools](specs/design/utilities-tools.md), [cam-styles-libraries](specs/design/cam-styles-libraries.md) | option persistence; folder creation on first start |
+
+### M9 P1 acceptance
+
+| # | Task | Specs | Verification |
+|---|------|-------|--------------|
+| T21 | Scenarios 1 to 5 and 9 end to end (headless with golden files; interactive run documented), cleanup of warnings, packaging script for Windows and Linux | [acceptance-scenarios](specs/design/acceptance-scenarios.md) | all P1 scenarios pass; documented manual run on Linux |
+| T22 | Specify: Implemented documents per module, Design marks `[X]`, decision records, index and project-context update | `specs` skill | specs checks (links, keywords, sizes) |
+
+After M9: plan P2 (3D, surfaces, bitmap, STEP, Gerber, side profile, calculator, printing) and P3 (lathe, scripting, nesting, NC file, rotary, translations) as separate plans.
+
+## Dependencies
+
+T0 -> all. T1 -> T2 -> T3. T1 -> T4. T2 + T3 -> T5. T5 + T4 -> T6 -> T7 -> T8, T9, T10. T4 -> T11 -> T12 (needs T6). T7..T12 -> T13 -> T14. T3 -> T15. T3 -> T16 -> T17 -> T18 -> T19, T20. T14 + T18 -> T21 -> T22.
+
+Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
+
+## Progress
+
+| # | Task | Status |
+|---|------|--------|
+| T0 | Setup | todo |
+| T1 | Geometry primitives | todo |
+| T2 | Document model | todo |
+| T3 | Native file, undo | todo |
+| T4 | 2D geometry ops | todo |
+| T5 | Libraries and styles | todo |
+| T6 | MOP base model | todo |
+| T7 | Profile | todo |
+| T8 | Lead moves and tabs | todo |
+| T9 | Pocket | todo |
+| T10 | Drill and Engrave | todo |
+| T11 | Skeleton spike | todo |
+| T12 | V-Carve | todo |
+| T13 | Post and gcode | todo |
+| T14 | CLI | todo |
+| T15 | DXF | todo |
+| T16 | UI shell | todo |
+| T17 | Viewport | todo |
+| T18 | Selection, snapping, drawing tools | todo |
+| T19 | Edit commands UI | todo |
+| T20 | Config and Tools menu | todo |
+| T21 | P1 acceptance | todo |
+| T22 | Specify | todo |
+
+Source coverage matrix of the specification task: `plan-specs-archive.md`.
