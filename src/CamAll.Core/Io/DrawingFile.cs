@@ -81,7 +81,12 @@ public static class DrawingFile
             case RegionEntity x:
                 o["outer"] = PolyPoints(x.Outer);
                 o["holes"] = new JsonArray(x.Holes.Select(PolyPoints).ToArray()); break;
-            case SplineEntity x: o["controlPoints"] = Points(x.ControlPoints); o["weights"] = new JsonArray(x.Weights.Select(v => (JsonNode)v).ToArray()); break;
+            case SplineEntity x:
+                o["controlPoints"] = Points(x.ControlPoints);
+                o["weights"] = new JsonArray(x.Weights.Select(v => (JsonNode)v).ToArray());
+                o["degree"] = x.Degree;
+                o["knots"] = new JsonArray(x.Knots.Select(v => (JsonNode)v).ToArray());
+                break;
             default: throw new NotSupportedException(e.GetType().Name);
         }
         return Merge(e.Extra, o);
@@ -184,6 +189,8 @@ public static class DrawingFile
                     var x = new SplineEntity();
                     x.ControlPoints.AddRange(ReadPoints(o, "controlPoints"));
                     foreach (var w in Take(o, "weights") as JsonArray ?? new JsonArray()) x.Weights.Add(w!.GetValue<double>());
+                    x.Degree = Int(o, "degree", 3);
+                    foreach (var knot in Take(o, "knots") as JsonArray ?? new JsonArray()) x.Knots.Add(knot!.GetValue<double>());
                     e = x;
                     break;
                 }

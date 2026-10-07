@@ -3,8 +3,7 @@
 // HOW: Entities hold unit-less data in drawing coordinates before the Transform. Id is assigned by
 // the Drawing and is 0 while the entity is not in a drawing. Extents() applies the Transform to
 // sampled outline points, so rotated or scaled curves report their true extent within the
-// tolerance. Text outlines need the font engine and spline evaluation is not implemented yet: both
-// currently report no extent (text) or the control points (spline).
+// tolerance. Text outlines need the font engine and currently report no extent.
 using System.Text.Json.Nodes;
 using CamAll.Core.Geometry;
 
@@ -147,6 +146,14 @@ public sealed class SplineEntity : Entity
 {
     public List<Point3> ControlPoints { get; } = new();
     public List<double> Weights { get; } = new();
+    public int Degree { get; set; } = 3;
+
+    /// <summary>Knot vector; empty means clamped uniform.</summary>
+    public List<double> Knots { get; } = new();
+
     public override string TypeName => "Spline";
-    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => ControlPoints;
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Flatten(tolerance);
+
+    /// <summary>The curve as points within `tolerance`, before the Transform.</summary>
+    public List<Point3> Flatten(double tolerance) => Nurbs.Flatten(ControlPoints, Weights, Degree, Knots, tolerance);
 }

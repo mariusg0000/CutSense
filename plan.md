@@ -153,7 +153,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T12 | V-Carve | done |
 | T13 | Post and gcode | done (Rebuild-before-post policy is applied by the app layer; Core always regenerates) |
 | T14 | CLI | done |
-| T15 | DXF | todo |
+| T15 | DXF | done (reader, AC1009 writer, NURBS spline evaluation; rotated text export deferred to T15b) |
 | T16 | UI shell | todo |
 | T17 | Viewport | todo |
 | T18 | Selection, snapping, drawing tools | todo |

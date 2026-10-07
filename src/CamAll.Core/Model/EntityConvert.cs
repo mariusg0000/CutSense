@@ -20,6 +20,7 @@ public static class EntityConvert
             ArcEntity x => new List<Polyline> { ArcShape(x.Geometry) },
             RectangleEntity x => new List<Polyline> { x.ToPolyline() },
             RegionEntity x => x.Holes.Prepend(x.Outer).Select(Copy).ToList(),
+            SplineEntity x when x.ControlPoints.Count >= 2 => new List<Polyline> { FromPoints(x.Flatten(tolerance), closed: false) },
             _ => new List<Polyline>(),
         };
         return e.Transform.IsIdentity ? shapes : shapes.Select(s => Apply(s, e.Transform, tolerance)).ToList();
@@ -115,15 +116,21 @@ public static class EntityConvert
         return pl;
     }
 
-    private static Polyline Apply(Polyline p, Matrix4 m, double tolerance)
+    /// <summary>True when `m` acts in the XY plane as rotation, translation, uniform scale and optional mirror, so circles stay circles.</summary>
+    public static bool IsSimilarity(Matrix4 m)
+    {
+        var (a, b, c, d) = (m[0, 0], m[0, 1], m[1, 0], m[1, 1]);
+        return Math.Abs(a * b + c * d) < 1e-12 && Math.Abs(a * a + c * c - b * b - d * d) < 1e-12
+               && m[0, 2] == 0 && m[1, 2] == 0 && m[2, 0] == 0 && m[2, 1] == 0;
+    }
+
+    /// <summary>The polyline under `m`; arcs stay arcs for rotation, translation, uniform scale and mirror, otherwise they are flattened.</summary>
+    public static Polyline Apply(Polyline p, Matrix4 m, double tolerance)
     {
         var result = new Polyline { Closed = p.Closed };
-        var (a, b, c, d) = (m[0, 0], m[0, 1], m[1, 0], m[1, 1]);
-        var similar = Math.Abs(a * b + c * d) < 1e-12 && Math.Abs(a * a + c * c - b * b - d * d) < 1e-12
-                      && m[0, 2] == 0 && m[1, 2] == 0 && m[2, 0] == 0 && m[2, 1] == 0;
-        if (similar)
+        if (IsSimilarity(m))
         {
-            var flip = a * d - b * c < 0 ? -1 : 1;
+            var flip = m[0, 0] * m[1, 1] - m[0, 1] * m[1, 0] < 0 ? -1 : 1;
             foreach (var pt in p.Points)
             {
                 var q = m.Transform(pt.Position);
