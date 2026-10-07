@@ -28,6 +28,11 @@ public sealed class Stock
 
 public enum MopType { Profile, Pocket, Drill, Engrave, VCarve }
 
+/// <summary>How I and J of an arc are written (gcode-output.md): Default defers to the post processor.</summary>
+public enum ArcCenterMode { Default, Absolute, IncrementalCP1, IncrementalP1C, IncrementalCP2, IncrementalP2C }
+
+public enum RebuildMode { Always, Prompt, IfNeeded }
+
 public sealed class Mop
 {
     public Mop(MopType type, string name)
@@ -96,6 +101,32 @@ public sealed class Machining
     public double ToolDiameter { get; set; }
     public ToolProfile ToolProfile { get; set; } = ToolProfile.Unspecified;
     public List<Part> Parts { get; } = new();
+
+    // Gcode options (gcode-output.md, "Machining folder properties").
+    public string OutFile { get; set; } = "";
+
+    /// <summary>Name of the post processor; blank uses the default one.</summary>
+    public string PostProcessor { get; set; } = "";
+
+    /// <summary>One `$macro=value` per line, handed to the post processor.</summary>
+    public string PostProcessorMacros { get; set; } = "";
+
+    public string CustomFileHeader { get; set; } = "";
+    public string CustomFileFooter { get; set; } = "";
+    public ArcCenterMode ArcCenterMode { get; set; } = ArcCenterMode.Default;
+
+    /// <summary>Height above the cut level where a rapid plunge turns into a feed plunge; 0 = feed all the way; -1 = one minor grid unit.</summary>
+    public double FastPlungeHeight { get; set; } = -1;
+
+    /// <summary>Default, ConstantVelocity or ExactStop.</summary>
+    public string VelocityMode { get; set; } = "Default";
+
+    /// <summary>Number pattern; blank uses the post processor's.</summary>
+    public string NumberFormat { get; set; } = "";
+
+    public double InnerTabScale { get; set; } = 1;
+    public double OuterTabScale { get; set; } = 1;
+    public RebuildMode RebuildToolpathBeforePost { get; set; } = RebuildMode.Always;
 
     /// <summary>The Part that receives new MOPs.</summary>
     public Part? ActivePart { get; set; }

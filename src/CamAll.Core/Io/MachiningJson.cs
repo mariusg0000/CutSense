@@ -21,6 +21,18 @@ internal static class MachiningJson
         ["toolNumber"] = m.ToolNumber,
         ["toolDiameter"] = m.ToolDiameter,
         ["toolProfile"] = m.ToolProfile.ToString(),
+        ["outFile"] = m.OutFile,
+        ["postProcessor"] = m.PostProcessor,
+        ["postProcessorMacros"] = m.PostProcessorMacros,
+        ["customFileHeader"] = m.CustomFileHeader,
+        ["customFileFooter"] = m.CustomFileFooter,
+        ["arcCenterMode"] = m.ArcCenterMode.ToString(),
+        ["fastPlungeHeight"] = m.FastPlungeHeight,
+        ["velocityMode"] = m.VelocityMode,
+        ["numberFormat"] = m.NumberFormat,
+        ["innerTabScale"] = m.InnerTabScale,
+        ["outerTabScale"] = m.OuterTabScale,
+        ["rebuildToolpathBeforePost"] = m.RebuildToolpathBeforePost.ToString(),
         ["activePart"] = m.ActivePart is null ? -1 : m.Parts.IndexOf(m.ActivePart),
         ["parts"] = new JsonArray(m.Parts.Select(PartToJson).ToArray()),
     });
@@ -69,6 +81,13 @@ internal static class MachiningJson
             Style = Str(o, "style", ""), StyleLibrary = Str(o, "styleLibrary", ""), ToolLibrary = Str(o, "toolLibrary", ""),
             ToolNumber = Int(o, "toolNumber", 0), ToolDiameter = Num(o, "toolDiameter", 0),
             ToolProfile = Enum.Parse<ToolProfile>(Str(o, "toolProfile", nameof(ToolProfile.Unspecified))),
+            OutFile = Str(o, "outFile", ""), PostProcessor = Str(o, "postProcessor", ""),
+            PostProcessorMacros = Str(o, "postProcessorMacros", ""),
+            CustomFileHeader = Str(o, "customFileHeader", ""), CustomFileFooter = Str(o, "customFileFooter", ""),
+            ArcCenterMode = Enum.Parse<ArcCenterMode>(Str(o, "arcCenterMode", nameof(ArcCenterMode.Default))),
+            FastPlungeHeight = Num(o, "fastPlungeHeight", -1), VelocityMode = Str(o, "velocityMode", "Default"),
+            NumberFormat = Str(o, "numberFormat", ""), InnerTabScale = Num(o, "innerTabScale", 1), OuterTabScale = Num(o, "outerTabScale", 1),
+            RebuildToolpathBeforePost = Enum.Parse<RebuildMode>(Str(o, "rebuildToolpathBeforePost", nameof(RebuildMode.Always))),
         };
         var active = Int(o, "activePart", -1);
         foreach (var node in Take(o, "parts") as JsonArray ?? new JsonArray())
