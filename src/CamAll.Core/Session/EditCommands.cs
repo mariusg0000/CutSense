@@ -290,6 +290,27 @@ public static class EditCommands
         ws.Apply("Trim", cs);
     }
 
+    /// <summary>
+    /// Trim by click: cuts `target` at its crossings with the cutters and deletes the piece nearest to
+    /// `click`; the remaining pieces replace it. Returns false when nothing crosses the target.
+    /// </summary>
+    public static bool TrimAt(Workspace ws, Entity target, IEnumerable<Entity> cutters, Point3 click)
+    {
+        var cutShapes = Shapes(ws, cutters.Where(c => c != target));
+        var shapes = EntityConvert.ToPolylines(target, ws.Tolerance);
+        if (shapes.Count == 0 || cutShapes.Count == 0) return false;
+        var hit = shapes.OrderBy(s => s.Project(click, ws.Tolerance).Distance).First();
+        var pieces = SplitAtPoints(hit, cutShapes.SelectMany(c => Intersections.Between(hit, c, ws.Tolerance)), ws.Tolerance);
+        if (pieces.Count < 2) return false;
+        pieces.Remove(pieces.OrderBy(p => p.Project(click, ws.Tolerance).Distance).First());
+        var cs = new ChangeSet();
+        cs.Remove(target);
+        foreach (var p in shapes.Where(s => s != hit).Concat(pieces)) cs.Add(AsEntity(p));
+        cs.Select = cs.Added.ToList();
+        ws.Apply("Trim", cs);
+        return true;
+    }
+
     /// <summary>Rounds the corners between straight segments with arcs of `radius`; returns false when nothing changed.</summary>
     public static bool Fillet(Workspace ws, IReadOnlyList<Entity> entities, double radius)
     {

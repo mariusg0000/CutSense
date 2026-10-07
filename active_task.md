@@ -17,4 +17,4 @@ Implement/Test per task; Specify at milestone end. T0 to T18 done.
 - Environment: .NET SDK 10.0.401 in `~/.dotnet` (PATH export needed per shell); git repo on branch main; 16 cores, x86_64 Linux. Solution file is `CamAll.slnx`.
 
 ## Next action
-T19 edit commands in Core + UI (read specs/design/cad-editing.md first). User delegated all choices: continue until the application is finished.
+T20 configuration UI (Tools - Options, system folder, library management, units switch). T19 done (deferred: Shift+drag freehand move, tab add/remove/drag commands, Corner Overcut).

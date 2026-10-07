@@ -29,6 +29,12 @@ public abstract class DrawTool
     /// <summary>Shift held: used by the arc to invert its direction.</summary>
     public bool Shift { get; set; }
 
+    /// <summary>Ctrl held at the click: the move command uses it to add a second source point.</summary>
+    public bool Ctrl { get; set; }
+
+    /// <summary>Pick distance in drawing units at the current zoom; set by the view for tools that pick entities.</summary>
+    public double PickTolerance { get; set; } = 1;
+
     public abstract void Click(Point3 p);
 
     public virtual void Move(Point3 p) => Cursor = p;

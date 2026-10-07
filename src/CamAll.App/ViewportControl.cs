@@ -76,9 +76,10 @@ public sealed class ViewportControl : Control
 
     // ------------------------------------------------------------------ commands
 
-    public void StartTool(Func<DrawTool> factory)
+    /// <param name="repeat">False for edit commands, which never restart under Repeat Commands.</param>
+    public void StartTool(Func<DrawTool> factory, bool repeat = true)
     {
-        _toolFactory = factory;
+        _toolFactory = repeat ? factory : null;
         Tool = factory();
         Tool.Move(_cursor ?? Point3.Origin);
         ToolChanged?.Invoke();
@@ -254,6 +255,8 @@ public sealed class ViewportControl : Control
                 {
                     if (!Camera.IsTopView || World(pos) is not { } w) break;
                     t.Shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                    t.Ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
+                    t.PickTolerance = Tolerance;
                     var p = Snapped(w).Point;
                     t.Click(p);
                     t.Move(p);

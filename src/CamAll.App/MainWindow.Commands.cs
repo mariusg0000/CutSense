@@ -75,6 +75,8 @@ public partial class MainWindow
         Def("edit.selectAllLayer", "Select All On Layer", "Ctrl+Shift+A", () => _ws.SelectAll(activeLayerOnly: true));
         Def("edit.toggleVisible", "Hide/Show Selected", "Space", ToggleVisibility);
 
+        DefineEditCommands();
+
         // Draw
         Tool("draw.polyline", "Polyline", "P", () => new PolylineTool(_ws));
         Tool("draw.circle", "Circle", "C", () => new CircleTool(_ws));
@@ -122,10 +124,18 @@ public partial class MainWindow
         yield return new Sub("_View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
             "view.snapGrid", "view.snapObject", "view.perspective", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
-        yield return new Sub("_Edit", "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible");
+        yield return new Sub("_Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.delete", "-",
+            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-",
+            new Sub("Transform", "tx.move", "tx.rotate", "tx.resize", "tx.align", "tx.mirror", "tx.array", "tx.polar", "-",
+                "tx.centerExtents", "tx.centerPoints", "-", "tx.matrix", "tx.apply"),
+            new Sub("Shape", "sh.explode", "sh.join", "sh.offset", "sh.openOffset", "-", "sh.union", "sh.subtract", "sh.intersect", "-",
+                "sh.trim", "sh.trimInside", "sh.trimOutside", "sh.fillet", "-", "sh.ipoints", "sh.break"),
+            new Sub("Convert", "cv.region", "cv.polylines"),
+            new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps"),
+            "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-", "draw.repeat");
         yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode");
-        yield return new Sub("_Tools", "tools.clearMessages");
+        yield return new Sub("_Tools", "info.extremas", "tools.clearMessages");
         yield return new Sub("_Help", "help.about");
     }
 
@@ -389,6 +399,7 @@ public partial class MainWindow
             _view.Tool.Shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
             if (e.Key == Key.Enter) { _view.ToolKey("Enter"); e.Handled = true; return; }
             if (e.Key == Key.C && e.KeyModifiers == KeyModifiers.None && _view.Tool is PolylineTool) { _view.ToolKey("C"); e.Handled = true; return; }
+            if (e.Key is Key.X or Key.Y or Key.Z && e.KeyModifiers == KeyModifiers.None && _view.Tool is RotateTool) { _view.ToolType(e.Key.ToString()); e.Handled = true; return; }
         }
         // Plain letter and Space shortcuts belong to the drawing view only.
         foreach (var (id, cmd) in _cmds)
@@ -397,6 +408,11 @@ public partial class MainWindow
             var plain = g.KeyModifiers == KeyModifiers.None && (g.Key is >= Key.A and <= Key.Z or Key.Space);
             if (plain && !_view.IsFocused) continue;
             Run(id);
+            e.Handled = true;
+            return;
+        }
+        if (_view.IsFocused && _view.Tool is null && MoveSelectionByKey(e))
+        {
             e.Handled = true;
             return;
         }
