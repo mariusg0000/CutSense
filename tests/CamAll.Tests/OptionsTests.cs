@@ -60,17 +60,17 @@ public class OptionsTests
         var o = new Options();
         var changes = 0;
         var rows = o.Rows(() => changes++);
-        rows.Single(r => r.Name == "FileBackups").Set!("5");
-        rows.Single(r => r.Name == "RotationMode").Set!("leftright");
-        rows.Single(r => r.Name == "ToolpathRapidColor").Set!("#FF0000");
-        rows.Single(r => r.Name == "GridMetric").Set!("0, 0, 100, 100, 20, 2");
+        rows.Single(r => r.Name == "File Backups").Set!("5");
+        rows.Single(r => r.Name == "Rotation Mode").Set!("leftright");
+        rows.Single(r => r.Name == "Toolpath Rapid Color").Set!("#FF0000");
+        rows.Single(r => r.Name == "Grid Metric").Set!("0, 0, 100, 100, 20, 2");
         Assert.Equal(5, o.FileBackups);
         Assert.Equal(RotationMode.LeftRight, o.RotationMode);
         Assert.Equal(new Rgb(255, 0, 0), o.ToolpathRapidColor);
         Assert.Equal(20, o.GridMetric.Major);
         Assert.Equal(4, changes);
-        Assert.Throws<FormatException>(() => rows.Single(r => r.Name == "FileBackups").Set!("x"));
-        Assert.Throws<FormatException>(() => rows.Single(r => r.Name == "RotationMode").Set!("sideways"));
+        Assert.Throws<FormatException>(() => rows.Single(r => r.Name == "File Backups").Set!("x"));
+        Assert.Throws<FormatException>(() => rows.Single(r => r.Name == "Rotation Mode").Set!("sideways"));
     }
 
     [Fact]

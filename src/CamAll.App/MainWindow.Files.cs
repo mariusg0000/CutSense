@@ -172,18 +172,6 @@ public partial class MainWindow
             await Dialogs.Info(this, "Edit gcode", "There is no gcode file yet; produce the gcode first (Ctrl+W).");
             return;
         }
-        try
-        {
-            var editor = _options.GcodeEditor.Trim();
-            var info = editor.Length > 0
-                ? new ProcessStartInfo(editor) { ArgumentList = { path } }
-                : OperatingSystem.IsWindows() ? new ProcessStartInfo(path) { UseShellExecute = true }
-                : new ProcessStartInfo(OperatingSystem.IsMacOS() ? "open" : "xdg-open") { ArgumentList = { path } };
-            Process.Start(info);
-        }
-        catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException)
-        {
-            _ws.Log(Severity.Error, $"Cannot start the editor: {e.Message}");
-        }
+        OpenExternal(path, _options.GcodeEditor);
     }
 }

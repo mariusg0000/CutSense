@@ -17,12 +17,18 @@ public static class TextOutline
     private const float Em = 1000f;
     private static readonly Dictionary<(string, bool, bool), SKTypeface> Typefaces = new();
 
+    /// <summary>Family used by text entities without a font (option Default Font Family).</summary>
+    public static string DefaultFont { get; set; } = "";
+
+    /// <summary>Smallest flattening error in font units, 0 to 2048 (option Text Curve Tolerance).</summary>
+    public static double CurveTolerance { get; set; } = 0.01;
+
     public static List<Polyline> Convert(TextEntity t, double tolerance = 0.01)
     {
         var result = new List<Polyline>();
         if (t.Height <= 0 || string.IsNullOrEmpty(t.Text)) return result;
         var scale = t.Height / Em;
-        var flatTolerance = Math.Max(tolerance / scale, 0.01);
+        var flatTolerance = Math.Max(tolerance / scale, CurveTolerance);
         using var font = new SKFont(Typeface(t.Font, t.Bold, t.Italic), Em) { Subpixel = true, Hinting = SKFontHinting.None };
         font.GetFontMetrics(out var metrics);
         double ascent = -metrics.Ascent, descent = metrics.Descent;
@@ -56,6 +62,7 @@ public static class TextOutline
 
     private static SKTypeface Typeface(string family, bool bold, bool italic)
     {
+        if (family.Length == 0) family = DefaultFont;
         if (Typefaces.TryGetValue((family, bold, italic), out var cached)) return cached;
         var style = new SKFontStyle(bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
             italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);

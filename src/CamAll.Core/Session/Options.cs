@@ -242,7 +242,7 @@ public sealed class Options
                 rows.Add(new PropertyRow
                 {
                     Category = attr.Category,
-                    Name = p.Name,
+                    Name = PropertyRows.Spaced(p.Name),
                     Description = attr.Description + " Format: MinX, MinY, MaxX, MaxY, Major, Minor.",
                     Get = () => string.Join(", ", new[] { grid.MinX, grid.MinY, grid.MaxX, grid.MaxY, grid.Major, grid.Minor }.Select(RowText.Number)),
                     Set = text =>
@@ -258,7 +258,7 @@ public sealed class Options
             rows.Add(new PropertyRow
             {
                 Category = attr.Category,
-                Name = p.Name,
+                Name = PropertyRows.Spaced(p.Name),
                 Description = attr.Description,
                 Kind = type == typeof(bool) ? RowKind.Bool : type == typeof(Rgb) ? RowKind.Color
                     : type.IsEnum ? RowKind.Choice : type == typeof(double) || type == typeof(int) ? RowKind.Number : RowKind.Text,

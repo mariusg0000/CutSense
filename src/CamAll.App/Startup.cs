@@ -5,6 +5,7 @@
 // (`CamAll.path`); without the pointer the default {$user}/CamAll is used. A corrupt settings file gives
 // defaults and a message in the message window.
 using CamAll.Core.Io;
+using CamAll.Core.Model;
 using CamAll.Core.Session;
 
 namespace CamAll.App;
@@ -33,13 +34,17 @@ public static class Startup
     /// <summary>Copies the options the Workspace uses itself.</summary>
     public static void Apply(Workspace ws, Options options)
     {
+        ws.Options = options;
         ws.DiagnosticLevel = options.DiagnosticLevel;
+        TextOutline.DefaultFont = options.DefaultFontFamily;
+        TextOutline.CurveTolerance = options.TextCurveTolerance;
         ws.Backups = options.FileBackups;
         ws.Undo.Depth = Math.Max(1, options.UndoDepth);
     }
 
     public static void Save(AppState state)
     {
+        state.Workspace.SaveLibraries();
         state.Options.Save(state.SettingsPath, state.Options.FileBackups);
         File.WriteAllText(PointerFile(), state.Options.SystemPath);
     }

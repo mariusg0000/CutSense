@@ -100,6 +100,7 @@ public partial class MainWindow
         Def("mach.editGcode", "Edit Gcode", null, () => _ = EditGcode());
 
         // Tools / Help
+        DefineToolsCommands();
         Def("tools.clearMessages", "Clear Messages", null, ClearMessages);
         Def("help.about", "About", null, () => _ = Dialogs.Info(this, "About CamAll", "CamAll\nA CAD/CAM application that turns 2D/3D geometry into CNC gcode."));
     }
@@ -135,7 +136,7 @@ public partial class MainWindow
             "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-", "draw.repeat");
         yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode");
-        yield return new Sub("_Tools", "info.extremas", "tools.clearMessages");
+        yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
         yield return new Sub("_Help", "help.about");
     }
 
@@ -271,7 +272,7 @@ public partial class MainWindow
         units.SelectionChanged += (_, _) =>
         {
             var want = units.SelectedIndex == 1 ? Units.Inch : Units.Mm;
-            if (_ws.Drawing.Units != want) _ws.Set("Units", () => _ws.Drawing.Units, v => _ws.Drawing.Units = v, want);
+            if (_ws.Drawing.Units != want) _ = SwitchUnits(want);
         };
         _ws.Changed += () => units.SelectedIndex = _ws.Drawing.Units == Units.Inch ? 1 : 0;
         bar.Children.Add(units);
@@ -442,32 +443,6 @@ public partial class MainWindow
             _promptBox.CaretIndex = _promptBox.Text.Length;
             e.Handled = true;
         }
-    }
-
-    // ------------------------------------------------------------------ system tab
-
-    private Control BuildSystemTree()
-    {
-        var tree = new TreeView();
-        TreeViewItem Folder(string name, IEnumerable<string>? children = null)
-        {
-            var item = new TreeViewItem { Header = name, Tag = name, IsExpanded = false };
-            foreach (var c in children ?? Array.Empty<string>()) item.Items.Add(new TreeViewItem { Header = c, Tag = c });
-            return item;
-        }
-        tree.Items.Add(Folder("Configuration"));
-        tree.Items.Add(Folder("CAM Styles", _ws.Libraries.Styles.Select(l => l.Name)));
-        tree.Items.Add(Folder("Tool Libraries", _ws.Libraries.Tools.Select(l => l.Name)));
-        tree.Items.Add(Folder("Post Processors", _ws.Libraries.Posts.Select(p => p.Name)));
-        tree.Items.Add(Folder("Materials"));
-        tree.Items.Add(Folder("Machine Definitions"));
-        tree.SelectionChanged += (_, _) =>
-        {
-            if (tree.SelectedItem is TreeViewItem { Tag: "Configuration" })
-                _systemGrid.Show(() => _options.Rows(ApplyOptions));
-            else _systemGrid.Show(null);
-        };
-        return tree;
     }
 
     /// <summary>Pushes changed options to the Workspace and the view.</summary>

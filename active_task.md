@@ -10,11 +10,11 @@ Implement phase P1 of CamAll (C# / .NET 8, Avalonia, OpenGL, Clipper2) from `spe
 - Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22), approved. Decisions: D1 SDK installed per user (done), D2 git initialised, commit after each task, D3 engine first, UI at M7.
 
 ## Workflow stage
-Implement/Test per task; Specify at milestone end. T0 to T18 done.
+Implement/Test per task; Specify at milestone end. T0 to T20 done.
 
 ## Resources
 - Subagents: none yet.
 - Environment: .NET SDK 10.0.401 in `~/.dotnet` (PATH export needed per shell); git repo on branch main; 16 cores, x86_64 Linux. Solution file is `CamAll.slnx`.
 
 ## Next action
-T20 configuration UI (Tools - Options, system folder, library management, units switch). T19 done (deferred: Shift+drag freehand move, tab add/remove/drag commands, Corner Overcut).
+T21 acceptance scenarios 1-5 and 9 end to end (headless golden files, Xvfb screenshots), packaging script, warning cleanup, toolpath view filter, direction arrows/tab rendering. T20 done (no check-for-new-version, no WorkerThreads: engine is single-threaded).

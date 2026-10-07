@@ -11,6 +11,7 @@ using CamAll.Core.Geometry;
 using CamAll.Core.Io;
 using CamAll.Core.Model;
 using CamAll.Core.Post;
+using System.Text.Json;
 
 namespace CamAll.Core.Session;
 
@@ -37,6 +38,7 @@ public sealed class Workspace
     public bool Dirty { get; private set; }
     public UndoStack Undo { get; } = new();
     public GcodeLibraries Libraries { get; private set; }
+    public Options Options { get; set; } = new();
     public Dictionary<Mop, Toolpath> Toolpaths { get; } = new();
     public List<Message> Messages { get; } = new();
     public int DiagnosticLevel { get; set; } = 1;
@@ -61,26 +63,106 @@ public sealed class Workspace
 
     // ------------------------------------------------------------------ files
 
-    private static Drawing NewDrawing(Units units)
+    private Drawing NewDrawing(Units units)
     {
         var d = new Drawing { Units = units };
+        d.ActiveLayer.Color = Options.DefaultLayerColor;
         d.Machining.AddPart();
         return d;
+    }
+
+    /// <summary>The drawing named by the Drawing Template option; null when unset or unreadable (a warning is logged).</summary>
+    private Drawing? FromTemplate()
+    {
+        var path = Options.DrawingTemplate.Trim();
+        if (path.Length == 0) return null;
+        try
+        {
+            var d = DrawingFile.Load(path);
+            d.Name = "";
+            if (d.Machining.Parts.Count == 0) d.Machining.AddPart();
+            return d;
+        }
+        catch (Exception e) when (e is IOException or FileFormatException or JsonException)
+        {
+            Log(Severity.Warning, $"Drawing template {path} not used: {e.Message}");
+            return null;
+        }
     }
 
     private GcodeLibraries LoadLibraries() => System is not null
         ? System.LoadLibraries()
         : new GcodeLibraries(ShippedLibraries.Styles(), ShippedLibraries.Tools(), DefaultPosts.Shipped());
 
+    /// <summary>Re-reads every library and post processor from disk; unsaved library edits are dropped.</summary>
     public void ReloadLibraries()
     {
         Libraries = LoadLibraries();
+        _modifiedLibraries.Clear();
+        LibrariesChanged?.Invoke();
         Changed?.Invoke();
     }
 
+    /// <summary>Re-reads the post processor definitions only (Tools - Reload post processors).</summary>
+    public void ReloadPosts()
+    {
+        if (System is null) return;
+        Libraries = Libraries with { Posts = PostFiles.LoadAll(System.Post) };
+        LibrariesChanged?.Invoke();
+    }
+
+    /// <summary>Raised when a library, style or tool was added, removed or edited.</summary>
+    public event Action? LibrariesChanged;
+
+    private readonly HashSet<object> _modifiedLibraries = new();
+
+    public bool LibrariesModified => _modifiedLibraries.Count > 0;
+
+    /// <summary>Remembers that a style or tool library has unsaved edits (libraries are not undoable).</summary>
+    public void MarkLibraryModified(object library)
+    {
+        _modifiedLibraries.Add(library);
+        LibrariesChanged?.Invoke();
+    }
+
+    public StyleLibrary AddStyleLibrary(string name)
+    {
+        if (Libraries.Styles.Any(l => l.Name == name)) throw new ArgumentException($"Style library '{name}' exists.");
+        var lib = new StyleLibrary(name);
+        Libraries = Libraries with { Styles = Libraries.Styles.Append(lib).ToList() };
+        MarkLibraryModified(lib);
+        return lib;
+    }
+
+    public ToolLibrary AddToolLibrary(string name)
+    {
+        if (Libraries.Tools.Any(l => l.Name == name)) throw new ArgumentException($"Tool library '{name}' exists.");
+        var lib = new ToolLibrary(name);
+        Libraries = Libraries with { Tools = Libraries.Tools.Append(lib).ToList() };
+        MarkLibraryModified(lib);
+        return lib;
+    }
+
+    /// <summary>Writes the libraries edited since the last save into the system folder; returns how many.</summary>
+    public int SaveLibraries()
+    {
+        if (System is null) return 0;
+        var count = 0;
+        foreach (var lib in _modifiedLibraries)
+        {
+            if (lib is StyleLibrary s) LibraryFiles.Save(s, System.Styles, Backups);
+            else if (lib is ToolLibrary t) LibraryFiles.Save(t, System.Tools, Backups);
+            else continue;
+            count++;
+        }
+        _modifiedLibraries.Clear();
+        return count;
+    }
+
+    /// <summary>Starts an empty drawing, or a copy of the Drawing Template when one is set (its units win).</summary>
     public void New(Units units = Units.Mm)
     {
-        Replace(NewDrawing(units), null);
+        Replace(FromTemplate() ?? NewDrawing(units), null);
         Dirty = false;
     }
 

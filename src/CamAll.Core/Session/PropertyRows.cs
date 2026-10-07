@@ -240,7 +240,7 @@ public static class PropertyRows
 
     // ---------------------------------------------------------------- MOPs
 
-    private static readonly Dictionary<string, Type> EnumProps = new()
+    internal static readonly Dictionary<string, Type> EnumProps = new()
     {
         [MopProp.CutOrdering] = typeof(CutOrdering), [MopProp.InsideOutside] = typeof(InsideOutside),
         [MopProp.MillingDirection] = typeof(MillingDirection), [MopProp.OptimisationMode] = typeof(OptimisationMode),
@@ -251,14 +251,14 @@ public static class PropertyRows
         [MopProp.ToolProfile] = typeof(ToolProfile),
     };
 
-    private static readonly Dictionary<string, string[]> TextChoices = new()
+    internal static readonly Dictionary<string, string[]> TextChoices = new()
     {
         [MopProp.WorkPlane] = new[] { "XY", "XZ", "YZ" },
         [MopProp.SpindleDirection] = new[] { "CW", "CCW", "Off" },
         [MopProp.VelocityMode] = new[] { "Default", "ConstantVelocity", "ExactStop" },
     };
 
-    private static readonly HashSet<string> AdvancedMop = new()
+    internal static readonly HashSet<string> AdvancedMop = new()
     {
         MopProp.ClearancePlane, MopProp.WorkPlane, MopProp.FinalDepthIncrement, MopProp.StepoverFeedrate, MopProp.CutOrdering,
         MopProp.CollisionDetection, MopProp.MaxCrossoverDistance, MopProp.OptimisationMode, MopProp.VelocityMode,
@@ -270,7 +270,7 @@ public static class PropertyRows
         MopProp.ToolProfile, MopProp.RoughingClearance,
     };
 
-    private static string CategoryOf(string name) => name switch
+    internal static string CategoryOf(string name) => name switch
     {
         MopProp.ClearancePlane or MopProp.StockSurface or MopProp.TargetDepth or MopProp.WorkPlane or MopProp.DepthIncrement or MopProp.FinalDepthIncrement => "Depth",
         MopProp.CutFeedrate or MopProp.PlungeFeedrate or MopProp.StepoverFeedrate or MopProp.SpindleDirection or MopProp.SpindleSpeed or MopProp.SpindleRange or MopProp.VelocityMode => "Feeds and speeds",
@@ -353,14 +353,14 @@ public static class PropertyRows
         ws.Do($"Set {label}", Apply, () => mop.Properties.Put(name, old));
     }
 
-    private static object Parse(object template, string text) => template switch
+    internal static object Parse(object template, string text) => template switch
     {
         double => RowText.ParseNumber(text),
         bool => RowText.ParseBool(text),
         _ => text,
     };
 
-    private static string Format(object v) => v switch
+    internal static string Format(object v) => v switch
     {
         double d => RowText.Number(d),
         bool b => RowText.Bool(b),
