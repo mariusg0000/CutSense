@@ -1,4 +1,2 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="CamAll.App.MainWindow" Title="CamAll" Width="1200" Height="800">
-  <TextBlock Text="Hello CamAll" />
-</Window>
+        x:Class="CamAll.App.MainWindow" Title="CamAll" Width="1280" Height="820" />

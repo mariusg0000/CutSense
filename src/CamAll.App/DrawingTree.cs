@@ -1,0 +1,130 @@
+// WHAT: The Drawing tab tree (document-model.md): Drawing -> Layers -> Entities and Machining -> Parts
+// -> MOPs, kept in sync with the Workspace selection.
+// HOW: The tree is rebuilt from the document on every change; expansion state is remembered by the
+// node object. Entity nodes mirror Workspace.Selection both ways (guarded by `_syncing`); selecting
+// other node types raises NodeSelected for the property grid. Each node's Tag is the model object.
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using CamAll.Core.Model;
+using CamAll.Core.Session;
+
+namespace CamAll.App;
+
+public sealed class DrawingTree : TreeView
+{
+    // A subclass of a templated control needs the base control's theme.
+    protected override Type StyleKeyOverride => typeof(TreeView);
+
+    private readonly Workspace _ws;
+    private readonly HashSet<object> _collapsed = new();
+    private bool _syncing;
+
+    public DrawingTree(Workspace ws)
+    {
+        _ws = ws;
+        SelectionMode = SelectionMode.Multiple;
+        _ws.Changed += Rebuild;
+        _ws.SelectionChanged += SyncFromWorkspace;
+        SelectionChanged += OnSelectionChanged;
+        Rebuild();
+    }
+
+    /// <summary>The single selected non-entity node, or the single selected entity; null otherwise.</summary>
+    public event Action<object?>? NodeSelected;
+
+    /// <summary>The model objects of the selected nodes.</summary>
+    public IEnumerable<object> SelectedObjects => SelectedItems.OfType<TreeViewItem>().Select(i => i.Tag).OfType<object>().Distinct();
+
+    private void Rebuild()
+    {
+        var keep = SelectedObjects.ToList();
+        _syncing = true;
+        Items.Clear();
+        SelectedItems.Clear(); // removed containers may linger in the selection
+        var d = _ws.Drawing;
+        var root = Node(d, d.Name == "" ? "Drawing" : d.Name, null);
+        foreach (var layer in d.Layers)
+        {
+            var color = Color.FromRgb(layer.Color.R, layer.Color.G, layer.Color.B);
+            var ln = Node(layer, layer.Name + (layer == d.ActiveLayer ? " (active)" : ""), color, layer.Visible ? 1 : 0.45);
+            foreach (var e in layer.Entities) ln.Items.Add(Node(e, e.Label, null));
+            root.Items.Add(ln);
+        }
+        var m = Node(d.Machining, "Machining", null);
+        foreach (var part in d.Machining.Parts)
+        {
+            var pn = Node(part, part.Name, null, part.Enabled ? 1 : 0.45);
+            foreach (var mop in part.Mops) pn.Items.Add(Node(mop, mop.Name, null, mop.Enabled ? 1 : 0.45));
+            m.Items.Add(pn);
+        }
+        root.Items.Add(m);
+        Items.Add(root);
+        foreach (var obj in keep) Select(obj);
+        _syncing = false;
+        Dispatch();
+    }
+
+    private TreeViewItem Node(object tag, string text, Color? swatch, double opacity = 1)
+    {
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Opacity = opacity };
+        if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center });
+        header.Children.Add(new TextBlock { Text = text });
+        var item = new TreeViewItem { Header = header, Tag = tag, IsExpanded = !_collapsed.Contains(tag) };
+        item.Expanded += (_, e) => { if (e.Source == item) _collapsed.Remove(tag); };
+        item.Collapsed += (_, e) => { if (e.Source == item) _collapsed.Add(tag); };
+        return item;
+    }
+
+    private IEnumerable<TreeViewItem> AllItems(ItemsControl parent)
+    {
+        foreach (var child in parent.Items.OfType<TreeViewItem>())
+        {
+            yield return child;
+            foreach (var sub in AllItems(child)) yield return sub;
+        }
+    }
+
+    /// <summary>Selects the node of a model object (and expands its parents); false when it is not in the tree.</summary>
+    public bool Select(object obj, bool clear = false)
+    {
+        var item = AllItems(this).FirstOrDefault(i => ReferenceEquals(i.Tag, obj));
+        if (item is null) return false;
+        if (clear) SelectedItems.Clear();
+        for (var p = item.Parent as TreeViewItem; p is not null; p = p.Parent as TreeViewItem) p.IsExpanded = true;
+        if (!SelectedItems.Contains(item)) SelectedItems.Add(item);
+        item.BringIntoView();
+        return true;
+    }
+
+    private void SyncFromWorkspace()
+    {
+        if (_syncing) return;
+        _syncing = true;
+        var wanted = new HashSet<Entity>(_ws.Selection);
+        var others = SelectedObjects.Where(o => o is not Entity).ToList();
+        SelectedItems.Clear();
+        foreach (var e in wanted) Select(e);
+        // A non-entity node stays selected only while no entity is.
+        if (wanted.Count == 0) foreach (var o in others) Select(o);
+        _syncing = false;
+        Dispatch();
+    }
+
+    private void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing) return;
+        var objects = SelectedObjects.ToList();
+        _syncing = true;
+        _ws.Select(objects.OfType<Entity>().ToList());
+        _syncing = false;
+        Dispatch();
+    }
+
+    private void Dispatch()
+    {
+        var objects = SelectedObjects.ToList();
+        NodeSelected?.Invoke(objects.Count == 1 ? objects[0] : null);
+    }
+}

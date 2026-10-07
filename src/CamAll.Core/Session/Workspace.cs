@@ -202,6 +202,61 @@ public sealed class Workspace
         return mop;
     }
 
+    /// <summary>Deletes layers (never the last one), Parts and MOPs as one undo step; other nodes are ignored.</summary>
+    public void DeleteNodes(IEnumerable<object> nodes)
+    {
+        var list = nodes.ToList();
+        var machining = Drawing.Machining;
+        var mops = list.OfType<Mop>().Select(m => (Mop: m, Part: machining.Parts.FirstOrDefault(p => p.Mops.Contains(m)))).Where(x => x.Part is not null).ToList();
+        var parts = list.OfType<Part>().Where(machining.Parts.Contains).ToList();
+        var layers = list.OfType<Layer>().Where(Drawing.Layers.Contains).Take(Drawing.Layers.Count - 1).ToList();
+        if (mops.Count + parts.Count + layers.Count == 0) return;
+        var mopIndex = mops.Select(x => x.Part!.Mops.IndexOf(x.Mop)).ToList();
+        var partIndex = parts.Select(p => machining.Parts.IndexOf(p)).ToList();
+        var layerIndex = layers.Select(l => Drawing.Layers.IndexOf(l)).ToList();
+        var active = Drawing.ActiveLayer;
+        var activePart = machining.ActivePart;
+        Do("Delete", () =>
+        {
+            foreach (var (mop, part) in mops) part!.Mops.Remove(mop);
+            foreach (var part in parts) machining.Parts.Remove(part);
+            if (activePart is not null && !machining.Parts.Contains(activePart)) machining.ActivePart = machining.Parts.FirstOrDefault();
+            foreach (var layer in layers) Drawing.RemoveLayer(layer);
+            _selection.RemoveAll(e => !Drawing.AllEntities.Contains(e));
+        }, () =>
+        {
+            for (var i = layers.Count - 1; i >= 0; i--) Drawing.InsertLayer(layerIndex[i], layers[i]);
+            Drawing.SetActiveLayer(active);
+            for (var i = parts.Count - 1; i >= 0; i--) machining.Parts.Insert(partIndex[i], parts[i]);
+            for (var i = mops.Count - 1; i >= 0; i--) mops[i].Part!.Mops.Insert(mopIndex[i], mops[i].Mop);
+            machining.ActivePart = activePart;
+        });
+        SelectionChanged?.Invoke();
+    }
+
+    /// <summary>Hides/shows layers and enables/disables Parts and MOPs (Space): all take the opposite of the first one's state.</summary>
+    public void ToggleEnabled(IEnumerable<object> nodes)
+    {
+        var list = nodes.Where(n => n is Layer or Part or Mop).ToList();
+        if (list.Count == 0) return;
+        bool Get(object n) => n switch { Layer l => l.Visible, Part p => p.Enabled, Mop m => m.Enabled, _ => true };
+        var target = !Get(list[0]);
+        var old = list.Select(Get).ToList();
+        void Apply(object n, bool v)
+        {
+            switch (n)
+            {
+                case Layer l: l.Visible = v; break;
+                case Part p: p.Enabled = v; break;
+                case Mop m: m.Enabled = v; break;
+            }
+        }
+        Do("Toggle visibility", () => list.ForEach(n => Apply(n, target)), () =>
+        {
+            for (var i = 0; i < list.Count; i++) Apply(list[i], old[i]);
+        });
+    }
+
     // ------------------------------------------------------------------ selection
 
     public void Select(IEnumerable<Entity> entities)

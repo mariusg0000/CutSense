@@ -12,7 +12,15 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-            desktop.MainWindow = new MainWindow();
+        {
+            // --system <folder> overrides the saved system folder; a plain argument is a file to open.
+            var args = desktop.Args ?? Array.Empty<string>();
+            var system = args.SkipWhile(a => a != "--system").Skip(1).FirstOrDefault();
+            var file = args.FirstOrDefault(a => !a.StartsWith("--") && a != system);
+            var window = new MainWindow(Startup.Create(system));
+            if (file is not null) window.Opened += async (_, _) => await window.OpenFileAtStart(file);
+            desktop.MainWindow = window;
+        }
         base.OnFrameworkInitializationCompleted();
     }
 }

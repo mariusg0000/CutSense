@@ -155,9 +155,9 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T14 | CLI | done |
 | T15 | DXF | done (reader, AC1009 writer, NURBS spline evaluation) |
 | T15b | Text outlines | done (SkiaSharp glyph paths via system fonts; TextOutline in Core) |
-| T16 | UI shell | todo |
-| T17 | Viewport | todo |
-| T18 | Selection, snapping, drawing tools | todo |
+| T16 | UI shell | done |
+| T17 | Viewport | done (custom Avalonia render, no OpenGL) |
+| T18 | Selection, snapping, drawing tools | done |
 | T19 | Edit commands UI | todo |
 | T20 | Config and Tools menu | todo |
 | T21 | P1 acceptance | todo |
