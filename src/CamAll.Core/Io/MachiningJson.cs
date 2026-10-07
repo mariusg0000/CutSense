@@ -51,7 +51,7 @@ internal static class MachiningJson
         return Merge(p.Extra, o);
     }
 
-    private static JsonNode MopToJson(Mop m)
+    internal static JsonNode MopToJson(Mop m)
     {
         var o = new JsonObject
         {
@@ -113,7 +113,7 @@ internal static class MachiningJson
         return p;
     }
 
-    private static Mop ReadMop(JsonObject o)
+    internal static Mop ReadMop(JsonObject o)
     {
         var m = new Mop(Enum.Parse<MopType>(Str(o, "type", "")), Str(o, "name", ""))
         {
