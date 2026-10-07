@@ -172,6 +172,41 @@ public static class Shapes2D
         return FromPaths(result, s.Concat(c), tolerance);
     }
 
+    /// <summary>
+    /// Union of regions: the shapes are nested (even-odd) into outer boundaries with holes, and
+    /// overlapping regions then merge. Unlike Union, holes survive; outers come back counter-clockwise
+    /// and holes clockwise.
+    /// </summary>
+    public static List<Polyline> UnionRegions(IReadOnlyList<Polyline> shapes, double tolerance) =>
+        RegionBoolean(ClipType.Union, shapes, Array.Empty<Polyline>(), tolerance);
+
+    /// <summary>Region `a` without region `b` (both nested as in UnionRegions); holes survive.</summary>
+    public static List<Polyline> DifferenceRegions(IReadOnlyList<Polyline> a, IReadOnlyList<Polyline> b, double tolerance) =>
+        RegionBoolean(ClipType.Difference, a, b, tolerance);
+
+    private static List<Polyline> RegionBoolean(ClipType type, IReadOnlyList<Polyline> subjects, IReadOnlyList<Polyline> clips, double tolerance)
+    {
+        PathsD Oriented(IReadOnlyList<Polyline> shapes)
+        {
+            var paths = new PathsD();
+            foreach (var (outer, holes) in Nest(shapes, tolerance))
+            {
+                var o = FlattenXY(outer, tolerance);
+                if (!Clipper.IsPositive(o)) o.Reverse();
+                paths.Add(o);
+                foreach (var hole in holes)
+                {
+                    var h = FlattenXY(hole, tolerance);
+                    if (Clipper.IsPositive(h)) h.Reverse();
+                    paths.Add(h);
+                }
+            }
+            return paths;
+        }
+        var result = Clipper.BooleanOp(type, Oriented(subjects), Oriented(clips), FillRule.NonZero, Precision);
+        return FromPaths(result, subjects.Concat(clips), tolerance);
+    }
+
     // --------------------------------------------------------------- nesting
 
     /// <summary>

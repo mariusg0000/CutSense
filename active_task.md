@@ -10,11 +10,11 @@ Implement phase P1 of CamAll (C# / .NET 8, Avalonia, OpenGL, Clipper2) from `spe
 - Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22), approved. Decisions: D1 SDK installed per user (done), D2 git initialised, commit after each task, D3 engine first, UI at M7.
 
 ## Workflow stage
-Implement/Test per task; Specify at milestone end. T0 to T11 done.
+Implement/Test per task; Specify at milestone end. T0 to T12 done.
 
 ## Resources
 - Subagents: none yet.
 - Environment: .NET SDK 10.0.401 in `~/.dotnet` (PATH export needed per shell); git repo on branch main; 16 cores, x86_64 Linux. Solution file is `CamAll.slnx`.
 
 ## Next action
-T12 V-Carve generator on Geometry/Skeleton.cs (SkeletonBuilder.Compute): read cam-operations-vcarve.md; needs tool vee angle (check Tools.cs), depth from R, clamp, flat clearing (RegionFill), depth passes, inlay, chain walk with backtracking. User delegated all choices: continue until the application is finished.
+T13 post processor + gcode output: read specs/design/gcode-postprocessor.md and gcode-output.md; Io/LibraryFiles for post processor file location; Machining options (Fast Plunge Height etc.). User delegated all choices: continue until the application is finished.

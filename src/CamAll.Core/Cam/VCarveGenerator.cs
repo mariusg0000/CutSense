@@ -1,0 +1,229 @@
+// WHAT: Toolpath generator of the V-Carve MOP (cam-operations-vcarve.md): the tip of a V cutter
+// follows the medial axis of the closed source shapes at depth R / tan(A/2), clamped to a depth
+// limit, with optional depth passes, flat-area clearing and female/male inlay.
+// HOW: Overlapping sources are merged as regions (holes kept). Male inlay carves the band between
+// the shape and the shape grown by Inlay Margin. The Skeleton gives nodes (X, Y, R); each connected
+// part is walked from a surface end (R = 0) or, for a loop, its shallowest node: unvisited edges
+// are taken, and at a dead end the walk retraces its steps to the nearest junction with unvisited
+// edges, so a tree is one chain. A pass limits depth to a cap (segments crossing the cap are split);
+// passes repeat the whole path. Where R exceeds the limit radius the path runs flat at the limit:
+// those flat areas are listed in Info and cleared by pocket-like rings with Flat Bottom Clearing
+// "SameTool". Errors (wrong tool profile or angle) are Warnings that start with "Error:".
+using CamAll.Core.Geometry;
+using CamAll.Core.Model;
+
+namespace CamAll.Core.Cam;
+
+public static class VCarveGenerator
+{
+    private const double Eps = 1e-9;
+
+    private sealed record Plan(List<Polyline> Region, Skeleton Skeleton, double TanHalf, double Limit, bool ClearFlats);
+
+    public static Toolpath Generate(Drawing drawing, MopContext ctx, ToolLibrary? tools)
+    {
+        var path = new Toolpath();
+        if (Prepare(drawing, ctx, tools, path) is not { } plan) return path;
+        var surface = ctx.GetDouble(MopProp.StockSurface);
+        var tolerance = ctx.GetDouble(MopProp.Tolerance);
+        var diameter = ctx.ResolveTool(tools).Diameter;
+        var w = new PathWriter(path, ctx.GetDouble(MopProp.ClearancePlane), ctx.GetDouble(MopProp.MaxCrossoverDistance) * diameter);
+
+        var tours = Tours(plan.Skeleton);
+        if (ctx.GetEnum<OptimisationMode>(MopProp.OptimisationMode) != OptimisationMode.None)
+            tours = NearestOrder.Sort(tours, t => At(plan.Skeleton, t[0]), t => At(plan.Skeleton, t[^1]), ctx.Mop.StartPoint);
+
+        var maxDepth = Math.Min(plan.Limit, plan.Skeleton.Nodes.Max(n => n.R) / plan.TanHalf);
+        var increment = ctx.GetDouble(MopProp.DepthIncrement);
+        var caps = new List<double>();
+        if (increment > 0)
+            for (var k = 1; k * increment < maxDepth - Eps; k++) caps.Add(k * increment);
+        caps.Add(plan.Limit);
+
+        foreach (var cap in caps)
+            foreach (var tour in tours) Carve(w, plan, tour, cap, surface);
+
+        var flat = FlatRegion(plan, tolerance);
+        if (flat.Count > 0 && plan.ClearFlats)
+            ClearFlat(w, ctx, plan, flat, surface - plan.Limit, tolerance);
+        w.Retract();
+        path.Info.Add($"Depth limit {plan.Limit:0.###}; toolpath length {path.CutLength:0.###}.");
+        return path;
+    }
+
+    /// <summary>The flat areas (regions where the cutter is deeper than the limit allows) for the "Flat Areas to Geometry" command.</summary>
+    public static List<Polyline> FlatAreas(Drawing drawing, MopContext ctx, ToolLibrary? tools)
+    {
+        var scratch = new Toolpath();
+        return Prepare(drawing, ctx, tools, scratch) is { } plan ? FlatRegion(plan, ctx.GetDouble(MopProp.Tolerance)) : new List<Polyline>();
+    }
+
+    // ------------------------------------------------------------------ planning
+
+    private static Plan? Prepare(Drawing drawing, MopContext ctx, ToolLibrary? tools, Toolpath path)
+    {
+        var tool = ctx.ResolveTool(tools);
+        var angle = ctx.GetDouble(MopProp.ToolVeeAngle);
+        if (angle <= 0) angle = tool.Entry?.VeeAngle ?? 0;
+        if (tool.Profile != ToolProfile.VCutter)
+        {
+            path.Warnings.Add($"Error: {ctx.Mop.Name} needs a tool with the V-Cutter profile.");
+            return null;
+        }
+        if (angle <= 0 || angle >= 180)
+        {
+            path.Warnings.Add($"Error: {ctx.Mop.Name}: the Tool Vee Angle {angle} must be above 0 and below 180 degrees.");
+            return null;
+        }
+        var tolerance = ctx.GetDouble(MopProp.Tolerance);
+        var sources = SourceShapes.Collect(drawing, ctx.Mop, path.Warnings, tolerance);
+        var closed = sources.Where(s => s.Closed).ToList();
+        if (closed.Count < sources.Count) path.Warnings.Add($"{ctx.Mop.Name}: open shapes are ignored by a V-carve.");
+        if (closed.Count == 0) return null;
+
+        var tanHalf = Math.Tan(angle * Math.PI / 360);
+        var surface = ctx.GetDouble(MopProp.StockSurface);
+        var limit = surface - ctx.GetDouble(MopProp.TargetDepth);
+        var region = Shapes2D.UnionRegions(closed, tolerance);
+        var inlay = ctx.GetEnum<InlayMode>(MopProp.InlayMode);
+        var clearFlats = ctx.GetEnum<FlatBottomClearing>(MopProp.FlatBottomClearing) == FlatBottomClearing.SameTool || inlay == InlayMode.Female;
+        if (inlay == InlayMode.Male)
+        {
+            var margin = ctx.GetDouble(MopProp.InlayMargin);
+            limit -= ctx.GetDouble(MopProp.InlayGap);
+            region = Shapes2D.DifferenceRegions(Shapes2D.Offset(region, margin, tolerance), region, tolerance);
+            if (margin / 2 < limit * tanHalf - Eps)
+                path.Warnings.Add($"{ctx.Mop.Name}: Inlay Margin {margin} is too small for the depth {limit:0.###}; the groove reaches {margin / 2 / tanHalf:0.###} at most.");
+        }
+        if (tool.Diameter > 0 && tool.Diameter / 2 / tanHalf < limit - Eps)
+        {
+            limit = tool.Diameter / 2 / tanHalf;
+            path.Info.Add($"The cutter limits the depth to {limit:0.###}.");
+        }
+        if (limit <= 0)
+        {
+            path.Warnings.Add($"{ctx.Mop.Name}: the depth limit is not below the Stock Surface; no toolpath was created.");
+            return null;
+        }
+        var skeleton = SkeletonBuilder.Compute(region, tolerance);
+        if (skeleton.Nodes.Count == 0)
+        {
+            path.Warnings.Add($"{ctx.Mop.Name}: no skeleton could be made from the source shapes.");
+            return null;
+        }
+        return new Plan(region, skeleton, tanHalf, limit, clearFlats);
+    }
+
+    /// <summary>The region inset by the radius the cutter cuts at the depth limit; empty when no skeleton node is wider.</summary>
+    private static List<Polyline> FlatRegion(Plan plan, double tolerance)
+    {
+        var limitRadius = plan.Limit * plan.TanHalf;
+        if (plan.Skeleton.Nodes.All(n => n.R <= limitRadius + Eps)) return new List<Polyline>();
+        return Shapes2D.Offset(plan.Region, -limitRadius, tolerance);
+    }
+
+    // ------------------------------------------------------------------ walking the skeleton
+
+    private static Point3 At(Skeleton s, int node) => new(s.Nodes[node].X, s.Nodes[node].Y, 0);
+
+    /// <summary>One node sequence per connected part of the skeleton, retracing branches instead of lifting.</summary>
+    private static List<List<int>> Tours(Skeleton s)
+    {
+        var adjacent = Enumerable.Range(0, s.Nodes.Count).Select(_ => new List<(int To, int Edge)>()).ToList();
+        for (var e = 0; e < s.Edges.Count; e++)
+        {
+            adjacent[s.Edges[e].A].Add((s.Edges[e].B, e));
+            adjacent[s.Edges[e].B].Add((s.Edges[e].A, e));
+        }
+        var seen = new bool[s.Nodes.Count];
+        var usedEdge = new bool[s.Edges.Count];
+        var tours = new List<List<int>>();
+        for (var first = 0; first < s.Nodes.Count; first++)
+        {
+            if (seen[first]) continue;
+            var component = new List<int>();
+            var queue = new Stack<int>(new[] { first });
+            seen[first] = true;
+            while (queue.Count > 0)
+            {
+                var n = queue.Pop();
+                component.Add(n);
+                foreach (var (to, _) in adjacent[n])
+                    if (!seen[to]) { seen[to] = true; queue.Push(to); }
+            }
+            var start = component.OrderBy(n => adjacent[n].Count == 1 ? 0 : 1).ThenBy(n => s.Nodes[n].R).First();
+            tours.Add(Walk(start, adjacent, usedEdge, component.Sum(n => adjacent[n].Count) / 2));
+        }
+        return tours;
+    }
+
+    private static List<int> Walk(int start, List<List<(int To, int Edge)>> adjacent, bool[] usedEdge, int edgeCount)
+    {
+        var walk = new List<int> { start };
+        var trail = new Stack<int>();
+        var current = start;
+        var remaining = edgeCount;
+        while (remaining > 0)
+        {
+            var next = adjacent[current].Where(a => !usedEdge[a.Edge]).Select(a => ((int To, int Edge)?)a).FirstOrDefault();
+            if (next is { } step)
+            {
+                usedEdge[step.Edge] = true;
+                remaining--;
+                trail.Push(current);
+                current = step.To;
+                walk.Add(current);
+                continue;
+            }
+            current = trail.Pop();                                  // retrace the way back
+            walk.Add(current);
+        }
+        return walk;
+    }
+
+    // ------------------------------------------------------------------ cutting
+
+    private sealed record Tip(double X, double Y, double Depth);
+
+    /// <summary>Cuts one tour with the depth capped at `cap` (segments crossing the cap are split).</summary>
+    private static void Carve(PathWriter w, Plan plan, List<int> tour, double cap, double surface)
+    {
+        var c = Math.Min(plan.Limit, cap);
+        var tips = new List<Tip>();
+        var previous = plan.Skeleton.Nodes[tour[0]];
+        foreach (var n in tour)
+        {
+            var node = plan.Skeleton.Nodes[n];
+            var (raw0, raw1) = (previous.R / plan.TanHalf, node.R / plan.TanHalf);
+            if (tips.Count > 0 && (raw0 - c) * (raw1 - c) < 0)
+            {
+                var t = (c - raw0) / (raw1 - raw0);
+                tips.Add(new Tip(previous.X + (node.X - previous.X) * t, previous.Y + (node.Y - previous.Y) * t, c));
+            }
+            tips.Add(new Tip(node.X, node.Y, Math.Min(raw1, c)));
+            previous = node;
+        }
+        var start = new Point3(tips[0].X, tips[0].Y, surface - tips[0].Depth);
+        w.LinkTo(start, start.Z);
+        for (var i = 1; i < tips.Count; i++)
+            w.Line(new Point3(tips[i].X, tips[i].Y, surface - tips[i].Depth), FeedKind.Cut);
+    }
+
+    private static void ClearFlat(PathWriter w, MopContext ctx, Plan plan, List<Polyline> flat, double z, double tolerance)
+    {
+        var step = Math.Max(ctx.GetDouble(MopProp.FlatClearingStepOver), 0.05) * 2 * plan.Limit * plan.TanHalf;
+        var tester = new Shapes2D.PointTester(Shapes2D.Offset(flat, 2 * tolerance, tolerance), tolerance);
+        var first = true;
+        foreach (var piece in RegionFill.Fill(flat, RegionFillStyle.OutsideOffsets, step, tolerance))
+        {
+            var shape = piece.Path;
+            if (w.Current is { } at && shape.Closed) shape = shape.RotateToLength(shape.Project(at, tolerance).Length);
+            var start = shape.Points[0].Position;
+            if (first || !tester.ContainsSegment(w.Current!.Value, start)) w.LinkTo(start, z);
+            else if (w.Current!.Value.DistanceTo(new Point3(start.X, start.Y, w.Current.Value.Z)) > 1e-9)
+                w.Line(new Point3(start.X, start.Y, z), FeedKind.Stepover);
+            first = false;
+            w.Follow(shape, z, FeedKind.Cut);
+        }
+    }
+}

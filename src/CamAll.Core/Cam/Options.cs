@@ -19,3 +19,7 @@ public enum TabStyle { Square, Triangle, Skip }
 public enum RegionFillStyle { HorizontalHatch, VerticalHatch, InsideAndOutsideOffsets, OutsideOffsets, InsideOffsets }
 
 public enum DrillingMethod { CannedCycle, SpiralMill_CW, SpiralMill_CCW, CustomScript }
+
+public enum FlatBottomClearing { None, SameTool }
+
+public enum InlayMode { None, Female, Male }

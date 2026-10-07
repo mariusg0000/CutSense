@@ -64,6 +64,13 @@ public static class MopProp
     public const string DrillLeadOut = nameof(DrillLeadOut);
     public const string DrillLeadOutLength = nameof(DrillLeadOutLength);
     public const string CustomScript = nameof(CustomScript);
+    public const string ToolVeeAngle = nameof(ToolVeeAngle);
+    public const string Tolerance = nameof(Tolerance);
+    public const string FlatBottomClearing = nameof(FlatBottomClearing);
+    public const string FlatClearingStepOver = nameof(FlatClearingStepOver);
+    public const string InlayMode = nameof(InlayMode);
+    public const string InlayMargin = nameof(InlayMargin);
+    public const string InlayGap = nameof(InlayGap);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -138,6 +145,13 @@ public static class MopSchema
         new(MopProp.DrillLeadOut, false, D),
         new(MopProp.DrillLeadOutLength, 0.0, D),
         new(MopProp.CustomScript, "", D),
+        new(MopProp.ToolVeeAngle, 0.0, V),
+        new(MopProp.Tolerance, 0.01, V),
+        new(MopProp.FlatBottomClearing, "None", V),
+        new(MopProp.FlatClearingStepOver, 0.4, V),
+        new(MopProp.InlayMode, "None", V),
+        new(MopProp.InlayMargin, 5.0, V),
+        new(MopProp.InlayGap, 0.1, V),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

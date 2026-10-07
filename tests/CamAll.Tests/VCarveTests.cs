@@ -1,0 +1,176 @@
+// WHAT: Tests of the V-Carve generator from the acceptance criteria of cam-operations-vcarve.md.
+// HOW: Shapes are rectangles and circles; the toolpath is checked at known skeleton points
+// (centre line, corner branch), for depth limits, passes, flat clearing, inlay and tool errors.
+using CamAll.Core.Cam;
+using CamAll.Core.Geometry;
+using CamAll.Core.Model;
+using Xunit;
+
+namespace CamAll.Tests;
+
+public class VCarveTests
+{
+    private static (Drawing, Mop) Setup(double angle, double toolDiameter, double target, params Entity[] entities)
+    {
+        var d = new Drawing();
+        var mop = d.Machining.AddMop(MopType.VCarve, entities.Select(e => d.AddEntity(e).Id).ToArray());
+        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
+        mop.Properties.SetValue(MopProp.ToolVeeAngle, angle);
+        mop.Properties.SetValue(MopProp.ToolDiameter, toolDiameter);
+        mop.Properties.SetValue(MopProp.TargetDepth, target);
+        return (d, mop);
+    }
+
+    private static Toolpath Run(Drawing d, Mop mop) =>
+        VCarveGenerator.Generate(d, new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop,
+            new StyleResolver(new[] { new StyleLibrary("Standard-mm") })), null);
+
+    private static RectangleEntity Rect(double w, double h, double x = 0, double y = 0) =>
+        new() { LowerLeft = new Point3(x, y, 0), Width = w, Height = h };
+
+    private static List<Move> Cuts(Toolpath t) => t.Moves.Where(m => m.Feed == FeedKind.Cut).ToList();
+
+    [Fact]
+    public void Rectangle_CentreLineDepthAndCornerBranch()
+    {
+        var (d, mop) = Setup(90, 12, -6, Rect(10, 40));
+        var t = Run(d, mop);
+        Assert.Contains(t.Moves, m => Math.Abs(m.End.X - 5) < 0.02 && Math.Abs(m.End.Y - 5) < 0.02 && Math.Abs(m.End.Z + 5) < 0.02);
+        Assert.Equal(-5, Cuts(t).Min(m => m.End.Z), 2);
+        // The branch from the corner (0, 0) reaches the first junction (5, 5) at Z = -5: depth equals the distance along the diagonal.
+        var branch = Cuts(t).First(m => Math.Abs(m.End.X - 5) < 0.02 && Math.Abs(m.End.Y - 5) < 0.02);
+        var from = t.Moves[t.Moves.IndexOf(branch) - 1].End;
+        Assert.Contains(from.X, new[] { 0.0, 10.0 });        // a corner of the rectangle
+        Assert.Equal(0, from.Z, 6);                          // entered at the surface
+        Assert.Empty(t.Warnings);
+    }
+
+    [Fact]
+    public void Rectangle_StartsAtACornerAtSurfaceWithoutPlungingIntoMaterial()
+    {
+        var (d, mop) = Setup(90, 12, -6, Rect(10, 40));
+        var t = Run(d, mop);
+        Assert.All(t.Moves.Where(m => m.Feed == FeedKind.Plunge), m => Assert.True(m.End.Z >= -1e-9));
+        var firstCut = t.Moves.FindIndex(m => m.Feed == FeedKind.Cut);
+        Assert.Equal(0, t.Moves[firstCut - 1].End.Z, 9);                 // the tool is at the surface when the first cut starts
+    }
+
+    [Fact]
+    public void SixtyDegreeCutter_CentreDepthIsHalfWidthOverTanThirty()
+    {
+        var (d, mop) = Setup(60, 12, -10, Rect(6, 40));
+        Assert.Equal(-3 / Math.Tan(30 * Math.PI / 180), Cuts(Run(d, mop)).Min(m => m.End.Z), 2);
+    }
+
+    [Fact]
+    public void DepthLimit_FlatAreaIsLeftWithNoneAndClearedWithSameTool()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(20, 40));
+        var none = Run(d, mop);
+        Assert.Equal(-3, Cuts(none).Min(m => m.End.Z), 6);
+        Assert.DoesNotContain(none.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X - 5) < 0.3 && Math.Abs(m.End.Y - 20) < 0.3 && m.End.Z < -2.9);
+
+        mop.Properties.SetValue(MopProp.FlatBottomClearing, "SameTool");
+        var same = Run(d, mop);
+        Assert.Contains(same.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 5.4) < 0.1);
+        Assert.True(same.CutLength > none.CutLength);
+    }
+
+    [Fact]
+    public void FlatAreasToGeometry_IsTheRegionInsetByTheLimitRadius()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(20, 40));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var flat = VCarveGenerator.FlatAreas(d, ctx, null);
+        var box = Box3.FromPoints(flat.SelectMany(p => p.Flatten(0.01)));
+        Assert.Equal(14, box.Max.X - box.Min.X, 3);
+        Assert.Equal(34, box.Max.Y - box.Min.Y, 3);
+
+        var (d2, mop2) = Setup(90, 12, -3, Rect(6, 40));
+        var ctx2 = new MopContext(d2.Machining, d2.Machining.PartOf(mop2)!, mop2, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        Assert.Empty(VCarveGenerator.FlatAreas(d2, ctx2, null));
+    }
+
+    [Fact]
+    public void DepthIncrement_PassesAreLimitedThenFull()
+    {
+        var (d, mop) = Setup(90, 20, -10, Rect(10, 40));
+        mop.Properties.SetValue(MopProp.DepthIncrement, 2.0);
+        var t = Run(d, mop);
+        var rapids = t.Moves.Select((m, i) => (m, i)).Where(x => x.m.Type == MoveType.Rapid && x.m.End.Z == 5).Select(x => x.i).ToList();
+        var floors = new List<double>();
+        for (var k = 0; k < rapids.Count; k++)
+        {
+            var end = k + 1 < rapids.Count ? rapids[k + 1] : t.Moves.Count;
+            floors.Add(t.Moves.Skip(rapids[k]).Take(end - rapids[k]).Min(m => m.End.Z));
+        }
+        var distinct = floors.Where(f => f < 0).Select(f => Math.Round(f, 6)).Distinct().OrderByDescending(f => f).ToList();
+        Assert.Equal(new[] { -2.0, -4.0, -5.0 }, distinct);
+    }
+
+    [Fact]
+    public void Tool_NotAVCutterOrBadAngleIsAnError()
+    {
+        var (d, mop) = Setup(90, 12, -6, Rect(10, 40));
+        mop.Properties.SetValue(MopProp.ToolProfile, "EndMill");
+        var t = Run(d, mop);
+        Assert.Empty(t.Moves);
+        Assert.Contains(t.Warnings, w => w.StartsWith("Error:"));
+        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
+        mop.Properties.SetValue(MopProp.ToolVeeAngle, 0.0);
+        t = Run(d, mop);
+        Assert.Empty(t.Moves);
+        Assert.Contains(t.Warnings, w => w.StartsWith("Error:"));
+    }
+
+    [Fact]
+    public void RingStroke_HasOnePlungeAndTextLikeHolesAreNotCarved()
+    {
+        var (d, mop) = Setup(90, 30, -20, new CircleEntity { Diameter = 20 }, new CircleEntity { Diameter = 10 });
+        var t = Run(d, mop);
+        Assert.Equal(1, t.Moves.Count(m => m.Feed == FeedKind.Plunge));
+        Assert.Equal(-2.5, Cuts(t).Min(m => m.End.Z), 1);
+        Assert.All(t.Moves.Where(m => m.Feed == FeedKind.Cut), m => Assert.InRange(Math.Sqrt(m.End.X * m.End.X + m.End.Y * m.End.Y), 7.4, 7.6));
+    }
+
+    [Fact]
+    public void OverlappingCircles_AreCarvedAsTheirUnionAndOpenShapesAreReported()
+    {
+        var line = new LineEntity();
+        line.Points.Add(new Point3(0, 0, 0));
+        line.Points.Add(new Point3(5, 5, 0));
+        var (d, mop) = Setup(90, 40, -30, new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 20 },
+            new CircleEntity { Center = new Point3(10, 0, 0), Diameter = 20 }, line);
+        var t = Run(d, mop);
+        Assert.Contains(t.Warnings, w => w.Contains("open shapes"));
+        Assert.Contains(t.Moves, m => m.Feed == FeedKind.Cut && m.End.X > 14.9);       // reaches the far circle's side
+        Assert.Contains(t.Moves, m => m.Feed == FeedKind.Cut && m.End.X < 0.1 && m.End.X > -0.1 || m.End.X < 5);
+    }
+
+    [Fact]
+    public void Inlay_MaleClampsAtTheGapAndWarnsWhenMarginIsTooSmall()
+    {
+        var (d, mop) = Setup(90, 40, -3, Rect(20, 20));
+        mop.Properties.SetValue(MopProp.InlayMode, "Male");
+        mop.Properties.SetValue(MopProp.InlayGap, 0.2);
+        mop.Properties.SetValue(MopProp.InlayMargin, 8.0);
+        var t = Run(d, mop);
+        Assert.Equal(-2.8, Cuts(t).Min(m => m.End.Z), 3);
+        Assert.Empty(t.Warnings);
+
+        mop.Properties.SetValue(MopProp.InlayMargin, 4.0);
+        t = Run(d, mop);
+        Assert.Equal(-2.0, Cuts(t).Min(m => m.End.Z), 1);
+        Assert.Contains(t.Warnings, w => w.Contains("Inlay Margin"));
+    }
+
+    [Fact]
+    public void Inlay_FemaleClearsTheFloorAtTargetDepth()
+    {
+        var (d, mop) = Setup(90, 40, -3, Rect(20, 20));
+        mop.Properties.SetValue(MopProp.InlayMode, "Female");
+        var t = Run(d, mop);
+        Assert.Equal(-3, Cuts(t).Min(m => m.End.Z), 6);
+        Assert.Contains(Cuts(t), m => Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 3) < 0.1);   // floor ring at the limit radius from the wall
+    }
+}
