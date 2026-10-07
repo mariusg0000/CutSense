@@ -66,7 +66,7 @@ Each task lists: specs, deliverable, verification. All verification is by automa
 |---|------|-------|--------------|
 | T6 | Machining, Part, MOP base model; common properties, stock, Primitive IDs, depth levels | [cam-operations-common](specs/design/cam-operations-common.md) | depth levels (-2,-4,-6; final increment), target depth clamping |
 | T7 | Profile generator: inside/outside/on, direction, cut width, corner overcut, optimisation, rapids | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 2 numbers (10 levels, hole radius 3) |
-| T8 | Lead moves (spiral, tangent) and holding tabs (auto and manual), side profile deferred to P2 (done) | [cam-toolpath-features](specs/design/cam-toolpath-features.md) | feature acceptance criteria |
+| T8 | Lead moves (spiral, tangent) and holding tabs (auto and manual), side profile deferred to P2 | [cam-toolpath-features](specs/design/cam-toolpath-features.md) | feature acceptance criteria |
 | T9 | Pocket generator: offset fill, islands, stepover, finish stepover, roughing clearance, final depth increment | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 (4 levels), scenario 3 island checks |
 | T10 | Drill (canned G81/G82/G83, peck, spiral mill, custom script macros) and Engrave (2D and 3D lines) | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 holes, scenario 5 depth |
 
@@ -146,7 +146,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T5 | Libraries and styles | done |
 | T6 | MOP base model | done |
 | T7 | Profile | done (Corner Overcut not yet; see open item) |
-| T8 | Lead moves and tabs | todo |
+| T8 | Lead moves and tabs | done |
 | T9 | Pocket | todo |
 | T10 | Drill and Engrave | todo |
 | T11 | Skeleton spike | todo |
