@@ -136,4 +136,45 @@ public sealed class Polyline
         if (!split) head.Points.Add(endPoint);
         return (head, tail);
     }
+
+    /// <summary>
+    /// Nearest point of the outline to `p` in XY: its distance along the path from the first point
+    /// (arcs measured on the true arc) and the XY distance to it.
+    /// </summary>
+    public (double Length, double Distance) Project(Point3 p, double tolerance)
+    {
+        var best = (Length: 0.0, Distance: double.MaxValue);
+        var before = 0.0;
+        foreach (var s in Segments)
+        {
+            var pts = s.IsArc ? s.ToArc().Flatten(tolerance) : new[] { s.Start, s.End };
+            var chordTotal = 0.0;
+            for (var i = 1; i < pts.Count; i++) chordTotal += pts[i - 1].DistanceTo(pts[i]);
+            var accumulated = 0.0;
+            for (var i = 1; i < pts.Count; i++)
+            {
+                var (a, b) = (pts[i - 1], pts[i]);
+                var (dx, dy) = (b.X - a.X, b.Y - a.Y);
+                var chord = Math.Sqrt(dx * dx + dy * dy);
+                var t = chord > 0 ? Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / (chord * chord), 0, 1) : 0;
+                var d = Math.Sqrt(Math.Pow(p.X - (a.X + dx * t), 2) + Math.Pow(p.Y - (a.Y + dy * t), 2));
+                if (d < best.Distance)
+                    best = (before + (chordTotal > 0 ? s.Length * (accumulated + t * chord) / chordTotal : 0), d);
+                accumulated += chord;
+            }
+            before += s.Length;
+        }
+        return best;
+    }
+
+    /// <summary>A closed outline restarted at `length` along its path.</summary>
+    public Polyline RotateToLength(double length)
+    {
+        var (head, tail) = SplitAt(length);
+        var result = new Polyline { Closed = true };
+        result.Points.AddRange(tail.Points.Take(tail.Points.Count - 1));
+        result.Points.AddRange(head.Points.Take(head.Points.Count - 1));
+        if (tail.Points.Count == 1 || head.Points.Count == 1) return this;
+        return result;
+    }
 }

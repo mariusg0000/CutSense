@@ -43,6 +43,15 @@ public static class MopProp
     public const string LeadOutSpiralAngle = nameof(LeadOutSpiralAngle);
     public const string LeadOutTangentRadius = nameof(LeadOutTangentRadius);
     public const string LeadOutFeedrate = nameof(LeadOutFeedrate);
+    public const string TabMethod = nameof(TabMethod);
+    public const string TabDistance = nameof(TabDistance);
+    public const string TabMinimum = nameof(TabMinimum);
+    public const string TabMaximum = nameof(TabMaximum);
+    public const string TabSizeThreshold = nameof(TabSizeThreshold);
+    public const string TabHeight = nameof(TabHeight);
+    public const string TabWidth = nameof(TabWidth);
+    public const string TabStyle = nameof(TabStyle);
+    public const string TabUseLeadIns = nameof(TabUseLeadIns);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -96,6 +105,15 @@ public static class MopSchema
         new(MopProp.LeadOutSpiralAngle, 0.0, P | K),
         new(MopProp.LeadOutTangentRadius, 2.0, P | K),
         new(MopProp.LeadOutFeedrate, 0.0, P | K),
+        new(MopProp.TabMethod, "None", P),
+        new(MopProp.TabDistance, 30.0, P),
+        new(MopProp.TabMinimum, 2.0, P),
+        new(MopProp.TabMaximum, 8.0, P),
+        new(MopProp.TabSizeThreshold, 0.0, P),
+        new(MopProp.TabHeight, 2.0, P),
+        new(MopProp.TabWidth, 4.0, P),
+        new(MopProp.TabStyle, "Square", P),
+        new(MopProp.TabUseLeadIns, false, P),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

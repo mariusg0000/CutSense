@@ -11,3 +11,7 @@ public enum InsideOutside { Inside, Outside }
 public enum OptimisationMode { New, Legacy, None }
 
 public enum LeadMoveType { None, Spiral, Tangent }
+
+public enum TabMethod { None, Automatic, Manual, AutomaticOuter, AutomaticInner }
+
+public enum TabStyle { Square, Triangle, Skip }

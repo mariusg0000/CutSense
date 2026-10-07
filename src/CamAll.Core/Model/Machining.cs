@@ -49,6 +49,9 @@ public sealed class Mop
     /// <summary>Requested start of the operation; null means not set.</summary>
     public Point3? StartPoint { get; set; }
 
+    /// <summary>Holding tab positions on the source shapes; used by Tab Method Manual.</summary>
+    public List<Point3> TabPoints { get; } = new();
+
     public PropertySet Properties { get; set; } = new();
     public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
 

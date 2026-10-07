@@ -66,7 +66,7 @@ Each task lists: specs, deliverable, verification. All verification is by automa
 |---|------|-------|--------------|
 | T6 | Machining, Part, MOP base model; common properties, stock, Primitive IDs, depth levels | [cam-operations-common](specs/design/cam-operations-common.md) | depth levels (-2,-4,-6; final increment), target depth clamping |
 | T7 | Profile generator: inside/outside/on, direction, cut width, corner overcut, optimisation, rapids | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 2 numbers (10 levels, hole radius 3) |
-| T8 | Lead moves (spiral, tangent) and holding tabs (auto and manual), side profile deferred to P2 | [cam-toolpath-features](specs/design/cam-toolpath-features.md) | feature acceptance criteria |
+| T8 | Lead moves (spiral, tangent) and holding tabs (auto and manual), side profile deferred to P2 (done) | [cam-toolpath-features](specs/design/cam-toolpath-features.md) | feature acceptance criteria |
 | T9 | Pocket generator: offset fill, islands, stepover, finish stepover, roughing clearance, final depth increment | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 (4 levels), scenario 3 island checks |
 | T10 | Drill (canned G81/G82/G83, peck, spiral mill, custom script macros) and Engrave (2D and 3D lines) | [cam-operations-2d](specs/design/cam-operations-2d.md) | scenario 1 holes, scenario 5 depth |
 
@@ -125,6 +125,8 @@ Open item (found in T5): shipped library content (`Standard-mm/in`, `Default-mm/
 Open item (found in T6): the schema defaults of MOP properties (Clearance Plane 5, feedrates 400/200, Max Crossover Distance 0.2, ...) are proposals in mm; the spec gives none. Lead moves and tabs (composite properties) are added in T8, type-specific properties by the generator task that needs them.
 
 Open item (found in T7): Corner Overcut (move into inside corners) is not implemented in the Profile generator; the spec gives no geometry rule. Proposed for T8 with the lead moves. Open polylines: Inside = left of travel, Outside = right (assumed; spec only says order picks the side). Optimisation Mode New and Legacy both order contours by nearest neighbour.
+
+Open item (found in T8): Corner Overcut is still open (no geometry rule in the spec); proposed for T19 with the other edit/polish items. Inner/Outer Tab Scale (Machining options) are not needed: tabs are assigned per source shape, so a tab cannot land on the wrong side; the properties are added with the Machining gcode options in T13 and have no effect. Spiral lead in is replaced by a plunge (with a warning) when holding tabs are active and on open shapes; spiral lead out acts as None (warning). Tab drag/Add/Remove in the view are UI work (T19); Manual tabs are stored as `Mop.TabPoints`.
 
 ## Dependencies
 

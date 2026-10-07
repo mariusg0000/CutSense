@@ -324,3 +324,178 @@ public class LeadMoveTests
         Assert.Single(Run(d, mop).Warnings);
     }
 }
+
+public class TabTests
+{
+    private static (Drawing Drawing, Mop Mop) Setup(params Entity[] entities)
+    {
+        var d = new Drawing();
+        var mop = d.Machining.AddMop(MopType.Profile, entities.Select(e => d.AddEntity(e).Id).ToArray());
+        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        mop.Properties.SetValue(MopProp.TargetDepth, -6.0);
+        mop.Properties.SetValue(MopProp.TabMethod, "Automatic");
+        mop.Properties.SetValue(MopProp.TabDistance, 80.0);
+        mop.Properties.SetValue(MopProp.TabHeight, 2.0);
+        mop.Properties.SetValue(MopProp.TabWidth, 4.0);
+        return (d, mop);
+    }
+
+    private static Toolpath Run(Drawing d, Mop mop)
+    {
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        return ProfileGenerator.Generate(d, ctx, null);
+    }
+
+    private static RectangleEntity Square(double size, double x = 0) =>
+        new() { LowerLeft = new Point3(x, x, 0), Width = size, Height = size };
+
+    private static Polyline Closed(double size, double at = 0)
+    {
+        var p = new Polyline { Closed = true };
+        p.Points.Add(new PolyPoint(at, at));
+        p.Points.Add(new PolyPoint(at + size, at));
+        p.Points.Add(new PolyPoint(at + size, at + size));
+        p.Points.Add(new PolyPoint(at, at + size));
+        return p;
+    }
+
+    private static TabSettings Settings(double distance, int min, int max, TabMethod method = TabMethod.Automatic, double threshold = 0) =>
+        new(method, distance, min, max, threshold, 2, 4, TabStyle.Square, false, 0);
+
+    [Fact]
+    public void Plan_CountIsRoundedDistanceClampedToMinAndMax()
+    {
+        var sources = new[] { Closed(40) };                       // perimeter 160
+        Assert.Equal(4, Tabs.Plan(sources, Settings(30, 2, 4), new Point3[0], 0.01)[0].Count);
+        Assert.Equal(5, Tabs.Plan(sources, Settings(30, 2, 8), new Point3[0], 0.01)[0].Count);
+        Assert.Equal(2, Tabs.Plan(sources, Settings(0, 2, 8), new Point3[0], 0.01)[0].Count);
+        Assert.Equal(3, Tabs.Plan(sources, Settings(1000, 3, 8), new Point3[0], 0.01)[0].Count);
+        Assert.Empty(Tabs.Plan(sources, Settings(30, 2, 8, TabMethod.Automatic, 200), new Point3[0], 0.01));
+        Assert.Empty(Tabs.Plan(sources, Settings(30, 2, 8, TabMethod.None), new Point3[0], 0.01));
+    }
+
+    [Fact]
+    public void Plan_OuterAndInnerOnlyTakeTheirShapes()
+    {
+        var sources = new[] { Closed(40), Closed(10, 15) };
+        Assert.Equal(new[] { 0 }, Tabs.Plan(sources, Settings(80, 2, 8, TabMethod.AutomaticOuter), new Point3[0], 0.01).Keys);
+        Assert.Equal(new[] { 1 }, Tabs.Plan(sources, Settings(80, 2, 8, TabMethod.AutomaticInner), new Point3[0], 0.01).Keys);
+    }
+
+    [Fact]
+    public void Plan_ManualPointsGoToTheNearestShape()
+    {
+        var sources = new[] { Closed(40), Closed(10, 100) };
+        var plan = Tabs.Plan(sources, Settings(80, 2, 8, TabMethod.Manual), new[] { new Point3(20, 0, 0), new Point3(105, 100, 0) }, 0.01);
+        Assert.Single(plan[0]);
+        Assert.Single(plan[1]);
+    }
+
+    [Fact]
+    public void Square_TabsHoldTheToolAtTabTopForWidthPlusToolDiameter()
+    {
+        var (d, mop) = Setup(Square(40));
+        var t = Run(d, mop);
+        var top = t.Moves.Where(m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 4) < 1e-9).ToList();
+        Assert.Equal(2 * 10, t.LengthOf(m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 4) < 1e-9), 3);
+        Assert.Equal(2, t.Moves.Count(m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9));
+        Assert.Equal(3, t.Moves.Count(m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 6) < 1e-9));  // entry + 2 drops
+        Assert.Empty(t.Warnings);
+    }
+
+    [Fact]
+    public void Manual_TabIsCentredOnTheNearestPointOfTheToolpath()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.TabMethod, "Manual");
+        mop.TabPoints.Add(new Point3(20, 0, 0));
+        var t = Run(d, mop);
+        var top = t.Moves.Where(m => Math.Abs(m.End.Z + 4) < 1e-9).ToList();
+        Assert.Equal(-3, top.Max(m => m.End.Y), 6);
+        Assert.Equal(15, top.Min(m => m.End.X), 6);
+        Assert.Equal(25, top.Max(m => m.End.X), 6);
+    }
+
+    [Fact]
+    public void PathNeverStartsInsideATab()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.TabMethod, "Manual");
+        foreach (var p in new[] { new Point3(20, 0, 0), new Point3(40, 20, 0), new Point3(20, 40, 0), new Point3(0, 20, 0) })
+            mop.TabPoints.Add(p);
+        var t = Run(d, mop);
+        var firstDown = t.Moves.First(m => m.Feed == FeedKind.Plunge);
+        Assert.Equal(-6, firstDown.End.Z, 9);
+        Assert.Equal(4, t.Moves.Count(m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9));
+    }
+
+    [Fact]
+    public void Triangle_RampsDownAtFortyFiveDegreesAndSkipCrossesWithRapid()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.TabStyle, "Triangle");
+        var t = Run(d, mop);
+        Assert.DoesNotContain(t.Moves, m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9);
+        // Per tab: flat top 10 plus the rising 45 degree ramp (2 horizontal, 2 vertical); the falling ramp ends at -6.
+        Assert.Equal(2 * (10 + 2 * Math.Sqrt(2)), t.LengthOf(m => m.Feed == FeedKind.Cut && m.End.Z > -6 + 1e-6), 1);
+
+        mop.Properties.SetValue(MopProp.TabStyle, "Skip");
+        var skip = Run(d, mop);
+        Assert.Equal(2, skip.Moves.Count(m => m.Type == MoveType.Rapid && Math.Abs(m.End.Z + 4) < 1e-9));
+    }
+
+    [Fact]
+    public void Square_WithLeadIns_LeavesTheTabOnARamp()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.TabUseLeadIns, true);
+        mop.Properties.SetValue(MopProp.LeadInSpiralAngle, 45.0);
+        var t = Run(d, mop);
+        Assert.Equal(2 * 2 * Math.Sqrt(2), t.LengthOf(m => m.Feed == FeedKind.LeadIn), 1);
+        Assert.Equal(2, t.Moves.Count(m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9));   // the rises only
+    }
+
+    [Fact]
+    public void LevelsAtOrAboveTheTabTop_AreCutWithoutTabs()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.DepthIncrement, 2.0);
+        var t = Run(d, mop);
+        // Level -4 is plunged to once; the two tabs of level -6 each rise to -4.
+        Assert.Equal(3, t.Moves.Count(m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9));
+    }
+
+    [Fact]
+    public void Warnings_TabHeightAtSurface_OpenShapeEnd_SpiralLeadIn()
+    {
+        var (d, mop) = Setup(Square(40));
+        mop.Properties.SetValue(MopProp.TabHeight, 6.0);
+        Assert.Contains("tab height", Run(d, mop).Warnings.Single());
+
+        var line = new PolylineEntity();
+        line.Shape.Points.Add(new PolyPoint(0, 0));
+        line.Shape.Points.Add(new PolyPoint(40, 0));
+        var (d2, mop2) = Setup(line);
+        mop2.Properties.SetValue(MopProp.TabMethod, "Manual");
+        mop2.TabPoints.Add(new Point3(1, 0, 0));
+        var open = Run(d2, mop2);
+        Assert.Single(open.Warnings);
+        Assert.DoesNotContain(open.Moves, m => m.Feed == FeedKind.Plunge && Math.Abs(m.End.Z + 4) < 1e-9);
+
+        var (d3, mop3) = Setup(Square(40));
+        mop3.Properties.SetValue(MopProp.LeadInType, "Spiral");
+        var spiral = Run(d3, mop3);
+        Assert.Single(spiral.Warnings);
+        Assert.DoesNotContain(spiral.Moves, m => m.Feed == FeedKind.LeadIn);
+    }
+
+    [Fact]
+    public void ManualTabs_SurviveSaveAndLoad()
+    {
+        var d = new Drawing();
+        var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
+        mop.TabPoints.Add(new Point3(1, 2, 3));
+        var back = CamAll.Core.Io.DrawingFile.FromJson(CamAll.Core.Io.DrawingFile.ToJson(d));
+        Assert.Equal(new Point3(1, 2, 3), Assert.Single(back.Machining.Parts[0].Mops[0].TabPoints));
+    }
+}
