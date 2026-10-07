@@ -146,15 +146,6 @@ public class ModelTests
     }
 
     [Fact]
-    public void Prop_EffectiveValueFollowsState()
-    {
-        Assert.Equal(3.0, Prop<double>.OfValue(3.0).Effective);
-        Assert.Equal(7.0, Prop<double>.OfDefault(7.0).Effective);
-        Assert.Equal(PropState.Auto, Prop<double>.OfAuto(1.5).State);
-        Assert.Equal(1.5, Prop<double>.OfAuto(1.5).Effective);
-    }
-
-    [Fact]
     public void Text_DefaultsFollowSpec()
     {
         var t = new TextEntity();

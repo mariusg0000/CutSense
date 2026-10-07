@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using CamAll.Core.Geometry;
 using CamAll.Core.Model;
+using static CamAll.Core.Io.JsonUtil;
 
 namespace CamAll.Core.Io;
 
@@ -20,13 +21,6 @@ public static class DrawingFile
 {
     public const int MajorVersion = 1;
     public const int MinorVersion = 0;
-
-    private static readonly JsonSerializerOptions Options = new()
-    {
-        WriteIndented = true,
-        NewLine = "\n",
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    };
 
     // ---------------------------------------------------------------- write
 
@@ -110,32 +104,11 @@ public static class DrawingFile
         return o;
     }
 
-    private static JsonNode? Sorted(JsonNode? n) => n switch
-    {
-        JsonObject o => new JsonObject(o.OrderBy(p => p.Key, StringComparer.Ordinal)
-            .Select(p => KeyValuePair.Create(p.Key, Sorted(p.Value)))),
-        JsonArray a => new JsonArray(a.Select(Sorted).ToArray()),
-        _ => n?.DeepClone(),
-    };
-
     // ----------------------------------------------------------------- read
 
     public static Drawing FromJson(string json)
     {
-        JsonObject root;
-        try
-        {
-            root = JsonNode.Parse(json) as JsonObject ?? throw new FileFormatException("The file is not a CamAll drawing.");
-        }
-        catch (JsonException ex)
-        {
-            throw new FileFormatException($"The file is not valid JSON: {ex.Message}");
-        }
-
-        var version = Str(root, "formatVersion", "")!;
-        var major = int.TryParse(version.Split('.')[0], out var m) ? m : throw new FileFormatException("Missing or invalid format version.");
-        if (major > MajorVersion)
-            throw new FileFormatException($"The file has format version {version}; this program reads up to {MajorVersion}.x. Please update CamAll.");
+        var root = ParseFile(json, MajorVersion);
 
         var d = new Drawing(Str(root, "name", ""));
         d.Layers.Clear();
@@ -254,19 +227,6 @@ public static class DrawingFile
 
     private static Rgb ParseColor(string s) =>
         new(Convert.ToByte(s.Substring(1, 2), 16), Convert.ToByte(s.Substring(3, 2), 16), Convert.ToByte(s.Substring(5, 2), 16));
-
-    /// <summary>Removes and returns a known property so that only unknown ones remain in the object.</summary>
-    private static JsonNode? Take(JsonObject o, string key)
-    {
-        if (!o.TryGetPropertyValue(key, out var node)) return null;
-        o.Remove(key);
-        return node;
-    }
-
-    private static string Str(JsonObject o, string key, string fallback) => Take(o, key)?.GetValue<string>() ?? fallback;
-    private static bool Bool(JsonObject o, string key, bool fallback) => Take(o, key)?.GetValue<bool>() ?? fallback;
-    private static double Num(JsonObject o, string key, double fallback) => Take(o, key)?.GetValue<double>() ?? fallback;
-    private static int Int(JsonObject o, string key, int fallback) => Take(o, key)?.GetValue<int>() ?? fallback;
 
     // ---------------------------------------------------------------- files
 
