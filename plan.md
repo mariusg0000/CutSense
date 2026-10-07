@@ -147,7 +147,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T6 | MOP base model | done |
 | T7 | Profile | done (Corner Overcut not yet; see open item) |
 | T8 | Lead moves and tabs | done |
-| T9 | Pocket | todo |
+| T9 | Pocket | done |
 | T10 | Drill and Engrave | todo |
 | T11 | Skeleton spike | todo |
 | T12 | V-Carve | todo |

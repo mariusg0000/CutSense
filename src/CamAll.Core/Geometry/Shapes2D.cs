@@ -206,6 +206,71 @@ public static class Shapes2D
         return groups;
     }
 
+    // ------------------------------------------------------------ line clipping
+
+    /// <summary>
+    /// The parts of `lines` (closed outlines are taken as lines) that lie inside `region` (even-odd).
+    /// A line that stays inside as a whole and returns to its start comes back closed.
+    /// </summary>
+    public static List<Polyline> ClipLines(IEnumerable<Polyline> lines, IEnumerable<Polyline> region, double tolerance)
+    {
+        var sources = lines.ToList();
+        var subjects = new PathsD();
+        foreach (var l in sources)
+        {
+            var path = FlattenXY(l, tolerance);
+            if (l.Closed && path.Count > 0) path.Add(path[0]);
+            subjects.Add(path);
+        }
+        var clipper = new ClipperD(Precision);
+        clipper.AddOpenSubject(subjects);
+        clipper.AddClip(ToPaths(region, tolerance));
+        var closed = new PathsD();
+        var open = new PathsD();
+        clipper.Execute(ClipType.Intersection, FillRule.EvenOdd, closed, open);
+        var z = sources.SelectMany(s => s.Points).Select(p => p.Z).FirstOrDefault();
+        var result = new List<Polyline>();
+        foreach (var path in open)
+        {
+            if (path.Count < 2) continue;
+            var pl = new Polyline();
+            foreach (var pt in path) pl.Points.Add(new PolyPoint(pt.x, pt.y, z));
+            var (first, last) = (pl.Points[0], pl.Points[^1]);
+            if (pl.Points.Count > 2 && Math.Abs(first.X - last.X) < tolerance / 10 && Math.Abs(first.Y - last.Y) < tolerance / 10)
+            {
+                pl.Points.RemoveAt(pl.Points.Count - 1);
+                pl.Closed = true;
+            }
+            result.Add(ArcFit(pl, tolerance));
+        }
+        return result;
+    }
+
+    /// <summary>Even-odd point-in-region test with the region flattened once; points on the boundary count as inside.</summary>
+    public sealed class PointTester
+    {
+        private readonly PathsD _paths;
+
+        public PointTester(IEnumerable<Polyline> region, double tolerance) =>
+            _paths = ToPaths(region, tolerance);
+
+        public bool Contains(double x, double y)
+        {
+            var inside = false;
+            foreach (var path in _paths)
+            {
+                var r = Clipper.PointInPolygon(new PointD(x, y), path, Precision);
+                if (r == PointInPolygonResult.IsOn) return true;
+                if (r == PointInPolygonResult.IsInside) inside = !inside;
+            }
+            return inside;
+        }
+
+        /// <summary>True when the straight segment stays inside the region (checked at `samples` + 1 points).</summary>
+        public bool ContainsSegment(Point3 a, Point3 b, int samples = 8) =>
+            Enumerable.Range(0, samples + 1).All(i => Contains(a.X + (b.X - a.X) * i / samples, a.Y + (b.Y - a.Y) * i / samples));
+    }
+
     // ------------------------------------------------------------------ join
 
     /// <summary>

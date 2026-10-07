@@ -15,3 +15,5 @@ public enum LeadMoveType { None, Spiral, Tangent }
 public enum TabMethod { None, Automatic, Manual, AutomaticOuter, AutomaticInner }
 
 public enum TabStyle { Square, Triangle, Skip }
+
+public enum RegionFillStyle { HorizontalHatch, VerticalHatch, InsideAndOutsideOffsets, OutsideOffsets, InsideOffsets }

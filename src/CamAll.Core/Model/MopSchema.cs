@@ -52,6 +52,9 @@ public static class MopProp
     public const string TabWidth = nameof(TabWidth);
     public const string TabStyle = nameof(TabStyle);
     public const string TabUseLeadIns = nameof(TabUseLeadIns);
+    public const string FinishStepover = nameof(FinishStepover);
+    public const string FinishStepoverAtTargetDepth = nameof(FinishStepoverAtTargetDepth);
+    public const string RegionFillStyle = nameof(RegionFillStyle);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -114,6 +117,9 @@ public static class MopSchema
         new(MopProp.TabWidth, 4.0, P),
         new(MopProp.TabStyle, "Square", P),
         new(MopProp.TabUseLeadIns, false, P),
+        new(MopProp.FinishStepover, 0.0, K),
+        new(MopProp.FinishStepoverAtTargetDepth, false, K),
+        new(MopProp.RegionFillStyle, "OutsideOffsets", K),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

@@ -129,13 +129,13 @@ public static class ProfileGenerator
     }
 
     /// <summary>Same outline in the other direction, starting at the same point.</summary>
-    private static Polyline Flip(Polyline p)
+    internal static Polyline Flip(Polyline p)
     {
         var reversed = Shapes2D.Reverse(p);
         return p.Closed ? Shapes2D.SetStart(reversed, p.Points.Count - 1) : reversed;
     }
 
-    private static Polyline Orient(Polyline p, bool counterClockwise) =>
+    internal static Polyline Orient(Polyline p, bool counterClockwise) =>
         (Shapes2D.SignedArea(p) > 0) == counterClockwise ? p : Flip(p);
 
     /// <summary>Nearest-neighbour order of the contours, beginning near the MOP's Start Point.</summary>
