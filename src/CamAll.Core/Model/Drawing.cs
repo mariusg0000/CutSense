@@ -67,6 +67,8 @@ public sealed class Drawing
         set => _lastId = Math.Max(_lastId, value);
     }
 
+    public Machining Machining { get; set; } = new();
+
     public List<Layer> Layers { get; } = new();
     public Layer ActiveLayer { get; private set; }
 

@@ -25,6 +25,19 @@ internal static class JsonUtil
         _ => n?.DeepClone(),
     };
 
+    /// <summary>Known properties on top of a copy of the unknown ones kept in `extra`; known wins on equal keys.</summary>
+    public static JsonObject Merge(JsonObject extra, JsonObject known)
+    {
+        var o = new JsonObject();
+        foreach (var (k, v) in extra) o[k] = v?.DeepClone();
+        foreach (var (k, v) in known.ToArray())
+        {
+            known.Remove(k);
+            o[k] = v;
+        }
+        return o;
+    }
+
     public static JsonNode? Take(JsonObject o, string key)
     {
         if (!o.TryGetPropertyValue(key, out var node)) return null;

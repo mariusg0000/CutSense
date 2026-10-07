@@ -44,6 +44,7 @@ public static class DrawingFile
             ["lastEntityId"] = d.LastEntityId,
             ["activeLayer"] = d.Layers.IndexOf(d.ActiveLayer),
             ["layers"] = new JsonArray(d.Layers.Select(LayerToJson).ToArray()),
+            ["machining"] = MachiningJson.ToJson(d.Machining),
         });
         return Sorted(root)!.ToJsonString(Options) + "\n";
     }
@@ -91,19 +92,6 @@ public static class DrawingFile
     private static JsonArray PolyPoints(Polyline pl) =>
         new(pl.Points.Select(p => (JsonNode)new JsonArray(p.X, p.Y, p.Z, p.Bulge)).ToArray());
 
-    /// <summary>Known properties win over extras with the same key; extras are copied.</summary>
-    private static JsonObject Merge(JsonObject extra, JsonObject known)
-    {
-        var o = new JsonObject();
-        foreach (var (k, v) in extra) o[k] = v?.DeepClone();
-        foreach (var (k, v) in known.ToArray())
-        {
-            known.Remove(k);
-            o[k] = v;
-        }
-        return o;
-    }
-
     // ----------------------------------------------------------------- read
 
     public static Drawing FromJson(string json)
@@ -129,6 +117,7 @@ public static class DrawingFile
         foreach (var node in layers) ReadLayer(d, node as JsonObject ?? throw new FileFormatException("Invalid layer."));
         if (d.Layers.Count == 0) throw new FileFormatException("The file has no layers.");
         d.SetActiveLayer(d.Layers[Math.Clamp(active, 0, d.Layers.Count - 1)]);
+        if (Take(root, "machining") is JsonObject machining) d.Machining = MachiningJson.FromJson(machining);
         d.LastEntityId = lastId;
         d.Extra = root;
         return d;

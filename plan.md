@@ -122,6 +122,8 @@ Open item (found in T4): Fillet, Intersection Points, Break At Intersections, Br
 
 Open item (found in T5): shipped library content (`Standard-mm/in`, `Default-mm/in`) needs the MOP property names of T6 and is created at first start in T20. Style management by drag and drop, Paste format and Refresh/Reload are UI work (T20).
 
+Open item (found in T6): the schema defaults of MOP properties (Clearance Plane 5, feedrates 400/200, Max Crossover Distance 0.2, ...) are proposals in mm; the spec gives none. Lead moves and tabs (composite properties) are added in T8, type-specific properties by the generator task that needs them.
+
 ## Dependencies
 
 T0 -> all. T1 -> T2 -> T3. T1 -> T4. T2 + T3 -> T5. T5 + T4 -> T6 -> T7 -> T8, T9, T10. T4 -> T11 -> T12 (needs T6). T7..T12 -> T13 -> T14. T3 -> T15. T3 -> T16 -> T17 -> T18 -> T19, T20. T14 + T18 -> T21 -> T22.
@@ -138,7 +140,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T3 | Native file, undo | done |
 | T4 | 2D geometry ops | done |
 | T5 | Libraries and styles | done |
-| T6 | MOP base model | todo |
+| T6 | MOP base model | done |
 | T7 | Profile | todo |
 | T8 | Lead moves and tabs | todo |
 | T9 | Pocket | todo |

@@ -1,0 +1,124 @@
+// WHAT: The machining side of the document: the Machining folder, its Parts and their MOPs
+// (cam-operations-common.md, gcode-output.md), plus the Stock block of material.
+// HOW: Machining and Part hold the defaults the spec lists for them as plain typed fields; blank,
+// 0, Unspecified or an undefined Stock mean "not set here, use the level above". A MOP keeps its
+// style name, source entity IDs and start point as fields and every other property in a
+// PropertySet (Default / Auto / Value). Gcode options of the Machining folder join with the post processor.
+using CamAll.Core.Geometry;
+
+namespace CamAll.Core.Model;
+
+public sealed class Stock
+{
+    public string Material { get; set; } = "";
+    public double OffsetX { get; set; }
+    public double OffsetY { get; set; }
+
+    /// <summary>Z of the top of the stock.</summary>
+    public double Surface { get; set; }
+
+    public double SizeX { get; set; }
+    public double SizeY { get; set; }
+    public double SizeZ { get; set; }
+    public Rgb Color { get; set; } = new(180, 140, 90);
+
+    /// <summary>Undefined when all three sizes are 0.</summary>
+    public bool IsDefined => SizeX != 0 || SizeY != 0 || SizeZ != 0;
+}
+
+public enum MopType { Profile, Pocket, Drill, Engrave, VCarve }
+
+public sealed class Mop
+{
+    public Mop(MopType type, string name)
+    {
+        Type = type;
+        Name = name;
+    }
+
+    public MopType Type { get; }
+    public string Name { get; set; }
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>IDs of the source entities.</summary>
+    public List<int> PrimitiveIds { get; } = new();
+
+    public string Style { get; set; } = "";
+    public string Tag { get; set; } = "";
+
+    /// <summary>Requested start of the operation; null means not set.</summary>
+    public Point3? StartPoint { get; set; }
+
+    public PropertySet Properties { get; set; } = new();
+    public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
+
+    /// <summary>Source IDs that no longer exist in the drawing; the next generation warns about them.</summary>
+    public List<int> MissingSources(Drawing d) => PrimitiveIds.Where(id => d.FindEntity(id) is null).ToList();
+
+    /// <summary>Reset to defaults: every property goes back to the Default state.</summary>
+    public void ResetToDefaults() => Properties = new PropertySet();
+}
+
+public sealed class Part
+{
+    public Part(string name) => Name = name;
+
+    public string Name { get; set; }
+    public bool Enabled { get; set; } = true;
+    public string Tag { get; set; } = "";
+    public string OutFile { get; set; } = "";
+
+    /// <summary>Drawing point used as X=0, Y=0 in the gcode; null uses the Machining one.</summary>
+    public Point3? MachiningOrigin { get; set; }
+
+    public Stock Stock { get; set; } = new();
+    public string Style { get; set; } = "";
+    public string StyleLibrary { get; set; } = "";
+    public string ToolLibrary { get; set; } = "";
+    public int ToolNumber { get; set; }
+    public double ToolDiameter { get; set; }
+    public ToolProfile ToolProfile { get; set; } = ToolProfile.Unspecified;
+    public List<Mop> Mops { get; } = new();
+    public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
+}
+
+public sealed class Machining
+{
+    public Point3 MachiningOrigin { get; set; } = Point3.Origin;
+    public Stock Stock { get; set; } = new();
+    public string Style { get; set; } = "";
+    public string StyleLibrary { get; set; } = "";
+    public string ToolLibrary { get; set; } = "";
+    public int ToolNumber { get; set; }
+    public double ToolDiameter { get; set; }
+    public ToolProfile ToolProfile { get; set; } = ToolProfile.Unspecified;
+    public List<Part> Parts { get; } = new();
+
+    /// <summary>The Part that receives new MOPs.</summary>
+    public Part? ActivePart { get; set; }
+
+    public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
+
+    public Part AddPart(string? name = null)
+    {
+        var part = new Part(name ?? $"Part{Parts.Count + 1}");
+        Parts.Add(part);
+        ActivePart = part;
+        return part;
+    }
+
+    public IEnumerable<Mop> AllMops => Parts.SelectMany(p => p.Mops);
+
+    /// <summary>Adds a MOP to the active Part, creating a Part if there is none.</summary>
+    public Mop AddMop(MopType type, IEnumerable<int> primitiveIds)
+    {
+        var part = ActivePart ?? AddPart();
+        var n = AllMops.Count(m => m.Type == type) + 1;
+        var mop = new Mop(type, $"{type}{n}");
+        mop.PrimitiveIds.AddRange(primitiveIds);
+        part.Mops.Add(mop);
+        return mop;
+    }
+
+    public Part? PartOf(Mop mop) => Parts.FirstOrDefault(p => p.Mops.Contains(mop));
+}

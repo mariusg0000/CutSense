@@ -1,0 +1,99 @@
+// WHAT: Names, defaults and applicability of the MOP properties kept in a MOP's PropertySet
+// (cam-operations-common.md, cam-operations-2d.md matrix). Type-specific properties are added by
+// the generator that needs them.
+// HOW: A property that does not apply to a MOP type is neither shown nor resolved. Defaults are the
+// value when neither the MOP nor any style says otherwise; the spec gives no numbers for most of
+// them, so they are proposals in millimetres (the shipped inch library overrides them). Option
+// values are stored as the enum name of the value.
+namespace CamAll.Core.Model;
+
+public static class MopProp
+{
+    public const string ClearancePlane = nameof(ClearancePlane);
+    public const string StockSurface = nameof(StockSurface);
+    public const string TargetDepth = nameof(TargetDepth);
+    public const string WorkPlane = nameof(WorkPlane);
+    public const string DepthIncrement = nameof(DepthIncrement);
+    public const string FinalDepthIncrement = nameof(FinalDepthIncrement);
+    public const string CutFeedrate = nameof(CutFeedrate);
+    public const string PlungeFeedrate = nameof(PlungeFeedrate);
+    public const string StepoverFeedrate = nameof(StepoverFeedrate);
+    public const string StepOver = nameof(StepOver);
+    public const string CutOrdering = nameof(CutOrdering);
+    public const string CutWidth = nameof(CutWidth);
+    public const string InsideOutside = nameof(InsideOutside);
+    public const string CornerOvercut = nameof(CornerOvercut);
+    public const string MillingDirection = nameof(MillingDirection);
+    public const string CollisionDetection = nameof(CollisionDetection);
+    public const string MaxCrossoverDistance = nameof(MaxCrossoverDistance);
+    public const string RoughingClearance = nameof(RoughingClearance);
+    public const string OptimisationMode = nameof(OptimisationMode);
+    public const string VelocityMode = nameof(VelocityMode);
+    public const string SpindleDirection = nameof(SpindleDirection);
+    public const string SpindleSpeed = nameof(SpindleSpeed);
+    public const string SpindleRange = nameof(SpindleRange);
+    public const string ToolNumber = nameof(ToolNumber);
+    public const string ToolDiameter = nameof(ToolDiameter);
+    public const string ToolProfile = nameof(ToolProfile);
+    public const string CustomMopHeader = nameof(CustomMopHeader);
+    public const string CustomMopFooter = nameof(CustomMopFooter);
+}
+
+[Flags]
+public enum MopTypes
+{
+    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16,
+    All = Profile | Pocket | Drill | Engrave | VCarve,
+}
+
+public sealed record PropDef(string Name, object Default, MopTypes Types);
+
+public static class MopSchema
+{
+    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve;
+
+    public static readonly IReadOnlyList<PropDef> All = new PropDef[]
+    {
+        new(MopProp.ClearancePlane, 5.0, MopTypes.All),
+        new(MopProp.StockSurface, 0.0, MopTypes.All),
+        new(MopProp.TargetDepth, 0.0, MopTypes.All),
+        new(MopProp.WorkPlane, "XY", MopTypes.All),
+        new(MopProp.DepthIncrement, 0.0, MopTypes.All),
+        new(MopProp.FinalDepthIncrement, 0.0, P | K | E),
+        new(MopProp.CutFeedrate, 400.0, MopTypes.All),
+        new(MopProp.PlungeFeedrate, 200.0, MopTypes.All),
+        new(MopProp.StepoverFeedrate, 400.0, P | K | V),
+        new(MopProp.StepOver, 0.4, P | K),
+        new(MopProp.CutOrdering, "DepthFirst", P | K),
+        new(MopProp.CutWidth, 0.0, P),
+        new(MopProp.InsideOutside, "Outside", P),
+        new(MopProp.CornerOvercut, false, P),
+        new(MopProp.MillingDirection, "Climb", P | K),
+        new(MopProp.CollisionDetection, false, P | K),
+        new(MopProp.MaxCrossoverDistance, 0.2, MopTypes.All),
+        new(MopProp.RoughingClearance, 0.0, P | K | D | E),
+        new(MopProp.OptimisationMode, "New", MopTypes.All),
+        new(MopProp.VelocityMode, "Default", MopTypes.All),
+        new(MopProp.SpindleDirection, "CW", MopTypes.All),
+        new(MopProp.SpindleSpeed, 0.0, MopTypes.All),
+        new(MopProp.SpindleRange, 0.0, MopTypes.All),
+        new(MopProp.ToolNumber, 0.0, MopTypes.All),
+        new(MopProp.ToolDiameter, 0.0, MopTypes.All),
+        new(MopProp.ToolProfile, "Unspecified", MopTypes.All),
+        new(MopProp.CustomMopHeader, "", MopTypes.All),
+        new(MopProp.CustomMopFooter, "", MopTypes.All),
+    };
+
+    private static readonly Dictionary<string, PropDef> ByName = All.ToDictionary(d => d.Name);
+
+    public static PropDef? Find(string name) => ByName.GetValueOrDefault(name);
+
+    public static MopTypes Flag(MopType type) => type switch
+    {
+        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, _ => V,
+    };
+
+    public static IEnumerable<PropDef> For(MopType type) => All.Where(d => (d.Types & Flag(type)) != 0);
+
+    public static bool Applies(MopType type, string name) => Find(name) is { } d && (d.Types & Flag(type)) != 0;
+}
