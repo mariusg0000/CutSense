@@ -76,6 +76,7 @@ public partial class MainWindow
         Def("edit.toggleVisible", "Hide/Show Selected", "Space", ToggleVisibility);
 
         DefineEditCommands();
+        DefineTreeCommands();
 
         // Draw
         Tool("draw.polyline", "Polyline", "P", () => new PolylineTool(_ws));
@@ -125,7 +126,7 @@ public partial class MainWindow
         yield return new Sub("_View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
             "view.snapGrid", "view.snapObject", "view.perspective", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
-        yield return new Sub("_Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.delete", "-",
+        yield return new Sub("_Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",
             "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-",
             new Sub("Transform", "tx.move", "tx.rotate", "tx.resize", "tx.align", "tx.mirror", "tx.array", "tx.polar", "-",
                 "tx.centerExtents", "tx.centerPoints", "-", "tx.matrix", "tx.apply"),
@@ -134,7 +135,8 @@ public partial class MainWindow
             new Sub("Convert", "cv.region", "cv.polylines"),
             new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps"),
             "-", "info.measure");
-        yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-", "draw.repeat");
+        yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
+            new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
         yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode");
         yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
         yield return new Sub("_Help", "help.about");

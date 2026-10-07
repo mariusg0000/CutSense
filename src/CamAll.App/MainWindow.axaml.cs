@@ -47,6 +47,7 @@ public partial class MainWindow : Window
         _options = state.Options;
         _view = new ViewportControl(_ws, _options);
         _tree = new DrawingTree(_ws);
+        BuildTreeMenu();
         Width = 1280;
         Height = 820;
         BuildCommands();

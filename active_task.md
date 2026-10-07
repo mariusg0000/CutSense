@@ -18,3 +18,7 @@ Implement/Test per task; Specify at milestone end. T0 to T20 done.
 
 ## Next action
 T21 acceptance scenarios 1-5 and 9 end to end (headless golden files, Xvfb screenshots), packaging script, warning cleanup, toolpath view filter, direction arrows/tab rendering. T20 done (no check-for-new-version, no WorkerThreads: engine is single-threaded).
+
+## T21 progress (usage limit reached)
+- Done: TreeCommands, PointCommands, TreeCommandTests, AcceptanceTests (scenarios 2-5, 9), tree context menu, F2 rename, MOP clipboard, Paste format (Shift+Ctrl+V), Draw - Point List menu. Verified under Xvfb.
+- Left: Draw - Point List dialog run not GUI-checked; MOP drag reorder (context Move up/down exist); toolpath view filter extras, direction/tab/start markers; packaging script; warning cleanup; T22 Specify (Implemented docs, decisions, specs.md, project-context "Current state").

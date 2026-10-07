@@ -173,20 +173,6 @@ public partial class MainWindow
         });
     }
 
-    private async Task CopyToClipboard(bool cut)
-    {
-        var text = EditCommands.CopyText(Sel());
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
-        if (cut) DeleteSelection();
-    }
-
-    private async Task PasteFromClipboard()
-    {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard) return;
-        var text = await clipboard.TryGetTextAsync();
-        if (string.IsNullOrEmpty(text) || !EditCommands.Paste(_ws, text)) Notice("The clipboard holds no CamAll objects.");
-    }
-
     /// <summary>Shift+arrow moves the selection by the minor grid unit, Shift+Ctrl+arrow by the major one.</summary>
     private bool MoveSelectionByKey(KeyEventArgs e)
     {
