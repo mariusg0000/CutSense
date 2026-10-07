@@ -37,6 +37,19 @@ public sealed class Polyline
 
     public double Length => Segments.Sum(s => s.Length);
 
+    /// <summary>Points along the outline, arcs flattened within `tolerance`; closed outlines repeat the first point.</summary>
+    public IReadOnlyList<Point3> Flatten(double tolerance)
+    {
+        var result = new List<Point3>();
+        foreach (var s in Segments)
+        {
+            var pts = s.IsArc ? s.ToArc().Flatten(tolerance) : new[] { s.Start, s.End };
+            result.AddRange(result.Count == 0 ? pts : pts.Skip(1));
+        }
+        if (result.Count == 0 && Points.Count == 1) result.Add(Points[0].Position);
+        return result;
+    }
+
     /// <summary>True extent including the bulge of arc segments.</summary>
     public Box3 Extents()
     {

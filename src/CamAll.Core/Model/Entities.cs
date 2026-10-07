@@ -1,0 +1,148 @@
+// WHAT: The P1 drawing entity types and their data (cad-entities.md): line, polyline, circle, arc,
+// rectangle, point list, text, region and spline, with the common Tag and Transform properties.
+// HOW: Entities hold unit-less data in drawing coordinates before the Transform. Id is assigned by
+// the Drawing and is 0 while the entity is not in a drawing. Extents() applies the Transform to
+// sampled outline points, so rotated or scaled curves report their true extent within the
+// tolerance. Text outlines need the font engine and spline evaluation is not implemented yet: both
+// currently report no extent (text) or the control points (spline).
+using CamAll.Core.Geometry;
+
+namespace CamAll.Core.Model;
+
+public abstract class Entity
+{
+    public int Id { get; internal set; }
+    public string Tag { get; set; } = "";
+    public Matrix4 Transform { get; set; } = Matrix4.Identity;
+
+    public abstract string TypeName { get; }
+
+    /// <summary>Tree label such as "Circle (1)".</summary>
+    public string Label => $"{TypeName} ({Id})";
+
+    /// <summary>Outline points before the Transform, curves flattened within `tolerance`.</summary>
+    protected abstract IEnumerable<Point3> OutlinePoints(double tolerance);
+
+    public Box3 Extents(double tolerance = 0.01)
+    {
+        var points = OutlinePoints(tolerance);
+        if (!Transform.IsIdentity) points = points.Select(Transform.Transform);
+        return Box3.FromPoints(points);
+    }
+}
+
+public sealed class LineEntity : Entity
+{
+    public List<Point3> Points { get; } = new();
+    public override string TypeName => "Line";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Points;
+}
+
+public sealed class PolylineEntity : Entity
+{
+    public Polyline Shape { get; } = new();
+    public override string TypeName => "Polyline";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Shape.Flatten(tolerance);
+}
+
+public sealed class CircleEntity : Entity
+{
+    public Point3 Center { get; set; }
+    public double Diameter { get; set; }
+    public double Radius => Diameter / 2.0;
+    public override string TypeName => "Circle";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) =>
+        new Arc(Center, Radius, 0, 360).Flatten(tolerance);
+}
+
+public sealed class ArcEntity : Entity
+{
+    public Point3 Center { get; set; }
+    public double Radius { get; set; }
+    public double Start { get; set; }
+    public double Sweep { get; set; }
+    public Arc Geometry => new(Center, Radius, Start, Sweep);
+    public override string TypeName => "Arc";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Geometry.Flatten(tolerance);
+}
+
+public sealed class RectangleEntity : Entity
+{
+    public Point3 LowerLeft { get; set; }
+    public double Width { get; set; }
+    public double Height { get; set; }
+    public double CornerRadius { get; set; }
+    public override string TypeName => "Rectangle";
+
+    /// <summary>Closed counter-clockwise polyline: 4 points, or 8 with arc corners when CornerRadius > 0.</summary>
+    public Polyline ToPolyline()
+    {
+        var (x, y, z) = (LowerLeft.X, LowerLeft.Y, LowerLeft.Z);
+        var r = Math.Min(CornerRadius, Math.Min(Width, Height) / 2.0);
+        var pl = new Polyline { Closed = true };
+        if (r <= 0)
+        {
+            pl.Points.Add(new PolyPoint(x, y, z));
+            pl.Points.Add(new PolyPoint(x + Width, y, z));
+            pl.Points.Add(new PolyPoint(x + Width, y + Height, z));
+            pl.Points.Add(new PolyPoint(x, y + Height, z));
+            return pl;
+        }
+        var b = Math.Tan(Math.PI / 8.0); // 90 degree corner arc
+        var (x2, y2) = (x + Width, y + Height);
+        pl.Points.Add(new PolyPoint(x + r, y, z));
+        pl.Points.Add(new PolyPoint(x2 - r, y, z, b));
+        pl.Points.Add(new PolyPoint(x2, y + r, z));
+        pl.Points.Add(new PolyPoint(x2, y2 - r, z, b));
+        pl.Points.Add(new PolyPoint(x2 - r, y2, z));
+        pl.Points.Add(new PolyPoint(x + r, y2, z, b));
+        pl.Points.Add(new PolyPoint(x, y2 - r, z));
+        pl.Points.Add(new PolyPoint(x, y + r, z, b));
+        return pl;
+    }
+
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => ToPolyline().Flatten(tolerance);
+}
+
+public sealed class PointListEntity : Entity
+{
+    public List<Point3> Points { get; } = new();
+    public override string TypeName => "Point list";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Points;
+}
+
+public enum HorizontalAlign { Left, Center, Right }
+public enum VerticalAlign { Top, Center, Bottom }
+
+public sealed class TextEntity : Entity
+{
+    public string Text { get; set; } = "";
+    public string Font { get; set; } = "";
+    public bool Regular { get; set; } = true;
+    public bool Bold { get; set; }
+    public bool Italic { get; set; }
+    public double Height { get; set; }
+    public double CharSpace { get; set; } = 1;
+    public double LineSpace { get; set; } = 1;
+    public Point3 Location { get; set; }
+    public HorizontalAlign HorizontalAlignment { get; set; } = HorizontalAlign.Left;
+    public VerticalAlign VerticalAlignment { get; set; } = VerticalAlign.Bottom;
+    public override string TypeName => "Text";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Array.Empty<Point3>();
+}
+
+public sealed class RegionEntity : Entity
+{
+    public Polyline Outer { get; set; } = new() { Closed = true };
+    public List<Polyline> Holes { get; } = new();
+    public override string TypeName => "Region";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Outer.Flatten(tolerance);
+}
+
+public sealed class SplineEntity : Entity
+{
+    public List<Point3> ControlPoints { get; } = new();
+    public List<double> Weights { get; } = new();
+    public override string TypeName => "Spline";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => ControlPoints;
+}
