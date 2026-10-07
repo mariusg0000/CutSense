@@ -127,7 +127,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | # | Task | Status |
 |---|------|--------|
 | T0 | Setup | done |
-| T1 | Geometry primitives | todo |
+| T1 | Geometry primitives | done |
 | T2 | Document model | todo |
 | T3 | Native file, undo | todo |
 | T4 | 2D geometry ops | todo |
