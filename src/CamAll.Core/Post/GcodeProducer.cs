@@ -46,7 +46,7 @@ public static class GcodeProducer
         return result with { Warnings = warnings };
     }
 
-    private static StyleResolver ResolveStyles(Drawing drawing, Part part, GcodeLibraries libraries)
+    public static StyleResolver ResolveStyles(Drawing drawing, Part part, GcodeLibraries libraries)
     {
         var stock = part.Stock.IsDefined ? part.Stock : drawing.Machining.Stock;
         var named = part.StyleLibrary != "" ? part.StyleLibrary : drawing.Machining.StyleLibrary;

@@ -1,0 +1,296 @@
+// WHAT: The state of one open document for the application shell (ui-workspace.md): the drawing, its
+// file, the undo history, the entity selection, the toolpaths generated for the MOPs, the message log
+// and the loaded libraries. All UI actions go through it, so they are testable without a window.
+// HOW: Document changes run through Do (an undoable command that marks the document dirty and raises
+// Changed). Toolpaths are generated on demand (GenerateToolpaths) and are not undoable; any later
+// document change leaves them in place until the next generation. Selection holds entities only; the
+// tree selection of other nodes belongs to the UI. Messages are filtered by DiagnosticLevel at the
+// time they are added: 0 errors only, 1 also warnings, 2 also statistics, 3 and 4 also information.
+using CamAll.Core.Cam;
+using CamAll.Core.Geometry;
+using CamAll.Core.Io;
+using CamAll.Core.Model;
+using CamAll.Core.Post;
+
+namespace CamAll.Core.Session;
+
+public enum Severity { Error, Warning, Info }
+
+public sealed record Message(DateTime Time, Severity Severity, string Text, Mop? Mop = null);
+
+public sealed class Workspace
+{
+    private readonly Func<DateTime> _clock;
+    private readonly List<Entity> _selection = new();
+
+    public Workspace(SystemFolder? system = null, Func<DateTime>? clock = null)
+    {
+        System = system;
+        _clock = clock ?? (() => DateTime.Now);
+        Libraries = LoadLibraries();
+        Drawing = NewDrawing(Units.Mm);
+    }
+
+    public SystemFolder? System { get; }
+    public Drawing Drawing { get; private set; }
+    public string? FilePath { get; private set; }
+    public bool Dirty { get; private set; }
+    public UndoStack Undo { get; } = new();
+    public GcodeLibraries Libraries { get; private set; }
+    public Dictionary<Mop, Toolpath> Toolpaths { get; } = new();
+    public List<Message> Messages { get; } = new();
+    public int DiagnosticLevel { get; set; } = 1;
+    public int Backups { get; set; } = 2;
+
+    /// <summary>Increases with every change of the document, selection excluded; views use it to refresh caches.</summary>
+    public int Revision { get; private set; }
+
+    public IReadOnlyList<Entity> Selection => _selection;
+
+    public event Action? Changed;
+    public event Action? SelectionChanged;
+    public event Action<Message>? MessageAdded;
+
+    public string Title => (Drawing.Name == "" ? "Untitled" : Drawing.Name) + (Dirty ? " *" : "");
+
+    // ------------------------------------------------------------------ files
+
+    private static Drawing NewDrawing(Units units)
+    {
+        var d = new Drawing { Units = units };
+        d.Machining.AddPart();
+        return d;
+    }
+
+    private GcodeLibraries LoadLibraries() => System is not null
+        ? System.LoadLibraries()
+        : new GcodeLibraries(ShippedLibraries.Styles(), ShippedLibraries.Tools(), DefaultPosts.Shipped());
+
+    public void ReloadLibraries()
+    {
+        Libraries = LoadLibraries();
+        Changed?.Invoke();
+    }
+
+    public void New(Units units = Units.Mm)
+    {
+        Replace(NewDrawing(units), null);
+        Dirty = false;
+    }
+
+    public void Open(string path)
+    {
+        var d = DrawingFile.Load(path);
+        if (d.Name == "") d.Name = Path.GetFileNameWithoutExtension(path);
+        Replace(d, path);
+        Dirty = false;
+    }
+
+    /// <summary>Saves to `path`, or to the current file when null; a new path also renames the drawing.</summary>
+    public void Save(string? path = null)
+    {
+        path ??= FilePath ?? throw new InvalidOperationException("The drawing has no file name yet.");
+        if (path != FilePath) Drawing.Name = Path.GetFileNameWithoutExtension(path);
+        DrawingFile.Save(Drawing, path, Backups);
+        FilePath = path;
+        Dirty = false;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Replaces the document by a drawing read from another format (DXF import).</summary>
+    public void Adopt(Drawing drawing)
+    {
+        drawing.Machining.AddPart();
+        Replace(drawing, null);
+        Dirty = true;
+    }
+
+    private void Replace(Drawing drawing, string? path)
+    {
+        Drawing = drawing;
+        FilePath = path;
+        Undo.Clear();
+        Toolpaths.Clear();
+        _selection.Clear();
+        Revision++;
+        SelectionChanged?.Invoke();
+        Changed?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ changes
+
+    /// <summary>Runs an undoable command and marks the document changed.</summary>
+    public void Do(string name, Action @do, Action undo)
+    {
+        Undo.Execute(name, @do, undo);
+        Touch();
+    }
+
+    public void Set<T>(string name, Func<T> get, Action<T> set, T value) => Do($"Set {name}", () => set(value), RestoreTo(get(), set));
+
+    private static Action RestoreTo<T>(T old, Action<T> set) => () => set(old);
+
+    public void UndoLast()
+    {
+        Undo.Undo();
+        AfterUndo();
+    }
+
+    public void RedoLast()
+    {
+        Undo.Redo();
+        AfterUndo();
+    }
+
+    private void AfterUndo()
+    {
+        _selection.RemoveAll(e => !Drawing.AllEntities.Contains(e));
+        Touch();
+        SelectionChanged?.Invoke();
+    }
+
+    /// <summary>For changes made outside Do (the caller has already mutated the document).</summary>
+    public void Touch()
+    {
+        Dirty = true;
+        Revision++;
+        Changed?.Invoke();
+    }
+
+    public void AddEntity(Entity entity, Layer? layer = null)
+    {
+        layer ??= Drawing.ActiveLayer;
+        Do($"Add {entity.TypeName}", () => Drawing.AddEntity(entity, layer), () => layer.Entities.Remove(entity));
+    }
+
+    public void DeleteEntities(IEnumerable<Entity> entities)
+    {
+        var list = entities.Select(e => (Entity: e, Layer: Drawing.Layers.First(l => l.Entities.Contains(e)))).ToList();
+        if (list.Count == 0) return;
+        var indexes = list.Select(x => x.Layer.Entities.IndexOf(x.Entity)).ToList();
+        Do("Delete", () =>
+        {
+            foreach (var (e, l) in list) l.Entities.Remove(e);
+        }, () =>
+        {
+            for (var i = list.Count - 1; i >= 0; i--) list[i].Layer.Entities.Insert(Math.Min(indexes[i], list[i].Layer.Entities.Count), list[i].Entity);
+        });
+        _selection.RemoveAll(e => list.Any(x => x.Entity == e));
+        SelectionChanged?.Invoke();
+    }
+
+    /// <summary>Adds a MOP of `type` to the active Part (creating a Part if needed) with the given source entities.</summary>
+    public Mop AddMop(MopType type, IEnumerable<Entity> sources)
+    {
+        var machining = Drawing.Machining;
+        var previous = machining.ActivePart;
+        var part = previous ?? new Part($"Part{machining.Parts.Count + 1}");
+        var mop = new Mop(type, $"{type}{machining.AllMops.Count(m => m.Type == type) + 1}");
+        mop.PrimitiveIds.AddRange(sources.Select(e => e.Id));
+        Do($"Add {type}", () =>
+        {
+            if (!machining.Parts.Contains(part)) machining.Parts.Add(part);
+            machining.ActivePart = part;
+            part.Mops.Add(mop);
+        }, () =>
+        {
+            part.Mops.Remove(mop);
+            if (previous is null) machining.Parts.Remove(part);
+            machining.ActivePart = previous;
+            Toolpaths.Remove(mop);
+        });
+        return mop;
+    }
+
+    // ------------------------------------------------------------------ selection
+
+    public void Select(IEnumerable<Entity> entities)
+    {
+        var list = entities.Distinct().ToList();
+        if (list.SequenceEqual(_selection)) return;
+        _selection.Clear();
+        _selection.AddRange(list);
+        SelectionChanged?.Invoke();
+    }
+
+    public void ToggleSelection(Entity entity)
+    {
+        if (!_selection.Remove(entity)) _selection.Add(entity);
+        SelectionChanged?.Invoke();
+    }
+
+    public void SelectAll(bool activeLayerOnly = false) =>
+        Select((activeLayerOnly ? new[] { Drawing.ActiveLayer } : Drawing.Layers.ToArray())
+            .Where(l => l.Visible && !l.Locked).SelectMany(l => l.Entities));
+
+    // ------------------------------------------------------------------ messages
+
+    public void Log(Severity severity, string text, Mop? mop = null, int level = 0)
+    {
+        var shown = severity == Severity.Error ? 0 : severity == Severity.Warning ? 1 : Math.Max(level, 2);
+        if (shown > DiagnosticLevel) return;
+        var message = new Message(_clock(), severity, text, mop);
+        Messages.Add(message);
+        MessageAdded?.Invoke(message);
+    }
+
+    public void ClearMessages() => Messages.Clear();
+
+    // ------------------------------------------------------------------ toolpaths and gcode
+
+    public MopContext ContextFor(Part part, Mop mop) =>
+        new(Drawing.Machining, part, mop, GcodeProducer.ResolveStyles(Drawing, part, Libraries));
+
+    public ToolLibrary? ToolsFor(MopContext ctx) => Libraries.Tools.FirstOrDefault(t => t.Name == ctx.ToolLibraryName(Drawing.Units));
+
+    /// <summary>Generates the toolpaths of all enabled MOPs, or of `only`; replaces the stored ones.</summary>
+    public void GenerateToolpaths(Mop? only = null)
+    {
+        foreach (var part in Drawing.Machining.Parts)
+            foreach (var mop in part.Mops)
+            {
+                if (only is null ? !(part.Enabled && mop.Enabled) : mop != only) continue;
+                var ctx = ContextFor(part, mop);
+                var path = MopToolpaths.Generate(Drawing, ctx, ToolsFor(ctx));
+                Toolpaths[mop] = path;
+                foreach (var w in path.Warnings)
+                    Log(w.StartsWith("Error:", StringComparison.Ordinal) ? Severity.Error : Severity.Warning, w, mop);
+                foreach (var i in path.Info) Log(Severity.Info, i, mop, 3);
+                Log(Severity.Info, Statistics(mop, ctx, path), mop, 2);
+            }
+        Revision++;
+        Changed?.Invoke();
+    }
+
+    private string Statistics(Mop mop, MopContext ctx, Toolpath path)
+    {
+        var rapidSpeed = Drawing.Units == Units.Inch ? 600 / 25.4 : 600.0;
+        double Minutes(FeedKind kind, string feedProp)
+        {
+            var feed = ctx.GetDouble(feedProp);
+            var length = path.LengthOf(m => m.Feed == kind && m.Type is MoveType.Line or MoveType.ArcCw or MoveType.ArcCcw);
+            return feed > 0 ? length / feed : 0;
+        }
+        var cut = Minutes(FeedKind.Cut, MopProp.CutFeedrate) + Minutes(FeedKind.LeadIn, MopProp.CutFeedrate)
+                  + Minutes(FeedKind.LeadOut, MopProp.CutFeedrate) + Minutes(FeedKind.Plunge, MopProp.PlungeFeedrate)
+                  + Minutes(FeedKind.Stepover, MopProp.StepoverFeedrate);
+        var rapid = path.LengthOf(m => m.Type == MoveType.Rapid) / rapidSpeed;
+        var unit = Drawing.Units == Units.Inch ? "in" : "mm";
+        return $"{mop.Name}: toolpath length {path.CutLength:0.###} {unit}, machining time {Clock(cut)}, rapid time {Clock(rapid)}, total {Clock(cut + rapid)}.";
+    }
+
+    private static string Clock(double minutes)
+    {
+        var t = TimeSpan.FromMinutes(minutes);
+        return $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}";
+    }
+
+    /// <summary>Produces the gcode of the drawing, a Part or a MOP and logs its warnings.</summary>
+    public PostResult ProduceGcode(Part? part = null, Mop? mop = null)
+    {
+        var result = GcodeProducer.Produce(Drawing, Libraries, _clock(), part, mop);
+        foreach (var w in result.Warnings)
+            Log(w.StartsWith("Error:", StringComparison.Ordinal) ? Severity.Error : Severity.Warning, w);
+        return result;
+    }
+}
