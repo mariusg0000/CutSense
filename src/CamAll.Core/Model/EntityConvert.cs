@@ -2,8 +2,8 @@
 // To Region (cad-editing.md: Convert, Explode). The generators use ToPolylines to read sources.
 // HOW: The entity Transform is applied here. Rotation, translation, uniform scale and mirror in
 // the XY plane keep arcs (a mirror flips the bulge sign); any other transform flattens arcs to
-// straight segments within `tolerance`. Text outlines need the font engine and splines need
-// evaluation; both currently convert to nothing. New entities have ID 0; the caller adds them to a drawing.
+// straight segments within `tolerance`. Splines are flattened and text becomes glyph outlines
+// (TextOutline). New entities have ID 0; the caller adds them to a drawing.
 using CamAll.Core.Geometry;
 
 namespace CamAll.Core.Model;
@@ -20,13 +20,14 @@ public static class EntityConvert
             ArcEntity x => new List<Polyline> { ArcShape(x.Geometry) },
             RectangleEntity x => new List<Polyline> { x.ToPolyline() },
             RegionEntity x => x.Holes.Prepend(x.Outer).Select(Copy).ToList(),
+            TextEntity x => TextOutline.Convert(x, tolerance),
             SplineEntity x when x.ControlPoints.Count >= 2 => new List<Polyline> { FromPoints(x.Flatten(tolerance), closed: false) },
             _ => new List<Polyline>(),
         };
         return e.Transform.IsIdentity ? shapes : shapes.Select(s => Apply(s, e.Transform, tolerance)).ToList();
     }
 
-    /// <summary>Replaces an entity by its parts: a polyline by lines and arcs, a point list by single points, a region by its outlines.</summary>
+    /// <summary>Replaces an entity by its parts: a polyline by lines and arcs, a point list by single points, a region or text by its outlines.</summary>
     public static List<Entity> Explode(Entity e)
     {
         var parts = new List<Entity>();
@@ -57,18 +58,23 @@ public static class EntityConvert
                     parts.Add(single);
                 }
                 break;
+            case TextEntity x:
+                parts.AddRange(TextOutline.Convert(x).Select(Closed));
+                break;
             case RegionEntity x:
-                foreach (var outline in x.Holes.Prepend(x.Outer))
-                {
-                    var pl = new PolylineEntity();
-                    pl.Shape.Closed = true;
-                    pl.Shape.Points.AddRange(outline.Points);
-                    parts.Add(pl);
-                }
+                parts.AddRange(x.Holes.Prepend(x.Outer).Select(Closed));
                 break;
         }
         foreach (var part in parts) part.Transform = e.Transform;
         return parts;
+    }
+
+    private static PolylineEntity Closed(Polyline outline)
+    {
+        var pl = new PolylineEntity();
+        pl.Shape.Closed = true;
+        pl.Shape.Points.AddRange(outline.Points);
+        return pl;
     }
 
     /// <summary>To Region: closed shapes of the entities, grouped by containment into outer shapes with holes.</summary>

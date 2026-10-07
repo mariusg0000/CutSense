@@ -156,9 +156,8 @@ public class DxfTests
         d.AddEntity(new CircleEntity { Center = new Point3(50, 50, 0), Diameter = 1 }, hidden);
         var export = DxfWriter.Write(d);
 
-        Assert.Contains("AC1009", export.Text);
-        Assert.Empty(export.Warnings);
-        var back = DxfReader.Read(export.Text).Drawing;
+        Assert.Contains("AC1009", export);
+        var back = DxfReader.Read(export).Drawing;
         Assert.Equal(new[] { "Cut" }, back.Layers.Select(l => l.Name)); // hidden layers are not exported
         Assert.Equal(new Rgb(255, 0, 0), back.Layers[0].Color);
         var types = back.AllEntities.Select(e => e.TypeName).ToList();
@@ -169,7 +168,7 @@ public class DxfTests
     }
 
     [Fact]
-    public void ExportKeepsArcBulgesAndWarnsAboutRotatedText()
+    public void ExportKeepsArcBulgesAndWritesRotatedTextAsPolylines()
     {
         var d = new Drawing("t");
         var pl = d.AddEntity(new PolylineEntity());
@@ -179,11 +178,13 @@ public class DxfTests
         var rotated = d.AddEntity(new TextEntity { Text = "R", Height = 3 });
         rotated.Transform = Matrix4.RotationZ(30);
         var export = DxfWriter.Write(d);
-        Assert.Single(export.Warnings);
-        var back = DxfReader.Read(export.Text).Drawing;
-        Assert.Equal(0.5, ((PolylineEntity)back.AllEntities.First()).Shape.Points[0].Bulge, 12);
-        var arc = (ArcEntity)back.AllEntities.Last();
+        var back = DxfReader.Read(export).Drawing;
+        var entities = back.AllEntities.ToList();
+        Assert.Equal(0.5, ((PolylineEntity)entities[0]).Shape.Points[0].Bulge, 12);
+        var arc = (ArcEntity)entities[1];
         Assert.Equal((10, 80), (arc.Start, arc.Sweep));
+        Assert.All(entities.Skip(2), e => Assert.IsType<PolylineEntity>(e)); // the glyphs of "R"
+        Assert.True(entities.Count > 2);
     }
 
     [Fact]
@@ -194,7 +195,7 @@ public class DxfTests
         similar.Transform = Matrix4.Translation(10, 0, 0) * Matrix4.Scale(2, 2, 1);
         var stretched = d.AddEntity(new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 2 });
         stretched.Transform = Matrix4.Scale(3, 1, 1);
-        var back = DxfReader.Read(DxfWriter.Write(d).Text).Drawing;
+        var back = DxfReader.Read(DxfWriter.Write(d)).Drawing;
         var circle = (CircleEntity)back.AllEntities.First();
         Assert.Equal((12, 4), (circle.Center.X, circle.Diameter));
         var ellipse = (PolylineEntity)back.AllEntities.Last();

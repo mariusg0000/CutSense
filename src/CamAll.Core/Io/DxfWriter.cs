@@ -2,8 +2,8 @@
 // DXF export), the oldest widely accepted level.
 // HOW: Layers keep name and nearest ACI colour. AC1009 has no spline, rectangle or region: those, and
 // circles or arcs under a transform that is not a similarity, become POLYLINE entities (arcs as
-// bulges). Text stays a TEXT entity when its transform is a translation; other text transforms need
-// glyph outlines and are reported in Warnings instead of written. Numbers use the invariant culture.
+// bulges). Text stays a TEXT entity when its transform is a translation; otherwise it is written as
+// glyph outline polylines. Numbers use the invariant culture.
 using System.Globalization;
 using System.Text;
 using CamAll.Core.Geometry;
@@ -11,13 +11,10 @@ using CamAll.Core.Model;
 
 namespace CamAll.Core.Io;
 
-public sealed record DxfExport(string Text, List<string> Warnings);
-
 public static class DxfWriter
 {
-    public static DxfExport Write(Drawing drawing, double tolerance = 0.01)
+    public static string Write(Drawing drawing, double tolerance = 0.01)
     {
-        var warnings = new List<string>();
         var w = new StringBuilder();
         var layers = drawing.Layers.Where(l => l.Visible).ToList();
 
@@ -42,10 +39,10 @@ public static class DxfWriter
         Pair(w, 0, "SECTION"); Pair(w, 2, "ENTITIES");
         foreach (var layer in layers)
             foreach (var e in layer.Entities)
-                WriteEntity(w, LayerName(layer), e, tolerance, warnings);
+                WriteEntity(w, LayerName(layer), e, tolerance);
         Pair(w, 0, "ENDSEC");
         Pair(w, 0, "EOF");
-        return new DxfExport(w.ToString(), warnings);
+        return w.ToString();
     }
 
     private static string LayerName(Layer layer)
@@ -54,7 +51,7 @@ public static class DxfWriter
         return name.Length == 0 ? "0" : name;
     }
 
-    private static void WriteEntity(StringBuilder w, string layer, Entity e, double tolerance, List<string> warnings)
+    private static void WriteEntity(StringBuilder w, string layer, Entity e, double tolerance)
     {
         switch (e)
         {
@@ -88,8 +85,8 @@ public static class DxfWriter
                     Pair(w, 51, Num(Normalize(end)));
                 }
                 break;
-            case TextEntity x:
-                WriteText(w, layer, x, warnings);
+            case TextEntity x when IsTranslation(x.Transform):
+                WriteText(w, layer, x);
                 break;
             default:
                 foreach (var shape in EntityConvert.ToPolylines(e, tolerance)) WritePolyline(w, layer, shape);
@@ -97,16 +94,12 @@ public static class DxfWriter
         }
     }
 
-    private static void WriteText(StringBuilder w, string layer, TextEntity x, List<string> warnings)
+    private static bool IsTranslation(Matrix4 m) =>
+        m[0, 0] == 1 && m[1, 1] == 1 && m[2, 2] == 1 && m[0, 1] == 0 && m[1, 0] == 0 && m[0, 2] == 0 && m[1, 2] == 0 && m[2, 0] == 0 && m[2, 1] == 0;
+
+    private static void WriteText(StringBuilder w, string layer, TextEntity x)
     {
-        var m = x.Transform;
-        var translationOnly = m[0, 0] == 1 && m[1, 1] == 1 && m[0, 1] == 0 && m[1, 0] == 0 && m[2, 2] == 1;
-        if (!translationOnly)
-        {
-            warnings.Add($"{x.Label}: text with a rotation or scale is not exported; convert it to polylines first.");
-            return;
-        }
-        var location = m.Transform(x.Location);
+        var location = x.Transform.Transform(x.Location);
         var lines = x.Text.Replace("\r", "").Split('\n');
         for (var i = 0; i < lines.Length; i++)
         {

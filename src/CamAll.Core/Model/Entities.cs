@@ -3,7 +3,7 @@
 // HOW: Entities hold unit-less data in drawing coordinates before the Transform. Id is assigned by
 // the Drawing and is 0 while the entity is not in a drawing. Extents() applies the Transform to
 // sampled outline points, so rotated or scaled curves report their true extent within the
-// tolerance. Text outlines need the font engine and currently report no extent.
+// tolerance; text extents come from its glyph outlines (TextOutline).
 using System.Text.Json.Nodes;
 using CamAll.Core.Geometry;
 
@@ -131,7 +131,8 @@ public sealed class TextEntity : Entity
     public HorizontalAlign HorizontalAlignment { get; set; } = HorizontalAlign.Left;
     public VerticalAlign VerticalAlignment { get; set; } = VerticalAlign.Bottom;
     public override string TypeName => "Text";
-    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Array.Empty<Point3>();
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) =>
+        TextOutline.Convert(this, tolerance).SelectMany(p => p.Flatten(tolerance));
 }
 
 public sealed class RegionEntity : Entity
