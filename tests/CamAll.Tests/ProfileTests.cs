@@ -207,3 +207,120 @@ public class ProfileTests
         Assert.NotEmpty(collapsed.Warnings);
     }
 }
+
+public class LeadMoveTests
+{
+    private static (Drawing Drawing, Mop Mop) Setup(Entity entity)
+    {
+        var d = new Drawing();
+        var mop = d.Machining.AddMop(MopType.Profile, new[] { d.AddEntity(entity).Id });
+        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        mop.Properties.SetValue(MopProp.TargetDepth, -6.0);
+        return (d, mop);
+    }
+
+    private static Toolpath Run(Drawing d, Mop mop)
+    {
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        return ProfileGenerator.Generate(d, ctx, null);
+    }
+
+    private static PolylineEntity Line(double length)
+    {
+        var line = new PolylineEntity();
+        line.Shape.Points.Add(new PolyPoint(0, 0));
+        line.Shape.Points.Add(new PolyPoint(length, 0));
+        return line;
+    }
+
+    [Fact]
+    public void Spiral_AngleZero_ThreeLoopsThenOneFlatCircle()
+    {
+        var (d, mop) = Setup(new CircleEntity { Diameter = 20 });
+        mop.Properties.SetValue(MopProp.DepthIncrement, 2.0);
+        mop.Properties.SetValue(MopProp.LeadInType, "Spiral");
+        var t = Run(d, mop);
+        var ramp = t.Moves.Where(m => m.Feed == FeedKind.LeadIn).ToList();
+        var flat = t.Moves.Where(m => m.Feed == FeedKind.Cut).ToList();
+        Assert.All(flat, m => Assert.Equal(-6, m.End.Z, 9));
+        Assert.Equal(3 * flat.Count, ramp.Count);
+        Assert.Equal(new[] { -2.0, -4, -6 }, ramp.Where((m, i) => (i + 1) % flat.Count == 0).Select(m => Math.Round(m.End.Z, 9)));
+        for (var i = 1; i < ramp.Count; i++) Assert.True(ramp[i].End.Z <= ramp[i - 1].End.Z + 1e-12);
+        Assert.Single(t.Moves, m => m.Feed == FeedKind.Plunge);
+    }
+
+    [Fact]
+    public void Spiral_Angle15_RampsAtAngleThenLevelPassPerLevel()
+    {
+        var (d, mop) = Setup(new CircleEntity { Diameter = 20 });
+        mop.Properties.SetValue(MopProp.DepthIncrement, 2.0);
+        mop.Properties.SetValue(MopProp.LeadInType, "Spiral");
+        mop.Properties.SetValue(MopProp.LeadInSpiralAngle, 15.0);
+        var t = Run(d, mop);
+        var rampLength = t.LengthOf(m => m.Feed == FeedKind.LeadIn);
+        var horizontal = 3 * 2 / Math.Tan(15 * Math.PI / 180);
+        Assert.Equal(Math.Sqrt(horizontal * horizontal + 36), rampLength, 1);
+        foreach (var z in new[] { -2.0, -4, -6 })
+            Assert.Contains(t.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z - z) < 1e-9);
+        Assert.Equal(-6, t.Moves.Last(m => m.Feed == FeedKind.LeadIn).End.Z, 9);
+    }
+
+    [Fact]
+    public void Spiral_OpenShape_WarnsAndPlunges()
+    {
+        var (d, mop) = Setup(Line(20));
+        mop.Properties.SetValue(MopProp.LeadInType, "Spiral");
+        var t = Run(d, mop);
+        Assert.Single(t.Warnings);
+        Assert.Contains(t.Moves, m => m.Feed == FeedKind.Plunge);
+        Assert.DoesNotContain(t.Moves, m => m.Feed == FeedKind.LeadIn);
+    }
+
+    [Fact]
+    public void Tangent_LeadInAndOut_MeetPathTangentiallyOnTheWasteSide()
+    {
+        var (d, mop) = Setup(Line(20));
+        mop.Properties.SetValue(MopProp.LeadInType, "Tangent");
+        mop.Properties.SetValue(MopProp.LeadInTangentRadius, 3.0);
+        mop.Properties.SetValue(MopProp.LeadOutType, "Tangent");
+        mop.Properties.SetValue(MopProp.LeadOutTangentRadius, 3.0);
+        var t = Run(d, mop);
+        // Outside = right of the travel direction: toolpath at y = -3, waste further to -y.
+        var lead = t.Moves.Select((m, i) => (m, i)).Where(x => x.m.Feed == FeedKind.LeadIn).ToList();
+        var arc = Assert.Single(lead).m;
+        var from = t.Moves[lead[0].i - 1].End;
+        Assert.Equal(0, arc.End.X, 6);
+        Assert.Equal(-3, arc.End.Y, 6);
+        Assert.Equal(-6, from.Y, 6);              // arrives from the waste side
+        Assert.Equal(-3, from.X, 6);
+        Assert.Equal(MoveType.ArcCw, arc.Type);
+        // Tangent at the end of a clockwise arc is (sin a, -cos a), a = angle from the centre: here +X.
+        var (cx, cy) = (arc.Center.X, arc.Center.Y);
+        var a = Math.Atan2(arc.End.Y - cy, arc.End.X - cx);
+        Assert.Equal(1, Math.Sin(a), 6);
+
+        var last = t.Moves.Last(m => m.Feed == FeedKind.LeadOut);
+        Assert.Equal(23, last.End.X, 6);           // x = 20 + radius
+        Assert.Equal(-6, last.End.Y, 6);
+        Assert.Equal(MoveType.ArcCw, last.Type);
+    }
+
+    [Fact]
+    public void Tangent_BadRadius_WarnsAndPlunges()
+    {
+        var (d, mop) = Setup(Line(20));
+        mop.Properties.SetValue(MopProp.LeadInType, "Tangent");
+        mop.Properties.SetValue(MopProp.LeadInTangentRadius, 0.0);
+        var t = Run(d, mop);
+        Assert.Single(t.Warnings);
+        Assert.DoesNotContain(t.Moves, m => m.Feed == FeedKind.LeadIn);
+    }
+
+    [Fact]
+    public void SpiralLeadOut_IsNotSupported_Warns()
+    {
+        var (d, mop) = Setup(Line(20));
+        mop.Properties.SetValue(MopProp.LeadOutType, "Spiral");
+        Assert.Single(Run(d, mop).Warnings);
+    }
+}

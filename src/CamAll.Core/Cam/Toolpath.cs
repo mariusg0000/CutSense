@@ -12,7 +12,7 @@ namespace CamAll.Core.Cam;
 
 public enum MoveType { Rapid, Line, ArcCw, ArcCcw }
 
-public enum FeedKind { None, Cut, Plunge, Stepover }
+public enum FeedKind { None, Cut, Plunge, Stepover, LeadIn, LeadOut }
 
 public readonly record struct Move(MoveType Type, Point3 End, Point3 Center, FeedKind Feed)
 {
@@ -28,20 +28,20 @@ public sealed class Toolpath
     public Point3? Current => Moves.Count > 0 ? Moves[^1].End : null;
 
     /// <summary>Length of the feed moves (everything except rapids).</summary>
-    public double CutLength
+    public double CutLength => LengthOf(m => m.Type != MoveType.Rapid);
+
+    /// <summary>3D length of the moves that satisfy `pick`.</summary>
+    public double LengthOf(Func<Move, bool> pick)
     {
-        get
+        double total = 0;
+        Point3? at = null;
+        foreach (var m in Moves)
         {
-            double total = 0;
-            Point3? at = null;
-            foreach (var m in Moves)
-            {
-                if (at is { } from && m.Type != MoveType.Rapid)
-                    total += m.IsArc ? ArcLength(from, m) : from.DistanceTo(m.End);
-                at = m.End;
-            }
-            return total;
+            if (at is { } from && pick(m))
+                total += m.IsArc ? ArcLength(from, m) : from.DistanceTo(m.End);
+            at = m.End;
         }
+        return total;
     }
 
     private static double ArcLength(Point3 from, Move m)
@@ -80,8 +80,11 @@ public sealed class PathWriter
     public void Arc(Point3 to, Point3 center, bool ccw, FeedKind feed) =>
         _path.Moves.Add(new Move(ccw ? MoveType.ArcCcw : MoveType.ArcCw, to, center, feed));
 
-    /// <summary>Moves to the XY of `start` and down to `z`, retracting or crossing over as the rules say.</summary>
-    public void LinkTo(Point3 start, double z)
+    /// <summary>
+    /// Moves to the XY of `start` and down to `z`, retracting or crossing over as the rules say.
+    /// `forceRetract` skips the crossover (used where the straight move would cross uncut stock).
+    /// </summary>
+    public void LinkTo(Point3 start, double z, bool forceRetract = false)
     {
         var target = new Point3(start.X, start.Y, z);
         if (Current is not { } cur)
@@ -91,7 +94,7 @@ public sealed class PathWriter
             return;
         }
         var distance = Math.Sqrt((cur.X - start.X) * (cur.X - start.X) + (cur.Y - start.Y) * (cur.Y - start.Y));
-        if (_crossover > 0 && distance <= _crossover && z <= cur.Z + 1e-9)
+        if (!forceRetract && _crossover > 0 && distance <= _crossover && z <= cur.Z + 1e-9)
         {
             if (distance > 1e-9) Line(new Point3(start.X, start.Y, cur.Z), FeedKind.Stepover);
             if (z < cur.Z - 1e-9) Line(target, FeedKind.Plunge);
@@ -103,10 +106,20 @@ public sealed class PathWriter
     }
 
     /// <summary>Follows the polyline segments at constant `z`, starting from its first point.</summary>
-    public void Follow(Polyline path, double z, FeedKind feed)
+    public void Follow(Polyline path, double z, FeedKind feed) => Follow(path, z, z, feed);
+
+    /// <summary>
+    /// Follows the polyline while Z changes linearly with the path length from `zStart` to `zEnd`
+    /// (a helix on arcs).
+    /// </summary>
+    public void Follow(Polyline path, double zStart, double zEnd, FeedKind feed)
     {
+        var total = path.Length;
+        var done = 0.0;
         foreach (var s in path.Segments)
         {
+            done += s.Length;
+            var z = total > 0 ? zStart + (zEnd - zStart) * done / total : zEnd;
             var end = new Point3(s.End.X, s.End.Y, z);
             if (s.IsArc)
             {

@@ -164,3 +164,49 @@ public class GeometryTests
         Assert.Equal(box, box.Union(Box3.Empty));
     }
 }
+
+public class PolylineSplitTests
+{
+    private static Polyline Square(double s)
+    {
+        var p = new Polyline { Closed = true };
+        p.Points.Add(new PolyPoint(0, 0));
+        p.Points.Add(new PolyPoint(s, 0));
+        p.Points.Add(new PolyPoint(s, s));
+        p.Points.Add(new PolyPoint(0, s));
+        return p;
+    }
+
+    [Fact]
+    public void SplitAt_ClosedSquare_LengthsAddUp()
+    {
+        var (head, tail) = Square(10).SplitAt(15);
+        Assert.Equal(15, head.Length, 9);
+        Assert.Equal(25, tail.Length, 9);
+        Assert.Equal(10, head.Points[^1].X, 9);
+        Assert.Equal(5, head.Points[^1].Y, 9);
+        Assert.Equal(head.Points[^1].Position, tail.Points[0].Position);
+        Assert.Equal(new Point3(0, 0, 0), tail.Points[^1].Position);
+    }
+
+    [Fact]
+    public void SplitAt_Arc_KeepsSweepAndRadius()
+    {
+        var half = new Polyline();
+        half.Points.Add(new PolyPoint(10, 0, 0, 1));   // bulge 1 = half circle ccw
+        half.Points.Add(new PolyPoint(-10, 0));
+        var (head, tail) = half.SplitAt(Math.PI * 10 / 4);
+        Assert.Equal(Math.PI * 10 / 4, head.Length, 9);
+        Assert.Equal(Math.PI * 10 * 3 / 4, tail.Length, 9);
+        Assert.Equal(Math.Sqrt(50), head.Points[^1].X, 6);
+        Assert.Equal(Math.Sqrt(50), head.Points[^1].Y, 6);
+    }
+
+    [Fact]
+    public void SplitAt_BeyondEnd_GivesWholeHeadAndPointTail()
+    {
+        var (head, tail) = Square(10).SplitAt(100);
+        Assert.Equal(40, head.Length, 9);
+        Assert.Single(tail.Points);
+    }
+}

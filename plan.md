@@ -116,7 +116,7 @@ Risk: T11 is the highest technical risk; if no robust algorithm is found in the 
 
 After M9: plan P2 (3D, surfaces, bitmap, STEP, Gerber, side profile, calculator, printing) and P3 (lathe, scripting, nesting, NC file, rotary, translations) as separate plans.
 
-Open item (found in T2): text-to-outline conversion needs a font engine (FreeType or SkiaSharp) and is not yet assigned to a task. Text entities have no extents until then. Needed by scenarios 3 to 5 and 9; to be proposed to the user before T7 starts.
+Open item (found in T2): text-to-outline conversion needs a font engine (FreeType or SkiaSharp) and is not yet assigned to a task. Text entities have no extents until then. Needed by scenarios 3 to 5 and 9; decided by the assistant (user delegated the choice, 2026-10-07): SkiaSharp glyph paths (MIT, system fonts, already an Avalonia dependency), implemented as task T15b after DXF import; the text-based scenarios run at T21.
 
 Open item (found in T4): Fillet, Intersection Points, Break At Intersections, Break at points and Remove overlaps ([cad-editing](specs/design/cad-editing.md)) are not in T4; they are added to T19 with the other edit commands. Splines have no evaluation yet (convert to nothing).
 

@@ -54,6 +54,9 @@ public static class ProfileGenerator
         var surface = ctx.GetDouble(MopProp.StockSurface);
         var levels = DepthLevels.Compute(surface, ctx.GetDouble(MopProp.TargetDepth),
             ctx.GetDouble(MopProp.DepthIncrement), ctx.GetDouble(MopProp.FinalDepthIncrement), path.Warnings);
+        var leadIn = LeadSettings.ReadIn(ctx);
+        var leadOut = LeadSettings.ReadOut(ctx);
+        if (leadOut.Type == LeadMoveType.Spiral) path.Warnings.Add("Lead Out: a spiral lead out is not supported; none is used.");
         var writer = new PathWriter(path, ctx.GetDouble(MopProp.ClearancePlane), ctx.GetDouble(MopProp.MaxCrossoverDistance) * diameter);
 
         if (ctx.GetEnum<OptimisationMode>(MopProp.OptimisationMode) != OptimisationMode.None)
@@ -62,12 +65,12 @@ public static class ProfileGenerator
         if (ctx.GetEnum<CutOrdering>(MopProp.CutOrdering) == CutOrdering.DepthFirst)
         {
             foreach (var contour in contours)
-                for (var l = 0; l < levels.Count; l++) Cut(writer, contour, levels[l], l, direction);
+                for (var l = 0; l < levels.Count; l++) Cut(writer, contour, levels, l, surface, inside, direction, leadIn, leadOut, path.Warnings);
         }
         else
         {
             for (var l = 0; l < levels.Count; l++)
-                foreach (var contour in contours) Cut(writer, contour, levels[l], l, direction);
+                foreach (var contour in contours) Cut(writer, contour, levels, l, surface, inside, direction, leadIn, leadOut, path.Warnings);
         }
         writer.Retract();
         return path;
@@ -75,13 +78,19 @@ public static class ProfileGenerator
 
     private sealed record Contour(Polyline Shape);
 
-    private static void Cut(PathWriter writer, Contour contour, double z, int level, MillingDirection direction)
+    private static void Cut(PathWriter writer, Contour contour, List<double> levels, int level, double surface, bool inside,
+        MillingDirection direction, LeadSettings leadIn, LeadSettings leadOut, List<string> warnings)
     {
-        var shape = contour.Shape;
-        if (direction == MillingDirection.Mixed && level % 2 == 1) shape = Flip(shape);
-        var first = shape.Points[0].Position;
-        writer.LinkTo(first, z);
-        writer.Follow(shape, z, FeedKind.Cut);
+        var flipped = direction == MillingDirection.Mixed && level % 2 == 1;
+        var shape = flipped ? Flip(contour.Shape) : contour.Shape;
+        // Waste side: inside the contour for Inside, outside for Outside; for open shapes the left of
+        // travel for Inside and the right for Outside.
+        var wasteLeft = shape.Closed ? (Shapes2D.SignedArea(shape) > 0) == inside : inside ^ flipped;
+        var z = levels[level];
+        var previousZ = level == 0 ? surface : levels[level - 1];
+        var result = LeadMoves.LeadIn(writer, shape, previousZ, z, level == levels.Count - 1, leadIn, wasteLeft, warnings);
+        if (result == LeadInResult.NeedsFlatPass) writer.Follow(shape, z, FeedKind.Cut);
+        if (result != LeadInResult.Ramped) LeadMoves.LeadOut(writer, shape, leadOut, wasteLeft);
     }
 
     /// <summary>Same outline in the other direction, starting at the same point.</summary>

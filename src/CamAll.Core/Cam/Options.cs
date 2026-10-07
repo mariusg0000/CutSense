@@ -9,3 +9,5 @@ public enum CutOrdering { DepthFirst, ByLevel }
 public enum InsideOutside { Inside, Outside }
 
 public enum OptimisationMode { New, Legacy, None }
+
+public enum LeadMoveType { None, Spiral, Tangent }

@@ -35,6 +35,14 @@ public static class MopProp
     public const string ToolNumber = nameof(ToolNumber);
     public const string ToolDiameter = nameof(ToolDiameter);
     public const string ToolProfile = nameof(ToolProfile);
+    public const string LeadInType = nameof(LeadInType);
+    public const string LeadInSpiralAngle = nameof(LeadInSpiralAngle);
+    public const string LeadInTangentRadius = nameof(LeadInTangentRadius);
+    public const string LeadInFeedrate = nameof(LeadInFeedrate);
+    public const string LeadOutType = nameof(LeadOutType);
+    public const string LeadOutSpiralAngle = nameof(LeadOutSpiralAngle);
+    public const string LeadOutTangentRadius = nameof(LeadOutTangentRadius);
+    public const string LeadOutFeedrate = nameof(LeadOutFeedrate);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -80,6 +88,14 @@ public static class MopSchema
         new(MopProp.ToolNumber, 0.0, MopTypes.All),
         new(MopProp.ToolDiameter, 0.0, MopTypes.All),
         new(MopProp.ToolProfile, "Unspecified", MopTypes.All),
+        new(MopProp.LeadInType, "None", P | K),
+        new(MopProp.LeadInSpiralAngle, 0.0, P | K),
+        new(MopProp.LeadInTangentRadius, 2.0, P | K),
+        new(MopProp.LeadInFeedrate, 0.0, P | K),
+        new(MopProp.LeadOutType, "None", P | K),
+        new(MopProp.LeadOutSpiralAngle, 0.0, P | K),
+        new(MopProp.LeadOutTangentRadius, 2.0, P | K),
+        new(MopProp.LeadOutFeedrate, 0.0, P | K),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

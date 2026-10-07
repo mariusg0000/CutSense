@@ -17,6 +17,24 @@ public readonly record struct Segment(Point3 Start, Point3 End, double Bulge)
     public Arc ToArc() => Arc.FromBulge(Start, End, Bulge);
 
     public double Length => IsArc ? ToArc().Length : Start.DistanceTo(End);
+
+    /// <summary>Unit direction of travel at the start of the segment.</summary>
+    public (double X, double Y) StartTangent => TangentAt(IsArc ? ToArc().StartDegrees : 0);
+
+    /// <summary>Unit direction of travel at the end of the segment.</summary>
+    public (double X, double Y) EndTangent => TangentAt(IsArc ? ToArc().StartDegrees + ToArc().SweepDegrees : 0);
+
+    private (double X, double Y) TangentAt(double arcDegrees)
+    {
+        if (!IsArc)
+        {
+            var (dx, dy) = (End.X - Start.X, End.Y - Start.Y);
+            var len = Math.Sqrt(dx * dx + dy * dy);
+            return (dx / len, dy / len);
+        }
+        var r = arcDegrees * Math.PI / 180.0;
+        return Bulge > 0 ? (-Math.Sin(r), Math.Cos(r)) : (Math.Sin(r), -Math.Cos(r));
+    }
 }
 
 public sealed class Polyline
@@ -57,5 +75,65 @@ public sealed class Polyline
         foreach (var s in Segments.Where(s => s.IsArc))
             box = box.Union(s.ToArc().Extents());
         return box;
+    }
+
+    /// <summary>
+    /// Splits the outline at `length` along the path (a closing segment counts) into two open
+    /// polylines; the tail is a single point when `length` reaches the end.
+    /// </summary>
+    public (Polyline Head, Polyline Tail) SplitAt(double length)
+    {
+        var head = new Polyline();
+        var tail = new Polyline();
+        var done = 0.0;
+        var split = false;
+        var segments = Segments.ToList();
+        foreach (var s in segments)
+        {
+            var len = s.Length;
+            var target = split ? tail : head;
+            if (!split && done + len > length + 1e-12)
+            {
+                var f = Math.Clamp((length - done) / len, 0, 1);
+                var start = new PolyPoint(s.Start.X, s.Start.Y, s.Start.Z, s.Bulge);
+                if (f <= 1e-9)
+                {
+                    head.Points.Add(start with { Bulge = 0 });
+                    tail.Points.Add(start);
+                }
+                else
+                {
+                    var z = s.Start.Z + (s.End.Z - s.Start.Z) * f;
+                    double b1 = 0, b2 = 0;
+                    Point3 x;
+                    if (s.IsArc)
+                    {
+                        var arc = s.ToArc();
+                        b1 = Math.Tan(f * 4 * Math.Atan(s.Bulge) / 4);
+                        b2 = Math.Tan((1 - f) * 4 * Math.Atan(s.Bulge) / 4);
+                        var p = arc.PointAt(arc.StartDegrees + f * arc.SweepDegrees);
+                        x = new Point3(p.X, p.Y, z);
+                    }
+                    else
+                    {
+                        x = new Point3(s.Start.X + (s.End.X - s.Start.X) * f, s.Start.Y + (s.End.Y - s.Start.Y) * f, z);
+                    }
+                    head.Points.Add(start with { Bulge = b1 });
+                    head.Points.Add(new PolyPoint(x.X, x.Y, x.Z));
+                    tail.Points.Add(new PolyPoint(x.X, x.Y, x.Z, b2));
+                }
+                split = true;
+            }
+            else
+            {
+                target.Points.Add(new PolyPoint(s.Start.X, s.Start.Y, s.Start.Z, s.Bulge));
+            }
+            done += len;
+        }
+        var last = segments.Count > 0 ? segments[^1].End : Points[0].Position;
+        var endPoint = new PolyPoint(last.X, last.Y, last.Z);
+        tail.Points.Add(endPoint);
+        if (!split) head.Points.Add(endPoint);
+        return (head, tail);
     }
 }
