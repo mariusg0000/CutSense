@@ -2,9 +2,9 @@
 
 Objective: implement phase P1 of the specifications (`specs/design/`): 2D/2.5D CAD, Profile, Pocket, Drill, Engrave, V-Carve, lead moves, tabs, styles, tool libraries, post processor, gcode output, DXF, 3D view with toolpath display, configuration, undo/redo. P2 and P3 are planned after P1 is accepted.
 
-Status: PLAN PREPARED, NOT APPROVED. No implementation starts without the user's explicit go on this plan.
+Status: APPROVED 2026-10-07 (go; D1 yes, D2 yes, D3 ok). One git commit after each task.
 
-Stack (accepted 2026-10-07): C# / .NET 8+, Avalonia, OpenGL 3.3 via Silk.NET, Clipper2, xUnit. Pending in [platform-architecture.md](specs/design/platform-architecture.md): scripting (P3), STEP (P2).
+Stack (accepted 2026-10-07): C# / .NET 10 (LTS, SDK 10.0.401 installed in `~/.dotnet`), Avalonia, OpenGL 3.3 via Silk.NET, Clipper2, xUnit. Pending in [platform-architecture.md](specs/design/platform-architecture.md): scripting (P3), STEP (P2).
 
 ## Working rules for every task
 
@@ -14,7 +14,8 @@ Stack (accepted 2026-10-07): C# / .NET 8+, Avalonia, OpenGL 3.3 via Silk.NET, Cl
 - Simplicity: smallest direct change per task; no abstractions, options, or layers beyond the specs.
 - Deterministic output: sorted keys, invariant culture, fixed number formats ([product-overview.md](specs/design/product-overview.md)).
 - Development status: no migration or compatibility code for the file format; file format changes are applied directly to test fixtures.
-- Git: nothing is committed unless the user asks (see decision D2 below).
+- Git: repository initialised; one commit after each task (user instruction 2026-10-07), message ends with the attribution lines of the session.
+- Shell: `export PATH="$HOME/.dotnet:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1` before dotnet commands.
 
 ## Solution layout (proposed)
 
@@ -22,13 +23,13 @@ Stack (accepted 2026-10-07): C# / .NET 8+, Avalonia, OpenGL 3.3 via Silk.NET, Cl
 CamAll.sln
 src/CamAll.Core   geometry, model, libraries, CAM generators, post processor, DXF (no UI dependency; namespaces per area)
 src/CamAll.Cli    headless commands: post, check, dxf
-src/CamAll.App    Avalonia UI, OpenGL view
+src/CamAll.App    Avalonia UI, OpenGL view (created in T16)
 tests/CamAll.Tests  xUnit, golden files under tests/golden/
 ```
 
 One Core project (namespaces `Geometry`, `Model`, `Cam`, `Post`, `Io`) rather than many assemblies; split only if a reason appears.
 
-## Decisions needed from the user before starting
+## Decisions taken by the user (2026-10-07)
 
 - D1 .NET SDK is not installed. Allow installing the SDK for the user only (`~/.dotnet`, official `dotnet-install` script, no sudo)? Internet and NuGet access are required.
 - D2 Initialize a git repository (so each task can be a commit; commits only on request)?
@@ -125,7 +126,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 
 | # | Task | Status |
 |---|------|--------|
-| T0 | Setup | todo |
+| T0 | Setup | done |
 | T1 | Geometry primitives | todo |
 | T2 | Document model | todo |
 | T3 | Native file, undo | todo |

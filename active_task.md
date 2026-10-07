@@ -7,15 +7,14 @@ Implement phase P1 of CamAll (C# / .NET 8, Avalonia, OpenGL, Clipper2) from `spe
 
 ## Class and plan
 - Class: feature / architectural change, full Workflow (Implement, Test, Specify). Design is done and approved as specification.
-- Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22). Not approved yet.
-- Open decisions for the user: D1 install .NET SDK (user-level, no sudo), D2 git init, D3 milestone order (engine first, UI at M7).
+- Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22), approved. Decisions: D1 SDK installed per user (done), D2 git initialised, commit after each task, D3 engine first, UI at M7.
 
 ## Workflow stage
-Plan presented. Nothing implemented. First action after the go: T0.
+Implement/Test per task; Specify at milestone end. T0 done.
 
 ## Resources
 - Subagents: none yet.
-- Environment: no .NET SDK installed (checked 2026-10-07); git available; 16 cores, x86_64 Linux.
+- Environment: .NET SDK 10.0.401 in `~/.dotnet` (PATH export needed per shell); git repo on branch main; 16 cores, x86_64 Linux. Solution file is `CamAll.slnx`.
 
 ## Next action
-Wait for the go and answers to D1 to D3, then start T0.
+T1 geometry primitives (read specs/design/cad-entities.md, product-overview.md first).
