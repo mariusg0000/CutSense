@@ -83,10 +83,18 @@ public partial class MainWindow
         var libs = _ws.Libraries;
         var text = _ws.ProduceGcode().Text;
         _simPath = NcInterpreter.Parse(text, NcDistanceMode.Absolute, NcArcCenterMode.Relative, expandCycles: true);
-        var first = machining.AllMops.First();
-        var rt = new MopContext(machining, machining.PartOf(first)!, first, new StyleResolver(libs.Styles)).ResolveTool(libs.Tools.FirstOrDefault());
-        var fallback = rt.Diameter > 0 ? new SimTool(rt.Diameter, rt.Profile, rt.Entry?.VeeAngle ?? 0) : null;
-        _sim = new MaterialSimulator(machining.Stock, _simPath.Moves, n => MaterialSimulator.ResolveTool(n, libs.Tools, fallback), SimResolutions[Math.Max(_simRes.SelectedIndex, 0)]);
+        // The tool each T number stands for is the one its MOPs resolve to (MOP overrides included); other numbers come from the library.
+        var mopTools = new Dictionary<int, SimTool>();
+        foreach (var mop in machining.AllMops)
+        {
+            var ctx = new MopContext(machining, machining.PartOf(mop)!, mop, new StyleResolver(libs.Styles));
+            var rt = ctx.ResolveTool(libs.Tools.FirstOrDefault());
+            if (rt.Diameter > 0) mopTools.TryAdd(ctx.ToolNumber, new SimTool(rt.Diameter, rt.Profile, rt.Entry?.VeeAngle ?? 0));
+        }
+        var fallback = mopTools.Values.FirstOrDefault();
+        _sim = new MaterialSimulator(machining.Stock, _simPath.Moves,
+            n => mopTools.TryGetValue(n, out var t) ? t : MaterialSimulator.ResolveTool(n, libs.Tools, fallback),
+            SimResolutions[Math.Max(_simRes.SelectedIndex, 0)]);
         _simView.Simulator = _sim;
         _simLines.ItemsSource = text.Split('\n');
         _simUpdating = true;
