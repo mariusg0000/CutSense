@@ -78,6 +78,14 @@ public static class MopProp
     public const string RoughingFinishing = nameof(RoughingFinishing);
     public const string BoundaryMethod = nameof(BoundaryMethod);
     public const string BoundaryMargin = nameof(BoundaryMargin);
+    public const string Mold = nameof(Mold);
+    public const string BackFace = nameof(BackFace);
+    public const string BackFaceZeroZ = nameof(BackFaceZeroZ);
+    public const string FlipAxis = nameof(FlipAxis);
+    public const string ClipMinX = nameof(ClipMinX);
+    public const string ClipMinY = nameof(ClipMinY);
+    public const string ClipMaxX = nameof(ClipMaxX);
+    public const string ClipMaxY = nameof(ClipMaxY);
     public const string SideProfileMethod = nameof(SideProfileMethod);
     public const string SideProfileValue = nameof(SideProfileValue);
     public const string AdjustCutWidth = nameof(AdjustCutWidth);
@@ -169,6 +177,14 @@ public static class MopSchema
         new(MopProp.RoughingFinishing, "Roughing", S),
         new(MopProp.BoundaryMethod, "BoundingBox", S),
         new(MopProp.BoundaryMargin, 0.0, S),
+        new(MopProp.Mold, false, S),
+        new(MopProp.BackFace, false, S),
+        new(MopProp.BackFaceZeroZ, 0.0, S),
+        new(MopProp.FlipAxis, "X", S),
+        new(MopProp.ClipMinX, 0.0, S),
+        new(MopProp.ClipMinY, 0.0, S),
+        new(MopProp.ClipMaxX, 0.0, S),
+        new(MopProp.ClipMaxY, 0.0, S),
         new(MopProp.SideProfileMethod, "None", P),
         new(MopProp.SideProfileValue, 0.0, P),
         new(MopProp.AdjustCutWidth, false, P),

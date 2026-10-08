@@ -133,4 +133,56 @@ public class Profile3DTests
         Assert.Empty(path.Moves);
         Assert.NotEmpty(path.Warnings);
     }
+
+    private static void Finish(Mop m, double target)
+    {
+        m.Properties.SetValue(MopProp.Profile3DMethod, "Horizontal");
+        m.Properties.SetValue(MopProp.RoughingFinishing, "Finishing");
+        m.Properties.SetValue(MopProp.TargetDepth, target);
+        m.Properties.SetValue(MopProp.StepOver, 0.5);
+    }
+
+    [Fact]
+    public void BackFace_FlipX_MirrorsYAndZ()
+    {
+        // Ramp rises with X from z 0 to 5 over y 0..20; the back face lies at y -20..0 and z 0..-5.
+        var path = Run(Ramp(5), m =>
+        {
+            Finish(m, -10.0);
+            m.Properties.SetValue(MopProp.BackFace, true);
+            m.Properties.SetValue(MopProp.FlipAxis, "X");
+            m.Properties.SetValue(MopProp.BackFaceZeroZ, 0.0);
+        });
+        var cuts = Cuts(path);
+        Assert.InRange(cuts.Max(c => c.End.Y), -1, 2);
+        Assert.InRange(cuts.Min(c => c.End.Z), -5.5, -4.5);
+    }
+
+    [Fact]
+    public void Mold_MirrorsZ()
+    {
+        var path = Run(Ramp(5), m =>
+        {
+            Finish(m, -10.0);
+            m.Properties.SetValue(MopProp.Mold, true);
+        });
+        Assert.InRange(Cuts(path).Min(c => c.End.Z), -5.5, -4.5);
+    }
+
+    [Fact]
+    public void ClipArea_LimitsToolPositions()
+    {
+        var path = Run(Box(20, 20, -9, 0), m =>
+        {
+            Finish(m, -5.0);
+            m.Properties.SetValue(MopProp.ClipMinX, 5.0);
+            m.Properties.SetValue(MopProp.ClipMinY, 5.0);
+            m.Properties.SetValue(MopProp.ClipMaxX, 15.0);
+            m.Properties.SetValue(MopProp.ClipMaxY, 15.0);
+        });
+        var cuts = Cuts(path);
+        Assert.NotEmpty(cuts);
+        Assert.All(cuts, c => Assert.InRange(c.End.X, 5 - 1e-6, 15 + 1e-6));
+        Assert.All(cuts, c => Assert.InRange(c.End.Y, 5 - 1e-6, 15 + 1e-6));
+    }
 }

@@ -1,11 +1,11 @@
-# Compaction instructions
+# Compaction
 ## Keep
-- User: "continua ce ai inceput si apoi stick to the plan"; one commit per task; KISS; code/docs/commits English; chat telegraphic; no migration code.
-- Env: `export PATH=$HOME/.dotnet:$PATH`; tests `dotnet test CamAll.slnx > /tmp/claude-1000/all.log 2>&1` then grep " error |Passed!|Failed|\[FAIL\]"; never `pkill -f CamAll.App`.
-- Next: P2-2 3D Profile extras (plan.md backlog), then P2-3..P2-7, P3. Known gap: Ctrl+Tab/F1.
-- Commit trailers: Co-Authored-By Claude Sonnet 5.5 + Claude-Session url.
+- User: "continua ce ai inceput si apoi stick to the plan"; one commit per task; KISS; English code/docs; telegraphic chat; no migration code.
+- Env: export PATH=$HOME/.dotnet:$PATH; tests: dotnet test CamAll.slnx > /tmp/claude-1000/all.log 2>&1 then grep " error |Passed!|Failed|\[FAIL\]". GUI: /tmp/claude-1000/gui/start.sh, shot.sh; never pkill -f CamAll.App.
+- Commit trailers: Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com> and Claude-Session: https://claude.ai/code/session_01BtuX7NaS8K9eHxiHsieNGy
+- Next: P2-3 shaded surface view (ViewportControl, SurfaceEntity), then P2-4..P2-7, P3.
 ## Condense
-- UI redesign U1..U7 done. P2-1 Bitmap entity done (395 tests).
+- P2-1 bitmap and P2-2 3D Profile extras (back face, mold, clip) done and committed.
 ## Drop
-- File contents, logs, bitmap implementation details (in code/plan.md).
+- file contents, logs, Profile3DGenerator details.
 Summary style: telegraphic; omit anything recoverable from plan.md, active_task.md, or specs/; never shorten Keep items.

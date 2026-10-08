@@ -217,7 +217,7 @@ Known gaps of the delivered P2 part (to be closed or recorded as limits in `spec
 
 P2 remainder, in this order:
 - P2-1 [done] Bitmap entity: BitmapEntity, BitmapTrace (pixel outlines, Douglas-Peucker for Smoothing instead of a spline fit), relative path via Workspace.InsertBitmap/Save, Draw - Bitmap command, image drawn in the viewport. Gaps for P2-7: vectorization runs on the UI thread without progress/cancel; Smoothing is a simplified polyline, not a spline.
-- P2-2 3D Profile extras: Back face, Mold, Clip Area, boundary options (Selected Shapes, taper), BullNose cutter, true ShapeOutline.
+- P2-2 [done] 3D Profile extras: Back Face (Flip Axis, Zero Z), Mold, Clip Area (tool-centre rectangle). Left for P2-7 gaps: Selected Shapes boundary, Boundary Taper, Bull Nose corner radius (spec defines none), true ShapeOutline for waterline.
 - P2-3 Shaded surface view with backface culling.
 - P2-4 Gerber and Excellon import.
 - P2-5 STEP import (kernel choice pending in [platform-architecture](specs/design/platform-architecture.md)).

@@ -28,6 +28,8 @@ public enum StartCorner { LowerLeft, LowerRight, UpperLeft, UpperRight }
 
 public enum RoughingFinishing { Roughing, Finishing }
 
+public enum FlipAxis { X, Y }
+
 public enum BoundaryMethod { ShapeOutline, BoundingBox }
 
 public enum InlayMode { None, Female, Male }

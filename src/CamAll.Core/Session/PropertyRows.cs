@@ -294,7 +294,7 @@ public static class PropertyRows
         [MopProp.FlatBottomClearing] = typeof(FlatBottomClearing), [MopProp.InlayMode] = typeof(InlayMode),
         [MopProp.ToolProfile] = typeof(ToolProfile),
         [MopProp.Profile3DMethod] = typeof(Profile3DMethod), [MopProp.StartCorner] = typeof(StartCorner),
-        [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod),
+        [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod), [MopProp.FlipAxis] = typeof(FlipAxis),
     };
 
     internal static readonly Dictionary<string, string[]> TextChoices = new()
@@ -328,7 +328,8 @@ public static class PropertyRows
         MopProp.FlatBottomClearing or MopProp.FlatClearingStepOver or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
         MopProp.Profile3DMethod or MopProp.Resolution or MopProp.StartCorner or MopProp.ScanlineGradientThreshold or MopProp.RoughingFinishing => "3D Profile",
         MopProp.SideProfileMethod or MopProp.SideProfileValue or MopProp.AdjustCutWidth => "Side profile",
-        MopProp.BoundaryMethod or MopProp.BoundaryMargin => "Boundary",
+        MopProp.BoundaryMethod or MopProp.BoundaryMargin or MopProp.ClipMinX or MopProp.ClipMinY or MopProp.ClipMaxX or MopProp.ClipMaxY => "Boundary",
+        MopProp.Mold or MopProp.BackFace or MopProp.BackFaceZeroZ or MopProp.FlipAxis => "3D Profile",
         _ => "Cutting",
     };
 

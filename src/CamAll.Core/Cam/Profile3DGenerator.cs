@@ -6,8 +6,10 @@
 // level, cutting only where the surface lies below the previous level. Waterline Finish follows the contour
 // of the tool-tip surface at each level; Waterline Rough pockets the area between the boundary and the
 // contours of the flat-tool surface (RegionFill). Ball nose is honoured by Waterline Finish and scanlines;
-// every other profile is cut as a flat end mill. Not supported yet: back face, mold, clip area, boundary
-// taper, selected-shape boundary, arc fitting, additive mode.
+// every other profile is cut as a flat end mill. Back face flips the triangles about the Flip Axis and
+// Back Face Zero Z (z' = zero - z); Mold mirrors Z (z' = -z). The clip rectangle limits the tool-centre
+// positions. Not supported yet: bull nose corner radius, boundary taper, selected-shape boundary, arc
+// fitting, additive mode.
 using CamAll.Core.Geometry;
 using CamAll.Core.Model;
 
@@ -27,6 +29,14 @@ public static class Profile3DGenerator
             return path;
         }
         var tris = Collect(drawing, ctx.Mop, path.Warnings);
+        if (ctx.GetBool(MopProp.BackFace))
+        {
+            var zero = ctx.GetDouble(MopProp.BackFaceZeroZ);
+            var flipY = ctx.GetEnum<FlipAxis>(MopProp.FlipAxis) == FlipAxis.X;
+            Point3 Back(Point3 p) => new(flipY ? p.X : -p.X, flipY ? -p.Y : p.Y, zero - p.Z);
+            tris = tris.Select(t => (Back(t.A), Back(t.B), Back(t.C))).ToList();
+        }
+        if (ctx.GetBool(MopProp.Mold)) tris = tris.Select(t => (Neg(t.A), Neg(t.B), Neg(t.C))).ToList();
         if (tris.Count == 0) return path;
 
         var dia = tool.Diameter;
@@ -50,21 +60,30 @@ public static class Profile3DGenerator
         var writer = new PathWriter(path, ctx.GetDouble(MopProp.ClearancePlane), ctx.GetDouble(MopProp.MaxCrossoverDistance) * dia);
         var ball = tool.Profile == ToolProfile.BallNose;
 
+        double cMinX = ctx.GetDouble(MopProp.ClipMinX), cMinY = ctx.GetDouble(MopProp.ClipMinY), cMaxX = ctx.GetDouble(MopProp.ClipMaxX), cMaxY = ctx.GetDouble(MopProp.ClipMaxY);
+        var clip = cMinX != 0 || cMinY != 0 || cMaxX != 0 || cMaxY != 0;
+        bool Inside(double x, double y) => !clip || (x >= cMinX && x <= cMaxX && y >= cMinY && y <= cMaxY);
+
         var levels = DepthLevels.Compute(surface, target, increment, 0, path.Warnings);
         if (method is Profile3DMethod.WaterlineRough or Profile3DMethod.WaterlineFinish)
         {
-            Waterline(ctx, field, writer, path, levels, radius, step, clearance, margin, ball && method == Profile3DMethod.WaterlineFinish,
-                method == Profile3DMethod.WaterlineRough, (minX, minY, maxX, maxY));
+            // The rough fill region is the box grown by radius + margin; with a clip it becomes the clip rectangle.
+            var e = radius + margin;
+            var fillBox = clip ? (cMinX + e, cMinY + e, cMaxX - e, cMaxY - e) : (minX, minY, maxX, maxY);
+            Waterline(ctx, field, writer, path, levels, Inside, radius, step, clearance, margin, ball && method == Profile3DMethod.WaterlineFinish,
+                method == Profile3DMethod.WaterlineRough, fillBox);
         }
         else
         {
             if (finishing) levels = new List<double> { target };
-            Scanlines(ctx, field, writer, levels, finishing, surface, target, radius, ball, step, resolution * dia, clearance, margin,
+            Scanlines(ctx, field, writer, levels, Inside, finishing, surface, target, radius, ball, step, resolution * dia, clearance, margin,
                 method == Profile3DMethod.Horizontal, (minX, minY, maxX, maxY));
         }
         writer.Retract();
         return path;
     }
+
+    private static Point3 Neg(Point3 p) => new(p.X, p.Y, -p.Z);
 
     private static List<(Point3 A, Point3 B, Point3 C)> Collect(Drawing drawing, Mop mop, List<string> warnings)
     {
@@ -84,10 +103,13 @@ public static class Profile3DGenerator
 
     // ------------------------------------------------------------------ waterline
 
-    private static void Waterline(MopContext ctx, HeightField field, PathWriter w, Toolpath path, List<double> levels, double radius, double step,
+    private static void Waterline(MopContext ctx, HeightField field, PathWriter w, Toolpath path, List<double> levels, Func<double, double, bool> inside, double radius, double step,
         double clearance, double margin, bool ball, bool rough, (double MinX, double MinY, double MaxX, double MaxY) box)
     {
         var tz = field.ToolSurface(radius, ball);
+        for (var j = 0; j < field.Ny; j++)
+            for (var i = 0; i < field.Nx; i++)
+                if (!inside(field.X(i), field.Y(j))) tz[j * field.Nx + i] = double.NaN;
         var tolerance = field.Cell / 2;
         var style = ctx.GetEnum<RegionFillStyle>(MopProp.RegionFillStyle);
         var sorted = ctx.GetEnum<OptimisationMode>(MopProp.OptimisationMode) != OptimisationMode.None;
@@ -124,7 +146,7 @@ public static class Profile3DGenerator
 
     private sealed record Line(double V, double[] U, double[] Base);
 
-    private static void Scanlines(MopContext ctx, HeightField field, PathWriter w, List<double> levels, bool finishing, double surface, double target,
+    private static void Scanlines(MopContext ctx, HeightField field, PathWriter w, List<double> levels, Func<double, double, bool> inside, bool finishing, double surface, double target,
         double radius, bool ball, double step, double sampleStep, double clearance, double margin, bool horizontal,
         (double MinX, double MinY, double MaxX, double MaxY) box)
     {
@@ -154,6 +176,7 @@ public static class Profile3DGenerator
             {
                 var u = Math.Min(u0 + s * sampleStep, u1);
                 var (x, y) = horizontal ? (u, v) : (v, u);
+                if (!inside(x, y)) continue;
                 var (ci, cj) = field.CellAt(x, y);
                 if (ci < 0 || cj < 0 || ci >= field.Nx || cj >= field.Ny) continue;
                 var tz = field.ToolZ(ci, cj, disc, ball ? radius : 0);
