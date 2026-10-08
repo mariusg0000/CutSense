@@ -31,7 +31,7 @@ public partial class MainWindow
 
     private Button AddToolButton()
     {
-        var b = new Button { Content = "+", Focusable = false, MinWidth = 32 };
+        var b = new Button { Content = Icons.Of("app.add", 18), Focusable = false };
         b.Classes.Add("subtle");
         ToolTip.SetTip(b, "Add a tool");
         var box = new TextBox { PlaceholderText = "Search commands", Width = 260 };
