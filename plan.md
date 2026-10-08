@@ -26,7 +26,7 @@ OpenGL in a dedicated Simulate tab, with free and axis-snapped camera rotation a
 - Existing NC File MOP and back-plot behavior unchanged (existing `NcFileTests` pass).
 - Tests: T and line numbers on moves; G81 at R/Z gives rapid to R, feed to Z, retract per G98/G99; G83 pecks; G80 cancels; unknown words still warn once.
 
-### T2 Core: heightmap and material simulator  [ ]
+### T2 Core: heightmap and material simulator  [X]
 - New `src/CamAll.Core/Cam/Simulation/StockHeightmap.cs` (grid, cell size, Z array, from Stock and resolution).
 - New `src/CamAll.Core/Cam/Simulation/MaterialSimulator.cs`: tool shape profiles, linear sweep cut, arc segmentation, rapid-in-material detection, `AdvanceTo(moveIndex)`, `Reset()`, dirty rectangle per step, tool resolution (T -> library -> MOP -> missing).
 - Tests: end mill slot width and depth; ball nose circular cross-section; V-cutter width at given depth; drill hole; G0 through stock flagged with its line; undefined stock error; AdvanceTo after Reset equals a straight run.
@@ -60,3 +60,4 @@ T1 -> T2 -> T3 -> T4 -> T5. Design spec written before T1.
 
 ## Notes
 - T1: cycles are opt-in via `expandCycles` because `NcFileTests.FirstUnknownLineIsReportedOnce` expects G81 to warn in the NC File MOP.
+- T2: BullNose is simulated as a flat end mill (tool data has no corner radius).
