@@ -244,6 +244,9 @@ public partial class MainWindow
         {
             GcodeProducer.Write(path!, result.Text, _options.FileBackups);
             _lastGcode = path;
+            _gcodeText = result.Text;
+            _gcodeRevision = _ws.Revision;
+            RefreshOutput();
             _ws.Log(Severity.Info, $"Gcode written to {path} ({result.Text.Count(c => c == '\n')} lines).", null, 2);
             if (_ws.DiagnosticLevel < 2) Notice($"Gcode written to {path}");
         }

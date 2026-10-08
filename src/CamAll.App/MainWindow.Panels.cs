@@ -70,7 +70,12 @@ public partial class MainWindow
         var viewHost = new Grid();
         viewHost.Children.Add(_view);
         AddOverlays(viewHost);
-        Place(viewHost, 3);
+        var viewColumn = new DockPanel();
+        var output = BuildOutputPanel();
+        DockPanel.SetDock(output, Dock.Bottom);
+        viewColumn.Children.Add(output);
+        viewColumn.Children.Add(viewHost);
+        Place(viewColumn, 3);
 
         Place(_inspSplitter, 4);
         _inspectorHost.Children.Add(_grid);

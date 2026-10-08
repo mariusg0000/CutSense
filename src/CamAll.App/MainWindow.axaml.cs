@@ -111,6 +111,7 @@ public partial class MainWindow : Window
         _grid.Refresh();
         _systemGrid.Refresh();
         UpdateStatus();
+        RefreshOutput();
         if (_regenerating) return;
         // Design edits stay fast: toolpaths regenerate on entering Machining or Output (SetWorkspace).
         if (Workspaces[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.Revision != _generatedRevision)
