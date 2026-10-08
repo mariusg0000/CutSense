@@ -43,6 +43,14 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Rationale:** clearing a floor with a V tip is inefficient and leaves a poor surface; a flat tool chosen from the library is the real workflow, and one MOP keeps the job together.
 
+### [ ] V-Carve flat clearing in depth levels
+
+**Description:** Refines the flat clearing above. **Flat Clearing Depth Increment** (own property, shown with a flat tool chosen; 0 clears to the floor in one pass) is the stepdown of the flat tool; the MOP's Depth Increment applies to the V cutter only. With a flat tool chosen, Simple mode also runs the V cutter along the outline inset by the cutter reach at the floor depth (as Advanced does), so the sloped walls are cut. For each level at depth c (steps of the increment, then the floor, limit = floor depth, t = tan(A/2)) the material left by the V pass is the region inset by (2 * limit - c) * t; a level where it is empty is skipped, so every island starts at its own height. Tool centres at a level stay inside the region inset by c * t + tool radius (the walls are not gouged) and inside the left material widened by the tool radius. The cut-width display of the follow-up path uses the flat tool's diameter.
+
+**Acceptance:** 20 x 40 rectangle, 90 degree V of Ø6, depth 3, 3 mm end mill, Flat Clearing Depth Increment 1: levels at Z -1, -2, -3; the level at -1 covers only the region inset by 5; centres stay within x 4.5..15.5; with increment 0 one pass at -3; a narrow island has no pass at the upper levels; the V Depth Increment does not change the clearing.
+
+**Rationale:** a thin flat tool breaks when it removes the whole depth in one pass; the V pass already removes a cone around its path, so cutting from the surface everywhere repeats work in air. The material left is derived geometrically from the V cone (no heightmap); V cones along the skeleton inside the flat area are not subtracted, so some air is re-cut.
+
 ### [X] MOP Inspector
 
 **Description:** MOPs are edited in a dedicated Inspector: header with name and Enabled, a Preset dropdown with the save/update buttons, then sections in working order (Tool, Depth, the operation's own fields, Feeds and speeds) and a collapsed **More** section for the rest. Fields appear only when relevant (V-Carve: Target Depth in Advanced mode; Inlay Margin and Gap when Inlay is not None; Flat Clearing StepOver with a flat tool). Choices of two or three options are segmented buttons. Inputs are narrow, right-aligned and show units. Help is a tooltip. Labels are plain (Inlay: None / Female pocket / Male plug). Multi-selection keeps working on the common rows.
