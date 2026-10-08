@@ -51,6 +51,8 @@ public static class Picking
             var dy = Math.Max(Math.Max(box.Min.Y - p.Y, p.Y - box.Max.Y), 0);
             return Math.Sqrt(dx * dx + dy * dy);
         }
+        if (e is SurfaceEntity sf)
+            return sf.Vertices.Select(e.Transform.Transform).Select(q => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y))).DefaultIfEmpty(double.PositiveInfinity).Min();
         if (e is PointListEntity pl)
             return pl.Points.Select(e.Transform.Transform).Select(q => Math.Sqrt((q.X - p.X) * (q.X - p.X) + (q.Y - p.Y) * (q.Y - p.Y))).DefaultIfEmpty(double.PositiveInfinity).Min();
         var best = double.PositiveInfinity;
@@ -97,7 +99,7 @@ public static class Picking
         foreach (var e in drawing.Layers.Where(l => l.Visible).SelectMany(l => l.Entities))
         {
             foreach (var (q, kind) in SnapPoints(e)) Consider(q, kind);
-            if (e is TextEntity or PointListEntity) continue;
+            if (e is TextEntity or PointListEntity or SurfaceEntity) continue;
             if (Distance(e, p, tolerance) <= tolerance * 4)
                 near.Add(EntityConvert.ToPolylines(e, tolerance / 4 + 1e-9));
         }
@@ -118,6 +120,9 @@ public static class Picking
                 break;
             case PointListEntity x:
                 foreach (var q in x.Points) yield return (m.Transform(q), SnapKind.Point);
+                break;
+            case SurfaceEntity x:
+                foreach (var q in x.Vertices) yield return (m.Transform(q), SnapKind.Point);
                 break;
             case CircleEntity x:
                 yield return (m.Transform(x.Center), SnapKind.Center);

@@ -442,6 +442,20 @@ public sealed class ViewportControl : Control
                     }
                     continue;
                 }
+                if (e is SurfaceEntity sf)
+                {
+                    var edges = new HashSet<(int, int)>();
+                    for (var i = 0; i + 2 < sf.Faces.Count; i += 3)
+                        for (var k = 0; k < 3; k++)
+                        {
+                            int a = sf.Faces[i + k], b = sf.Faces[i + (k + 1) % 3];
+                            if (!edges.Add((Math.Min(a, b), Math.Max(a, b)))) continue;
+                            ctx.BeginFigure(Screen(e.Transform.Transform(sf.Vertices[a])), false);
+                            ctx.LineTo(Screen(e.Transform.Transform(sf.Vertices[b])));
+                            ctx.EndFigure(false);
+                        }
+                    continue;
+                }
                 if (!_flat.TryGetValue(e, out var shapes))
                     _flat[e] = shapes = EntityConvert.ToPolylines(e, tolerance).Select(p => p.Flatten(tolerance).ToArray()).ToList();
                 foreach (var pts in shapes)

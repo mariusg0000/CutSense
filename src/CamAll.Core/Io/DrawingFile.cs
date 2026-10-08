@@ -69,6 +69,7 @@ public static class DrawingFile
         {
             case LineEntity x: o["points"] = Points(x.Points); break;
             case PointListEntity x: o["points"] = Points(x.Points); break;
+            case SurfaceEntity x: o["vertices"] = Points(x.Vertices); o["faces"] = new JsonArray(x.Faces.Select(v => (JsonNode)v).ToArray()); break;
             case PolylineEntity x: o["closed"] = x.Shape.Closed; o["points"] = PolyPoints(x.Shape); break;
             case CircleEntity x: o["center"] = Pt(x.Center); o["diameter"] = x.Diameter; break;
             case ArcEntity x: o["center"] = Pt(x.Center); o["radius"] = x.Radius; o["start"] = x.Start; o["sweep"] = x.Sweep; break;
@@ -155,6 +156,14 @@ public static class DrawingFile
         {
             case "Line": { var x = new LineEntity(); x.Points.AddRange(ReadPoints(o, "points")); e = x; break; }
             case "Point list": { var x = new PointListEntity(); x.Points.AddRange(ReadPoints(o, "points")); e = x; break; }
+            case "Surface":
+                {
+                    var x = new SurfaceEntity();
+                    x.Vertices.AddRange(ReadPoints(o, "vertices"));
+                    foreach (var f in Take(o, "faces") as JsonArray ?? new JsonArray()) x.Faces.Add(f!.GetValue<int>());
+                    e = x;
+                    break;
+                }
             case "Polyline": { var x = new PolylineEntity(); ReadPolyline(x.Shape, Take(o, "points"), Bool(o, "closed", false)); e = x; break; }
             case "Circle": e = new CircleEntity { Center = ReadPt(o, "center"), Diameter = Num(o, "diameter", 0) }; break;
             case "Arc": e = new ArcEntity { Center = ReadPt(o, "center"), Radius = Num(o, "radius", 0), Start = Num(o, "start", 0), Sweep = Num(o, "sweep", 0) }; break;

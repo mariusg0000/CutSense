@@ -41,6 +41,8 @@ public partial class MainWindow
         Def("file.saveas", "Save As...", "Ctrl+Shift+S", () => _ = SaveDrawing(true));
         Def("file.importDxf", "Import DXF...", null, () => _ = ImportDxf());
         Def("file.exportDxf", "Export DXF...", null, () => _ = ExportDxf());
+        Def("file.exportStl", "Export STL...", null, () => _ = ExportStl(), () => SurfaceCommands.Visible(_ws.Drawing).Count > 0);
+        Def("surf.mesh", "From Mesh File...", null, () => _ = InsertMesh());
         Def("file.exit", "Exit", "Ctrl+Q", Close);
 
         // View
@@ -122,7 +124,7 @@ public partial class MainWindow
 
     private IEnumerable<Sub> MenuSpec()
     {
-        yield return new Sub("_File", "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.exportDxf", "-", new Sub("Recent Files"), "-", "file.exit");
+        yield return new Sub("_File", "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.exportDxf", "file.exportStl", "-", new Sub("Recent Files"), "-", "file.exit");
         yield return new Sub("_View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
             "view.snapGrid", "view.snapObject", "view.perspective", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
@@ -136,7 +138,7 @@ public partial class MainWindow
             new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps"),
             "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
-            new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
+            new Sub("Surface", "surf.mesh"), new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
         yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
             new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"));
         yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");

@@ -114,6 +114,23 @@ public sealed class PointListEntity : Entity
     protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Points;
 }
 
+/// <summary>Triangle mesh surface (cad-surface-bitmap.md); Faces holds vertex index triples.</summary>
+public sealed class SurfaceEntity : Entity
+{
+    public List<Point3> Vertices { get; } = new();
+    public List<int> Faces { get; } = new();
+    public int TriangleCount => Faces.Count / 3;
+    public override string TypeName => "Surface";
+    protected override IEnumerable<Point3> OutlinePoints(double tolerance) => Vertices;
+
+    public void AddTriangle(Point3 a, Point3 b, Point3 c)
+    {
+        var n = Vertices.Count;
+        Vertices.Add(a); Vertices.Add(b); Vertices.Add(c);
+        Faces.Add(n); Faces.Add(n + 1); Faces.Add(n + 2);
+    }
+}
+
 public enum HorizontalAlign { Left, Center, Right }
 public enum VerticalAlign { Top, Center, Bottom }
 

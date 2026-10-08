@@ -21,6 +21,12 @@ public static class EntityTransform
                 line.Points.AddRange(x.Points.Select(total.Transform));
                 result = line;
                 break;
+            case SurfaceEntity x:
+                var surface = new SurfaceEntity();
+                surface.Vertices.AddRange(x.Vertices.Select(total.Transform));
+                surface.Faces.AddRange(x.Faces);
+                result = surface;
+                break;
             case PointListEntity x:
                 var points = new PointListEntity();
                 points.Points.AddRange(x.Points.Select(total.Transform));
@@ -91,6 +97,12 @@ public static class EntityTransform
                 var line = new LineEntity();
                 line.Points.AddRange(x.Points);
                 r = line;
+                break;
+            case SurfaceEntity x:
+                var surface = new SurfaceEntity();
+                surface.Vertices.AddRange(x.Vertices);
+                surface.Faces.AddRange(x.Faces);
+                r = surface;
                 break;
             case PointListEntity x:
                 var points = new PointListEntity();

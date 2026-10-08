@@ -39,7 +39,7 @@ public partial class MainWindow
     private async Task OpenDrawing()
     {
         if (!await ConfirmDiscard()) return;
-        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("All files", "*"));
+        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW triangles", "*.raw"), ("All files", "*"));
         if (path is not null) await OpenPath(path, confirmed: true);
     }
 
@@ -49,6 +49,7 @@ public partial class MainWindow
         try
         {
             if (path.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase)) ImportDxfFile(path);
+            else if (MeshFiles.IsMesh(path)) OpenMesh(path);
             else _ws.Open(path);
             Remember(path);
             _view.ResetView();
@@ -96,6 +97,46 @@ public partial class MainWindow
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
             _ws.Log(Severity.Error, $"Cannot import {path}: {e.Message}");
+        }
+    }
+
+    /// <summary>Opening a mesh file starts a new drawing holding its surfaces.</summary>
+    private void OpenMesh(string path)
+    {
+        var warnings = new List<string>();
+        var surfaces = MeshFiles.Read(path, warnings);
+        if (surfaces.Count == 0) throw new InvalidOperationException("The file holds no triangles.");
+        var drawing = new Drawing(Path.GetFileNameWithoutExtension(path)) { Units = _options.DrawingUnits };
+        foreach (var s in surfaces) drawing.ActiveLayer.Entities.Add(s);
+        _ws.Adopt(drawing);
+        foreach (var w in warnings) _ws.Log(Severity.Warning, w);
+        _ws.Log(Severity.Info, $"Opened {path}: {surfaces.Sum(s => s.TriangleCount)} triangles.", null, 2);
+    }
+
+    private async Task InsertMesh()
+    {
+        var path = await Dialogs.OpenFile(this, "Insert surface", ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW and text triangles", "*.raw"), ("All files", "*"));
+        if (path is null) return;
+        try { _ws.Log(Severity.Info, $"Inserted {SurfaceCommands.InsertFromFile(_ws, path)} triangles.", null, 1); }
+        catch (Exception e) when (e is IOException or FileFormatException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            _ws.Log(Severity.Error, $"Cannot insert {path}: {e.Message}");
+        }
+    }
+
+    private async Task ExportStl()
+    {
+        var name = (_ws.Drawing.Name == "" ? "Untitled" : _ws.Drawing.Name) + ".stl";
+        var path = await Dialogs.SaveFile(this, "Export STL", name, _options.LastFolder, ("STL files", "*.stl"));
+        if (path is null) return;
+        try
+        {
+            MeshFiles.WriteStl(path, SurfaceCommands.Visible(_ws.Drawing));
+            _ws.Log(Severity.Info, $"Exported {path}.", null, 2);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _ws.Log(Severity.Error, $"Cannot export {path}: {e.Message}");
         }
     }
 
