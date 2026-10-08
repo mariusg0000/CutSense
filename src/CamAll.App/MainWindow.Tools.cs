@@ -93,7 +93,7 @@ public partial class MainWindow
         };
         _ws.LibrariesChanged += () => Dispatcher.UIThread.Post(() =>
         {
-            RefreshSystemLabels(_systemTree);
+            RebuildSystemTree();
             _systemGrid.Refresh();
         });
         RebuildSystemTree();
@@ -144,12 +144,6 @@ public partial class MainWindow
             yield return child;
             foreach (var sub in SystemItems(child)) yield return sub;
         }
-    }
-
-    private static void RefreshSystemLabels(ItemsControl tree)
-    {
-        foreach (var item in SystemItems(tree))
-            if (item.Tag is { } tag && LabelOf(tag) is var label && !Equals(item.Header, label)) item.Header = label;
     }
 
     private void FillSystemMenu(ContextMenu menu)
