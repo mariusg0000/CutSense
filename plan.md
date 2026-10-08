@@ -57,7 +57,7 @@ Status: APPROVED 2026-10-08 (go; decisions 1..12 and assumptions A..D agreed). O
 | T2 | UI: three toolboxes, filtered picker and All tools | done |
 | T3 | Tab strip and Active Tool | done |
 | T4 | CAD lock and undo rule in Machining | done |
-| T5 | Regeneration on entering Machining or Output | pending |
+| T5 | Regeneration on entering Machining or Output | done |
 | T6 | Output gcode panel and out-of-date state | pending |
 | T7 | Specify | pending |
 

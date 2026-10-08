@@ -288,6 +288,7 @@ public partial class MainWindow
         _view.Locked = CadLocked;
         if (CadLocked && _view.Tool is not null) _view.EndTool();
         _ws.Undo.Scope = Workspaces[index].Id;
+        if (Workspaces[index].Id != "ws.design" && _ws.Drawing.Machining.AllMops.Any() && _ws.Revision != _generatedRevision) RegenerateNow();
         ShowInInspector(_tree.SelectedObjects.ToList());
         _barHost.Child = _bars[index];
         RebuildToolbox();
