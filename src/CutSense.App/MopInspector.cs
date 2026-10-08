@@ -27,6 +27,12 @@ public sealed class MopInspector : DockPanel
     private Mop? _mop;
     private Window? _owner;
 
+    /// <summary>Starts the geometry pick mode for the shown MOP.</summary>
+    public Action<Mop>? EditGeometry { get; set; }
+
+    /// <summary>Opens the tool library.</summary>
+    public Action? ManageTools { get; set; }
+
     public MopInspector()
     {
         SetDock(_header, Dock.Top);
@@ -68,8 +74,41 @@ public sealed class MopInspector : DockPanel
                 panel.Children.Add(Line(row));
                 if (row.Name == "Preset") panel.Children.Add(PresetButtons());
             }
+            if (group.Key == "Tool") panel.Children.Add(ManageLink());
             _rows.Children.Add(group.Key == "Header" ? panel : Section(group.Key, panel));
+            if (group.Key == "Header") _rows.Children.Add(Section("Geometry", GeometryLine()));
         }
+    }
+
+    private Control GeometryLine()
+    {
+        var text = new TextBlock { FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var edit = new Button { Content = "Edit", FontSize = 12, Padding = new Thickness(8, 1), HorizontalAlignment = HorizontalAlignment.Right };
+        ToolTip.SetTip(edit, "Pick the source shapes of this MOP in the view.");
+        edit.Click += (_, _) => EditGeometry?.Invoke(_mop!);
+        var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(8, 3), Children = { text, edit } };
+        Grid.SetColumn(edit, 1);
+        void Read()
+        {
+            var d = _ws!.Drawing;
+            var objects = _mop!.SourceIds(d).Count(id => d.FindEntity(id) is not null);
+            var missing = _mop.MissingSources(d).Count + _mop.MissingGroups(d).Count;
+            var summary = $"{objects} object{(objects == 1 ? "" : "s")}";
+            if (_mop.GroupIds.Count > 0) summary += $", {_mop.GroupIds.Count} group{(_mop.GroupIds.Count == 1 ? "" : "s")}";
+            text.Text = missing > 0 ? $"{summary}, {missing} missing" : summary;
+            text.Use(TextBlock.ForegroundProperty, missing > 0 ? "Warning" : "Text");
+        }
+        Read();
+        _refreshers.Add(Read);
+        return row;
+    }
+
+    private Control ManageLink()
+    {
+        var link = new Button { Content = "Manage tools…", FontSize = 12, Padding = new Thickness(6, 1), HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(4, 2) };
+        ToolTip.SetTip(link, "Open the tool library.");
+        link.Click += (_, _) => ManageTools?.Invoke();
+        return link;
     }
 
     private Control Section(string title, Control content)

@@ -195,3 +195,39 @@ public sealed class TrimTool : DrawTool
 
     public override IReadOnlyList<Entity> Preview() => Array.Empty<Entity>();
 }
+
+/// <summary>
+/// MOP geometry pick mode: starts with the MOP's current sources, a click toggles the entity under the cursor,
+/// Finish stores the set through <see cref="Workspace.SetMopSources"/> (one undo step), Esc keeps the old sources.
+/// </summary>
+public sealed class PickSourcesTool : DrawTool
+{
+    private readonly Mop _mop;
+    private readonly HashSet<Entity> _picked;
+
+    public PickSourcesTool(Workspace ws, Mop mop) : base(ws)
+    {
+        _mop = mop;
+        var ids = mop.SourceIds(ws.Drawing).ToHashSet();
+        _picked = ws.Drawing.Layers.SelectMany(l => l.Entities).Where(e => ids.Contains(e.Id)).ToHashSet();
+    }
+
+    public override string Name => "MOP geometry";
+    public override string Prompt => "MOP geometry: click shapes to add or remove, Enter to finish, Esc to cancel";
+
+    /// <summary>The working set, drawn highlighted by the view.</summary>
+    public IReadOnlyCollection<Entity> Picked => _picked;
+
+    public override void Click(Point3 p)
+    {
+        if (Picking.Pick(Ws.Drawing, p, PickTolerance) is { } hit && !_picked.Remove(hit)) _picked.Add(hit);
+    }
+
+    public override void Finish()
+    {
+        Ws.SetMopSources(_mop, _picked);
+        Done = true;
+    }
+
+    public override IReadOnlyList<Entity> Preview() => Array.Empty<Entity>();
+}

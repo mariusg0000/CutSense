@@ -520,6 +520,27 @@ public sealed class Workspace
         return mop;
     }
 
+    /// <summary>
+    /// Replaces the source geometry of `mop` as one undo step. Groups whose members are all in `entities`
+    /// are stored as group sources (so membership changes are followed), the rest as entity ids.
+    /// </summary>
+    public void SetMopSources(Mop mop, IEnumerable<Entity> entities)
+    {
+        var list = entities.ToList();
+        var whole = list.Where(e => e.GroupId != 0).Select(e => e.GroupId).Distinct()
+            .Where(g => Drawing.FindGroup(g) is { } group && Drawing.GroupMembers(group).All(list.Contains)).ToList();
+        var ids = list.Where(e => !whole.Contains(e.GroupId)).Select(e => e.Id).ToList();
+        var (oldIds, oldGroups) = (mop.PrimitiveIds.ToList(), mop.GroupIds.ToList());
+        void Apply(List<int> primitives, List<int> groups)
+        {
+            mop.PrimitiveIds.Clear();
+            mop.PrimitiveIds.AddRange(primitives);
+            mop.GroupIds.Clear();
+            mop.GroupIds.AddRange(groups);
+        }
+        Do("Set MOP geometry", () => Apply(ids, whole), () => Apply(oldIds, oldGroups));
+    }
+
     /// <summary>Deletes layers (never the last one), Parts and MOPs as one undo step; other nodes are ignored.</summary>
     public void DeleteNodes(IEnumerable<object> nodes)
     {

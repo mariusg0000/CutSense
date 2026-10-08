@@ -234,6 +234,7 @@ public partial class MainWindow
         RefreshOutput();
         if (Stages[index].Id == "ws.output" && GcodeOutOfDate) _ws.Log(Severity.Info, "Produced gcode is out of date.", null, 2);
         ShowInInspector(_tree.SelectedObjects.ToList());
+        _tree.FocusSection(Stages[index].Id != "ws.design");
         _barHost.Child = _bars[index];
         RebuildToolbox();
         _view.Focus();

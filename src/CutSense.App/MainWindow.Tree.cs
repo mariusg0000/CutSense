@@ -102,7 +102,7 @@ public partial class MainWindow
     private async Task RenameSelected()
     {
         var node = _tree.SelectedObjects.First();
-        if (CadLocked && node is Layer) { Notice("Not available in Machining (CAD is locked)"); return; }
+        if (CadLocked && node is Layer) { Notice("Geometry locked · edit it in Design"); return; }
         if (await Dialogs.Ask(this, "Rename", "New name:", TreeCommands.NameOf(node)) is { } name)
             try { TreeCommands.Rename(_ws, node, name); }
             catch (ArgumentException e) { Notice(e.Message); }
@@ -238,7 +238,7 @@ public partial class MainWindow
 
     private async Task NewLayer()
     {
-        if (CadLocked) { Notice("Not available in Machining (CAD is locked)"); return; }
+        if (CadLocked) { Notice("Geometry locked · edit it in Design"); return; }
         if (await Dialogs.Ask(this, "New layer", "Name:", $"Layer{_ws.Drawing.Layers.Count + 1}") is { } name && name.Trim() != "")
             TreeCommands.AddLayer(_ws, name.Trim());
     }

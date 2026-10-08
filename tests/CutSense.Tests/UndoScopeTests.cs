@@ -26,4 +26,15 @@ public class UndoScopeTests
         Assert.Equal("ws.machining", u.NextUndoScope);
         Assert.Null(u.NextRedoScope);
     }
+
+    [Fact]
+    public void OutputStageStepIsUndoableOnlyInItsOwnScope()
+    {
+        var u = new UndoStack { Scope = "ws.design" };
+        u.Execute("a", () => { }, () => { });
+        Assert.NotEqual("ws.output", u.NextUndoScope);
+        u.Scope = "ws.output";
+        u.Execute("b", () => { }, () => { });
+        Assert.Equal("ws.output", u.NextUndoScope);
+    }
 }

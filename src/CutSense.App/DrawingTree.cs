@@ -193,6 +193,17 @@ public sealed class DrawingTree : TreeView
         return true;
     }
 
+    /// <summary>Stage switch: expands and scrolls to the Machining node, or back to the Drawing root.</summary>
+    public void FocusSection(bool machining)
+    {
+        object target = machining ? _ws.Drawing.Machining : _ws.Drawing;
+        var item = AllItems(this).FirstOrDefault(i => ReferenceEquals(i.Tag, target));
+        if (item is null) return;
+        _collapsed.Remove(target);
+        item.IsExpanded = true;
+        item.BringIntoView();
+    }
+
     private void SyncFromWorkspace()
     {
         if (_syncing) return;

@@ -213,23 +213,23 @@ public partial class MainWindow
         return item;
     }
 
-    /// <summary>Machining locks the CAD geometry (plan decision 3) and undoes only its own steps (decision 4).</summary>
-    private bool CadLocked => Stages[_workspace].Id == "ws.machining";
+    /// <summary>Machining and Preview & Export lock the CAD geometry and undo only their own steps.</summary>
+    private bool CadLocked => Stages[_workspace].Id is "ws.machining" or "ws.output";
 
     private static readonly string[] CadEditIds = { "edit.cut", "edit.paste", "edit.pasteFormat", "edit.group", "edit.ungroup" };
 
     private bool Blocked(string id)
     {
         if (!CadLocked) return false;
-        if (id == "edit.undo") return _ws.Undo.NextUndoScope != "ws.machining";
-        if (id == "edit.redo") return _ws.Undo.NextRedoScope != "ws.machining";
+        if (id == "edit.undo") return _ws.Undo.NextUndoScope != Stages[_workspace].Id;
+        if (id == "edit.redo") return _ws.Undo.NextRedoScope != Stages[_workspace].Id;
         return WorkspaceOf(id) == "ws.design" || CadEditIds.Contains(id);
     }
 
     private void Run(string id)
     {
         var cmd = _cmds[id];
-        if (Blocked(id)) { Notice("Not available in Machining (CAD is locked)"); return; }
+        if (Blocked(id)) { Notice("Geometry locked · edit it in Design"); return; }
         if (cmd.Enabled is { } enabled && !enabled()) return;
         RememberRecent(id);
         try { cmd.Run(); }
@@ -242,15 +242,23 @@ public partial class MainWindow
     }
 
     /// <summary>Updates enabled/checked state of menu items and fills the recent files list.</summary>
+    /// <summary>Refreshes enabled/checked state of command items, recursively; a submenu whose commands are all disabled is disabled too.</summary>
     private void RefreshMenu(IEnumerable<object?> items)
     {
         foreach (var item in items.OfType<MenuItem>())
         {
             if (item.Header as string == "Recent Files") FillRecent(item);
-            if (!_menuIds.TryGetValue(item, out var id)) continue;
-            var cmd = _cmds[id];
-            item.IsEnabled = cmd.Enabled?.Invoke() ?? true;
-            if (cmd.Checked is not null) item.IsChecked = cmd.Checked();
+            if (_menuIds.TryGetValue(item, out var id))
+            {
+                var cmd = _cmds[id];
+                item.IsEnabled = cmd.Enabled?.Invoke() ?? true;
+                if (cmd.Checked is not null) item.IsChecked = cmd.Checked();
+            }
+            else if (item.Items.Count > 0 && item.Header as string != "Recent Files")
+            {
+                RefreshMenu(item.Items);
+                item.IsEnabled = item.Items.OfType<MenuItem>().Any(i => i.IsEnabled);
+            }
         }
     }
 
@@ -270,14 +278,7 @@ public partial class MainWindow
     private void ShowContextMenu(Point at)
     {
         var menu = new ContextMenu();
-        foreach (var entry in new object[]
-                 {
-                     "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "-",
-                     new Sub("Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse"),
-                     new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.Lathe", "mop.NcFile", "-", "mach.generate", "mach.produce"),
-                     new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
-                     new Sub("View", "view.fit", "view.reset", "view.xy", "view.xz", "view.yz"),
-                 })
+        foreach (var entry in ContextEntries())
         {
             switch (entry)
             {
@@ -286,12 +287,25 @@ public partial class MainWindow
                 case Sub sub: menu.Items.Add(ToMenuItem(sub)); break;
             }
         }
-        menu.Opening += (_, _) =>
-        {
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(i => _menuIds.ContainsKey(i)))
-                item.IsEnabled = _cmds[_menuIds[item]].Enabled?.Invoke() ?? true;
-        };
+        menu.Opening += (_, _) => RefreshMenu(menu.Items);
         menu.Open(_view);
+    }
+
+    /// <summary>The view's context menu of the current stage; its submenus are those of the stage bar.</summary>
+    private IEnumerable<object> ContextEntries()
+    {
+        var view = new Sub("View", "view.fit", "view.reset", "view.xy", "view.xz", "view.yz", "view.perspective");
+        var stage = Stages[_workspace];
+        Sub Of(string title) => stage.Left.OfType<Sub>().First(x => x.Title == title);
+        switch (stage.Id)
+        {
+            case "ws.design":
+                return new object[] { "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "-", Of("Draw"), Of("Modify"), Of("Transform"), Of("Combine"), "-", view };
+            case "ws.machining":
+                return new object[] { "edit.undo", "edit.redo", "-", Of("Operation"), Of("Holding Tabs"), "mach.generate", "-", "edit.selectAll", "-", view };
+            default:
+                return new object[] { "sim.open", "mach.produce", "-", view };
+        }
     }
 
     // ------------------------------------------------------------------ actions
@@ -338,7 +352,7 @@ public partial class MainWindow
         {
             nodes = nodes.Where(o => o is Mop or Part).ToList();
             if (nodes.Count > 0) _ws.DeleteNodes(nodes);
-            else Notice("Not available in Machining (CAD is locked)");
+            else Notice("Geometry locked · edit it in Design");
             return;
         }
         if (nodes.Any(o => o is Mop or Part or Layer) && _ws.Selection.Count == 0)

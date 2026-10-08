@@ -26,7 +26,7 @@ Scope: new_gui.md 4, 5, 6.1 to 6.3, 6.6 to 6.8, 6.10, 9, T2 steps.
 Verify: suite; Xvfb screenshots of each stage at 1280x820 and 1024x700 (empty and with 2 MOPs); toolbox add/remove/move/reset; options restored after restart.
 Delivered notes: `mach.setup` command defined in T2 (selects the Machining node); MOP "Manage..." link to Libraries not done (add in T3 with the MopInspector work); Preview & Export bar is interim (Simulate, Open G-code in Editor, Export G-code) until T4; screenshots checked with empty documents only (no sample file with MOPs available, check again in T3/T5).
 
-## T3 Interaction  [ ]
+## T3 Interaction  [X]
 Scope: new_gui.md 6.4, 6.5, 6.9, 6.12, T3 steps.
 1. View controls: Fit, View, Free View, Display.
 2. HUD: icon, styled tool name, Polyline Close.
@@ -35,6 +35,7 @@ Scope: new_gui.md 6.4, 6.5, 6.9, 6.12, T3 steps.
 5. Holding Tabs menu enabling; stage-scoped view context menu; `DrawingTree.FocusSection`.
 6. CAD lock in Preview & Export; undo scope = current stage id; message "Geometry locked · edit it in Design".
 Verify: tests (T3 cases); Xvfb + xdotool: draw a polyline (HUD), edit MOP geometry, undo in Machining.
+Delivered notes: pick mode toggles by click only (window selection not added); `SetMopSources` stores wholly picked groups as group sources; HUD is two rows (prompt, then input and buttons); submenus are disabled when all their commands are disabled; Preview & Export context menu is interim (Simulate, Export) until T4 adds Update Preview; `/tmp` sample doc `two.cts` was a scratchpad file (2 MOPs).
 
 ## T4 Preview & Export  [ ]
 Scope: new_gui.md 6.11, T4 steps. New Core `Session/GcodePreview.cs`; `MainWindow.Output.cs` -> `MainWindow.Preview.cs`; `MainWindow.Simulator.cs`, `MainWindow.Files.cs`, stage bar.

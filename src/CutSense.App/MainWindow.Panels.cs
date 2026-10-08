@@ -53,6 +53,8 @@ public partial class MainWindow
         ((Border)_projBox).Child = Titled("Project", "panel.project", _tree, _treeFilter, "Hide Project panel", () => Run("panel.project"));
         _inspectorHost.Children.Add(_grid);
         _inspectorHost.Children.Add(_mopInspector);
+        _mopInspector.EditGeometry = mop => StartEdit(() => new PickSourcesTool(_ws, mop));
+        _mopInspector.ManageTools = OpenLibraries;
         ((Border)_propBox).Child = Titled("Properties", "panel.properties", _inspectorHost, null, "Hide Properties panel", () => Run("panel.properties"));
 
         var viewHost = new Grid();
@@ -245,9 +247,18 @@ public partial class MainWindow
     /// <summary>Shows one node, or the rows common to several nodes of the same type, in Properties.</summary>
     private bool _mopShown;
 
+    /// <summary>Draws the source geometry of the MOP shown in Properties highlighted in the view.</summary>
+    private void UpdateHighlight(IReadOnlyList<object> nodes)
+    {
+        var ids = nodes is [Mop mop] ? mop.SourceIds(_ws.Drawing).ToHashSet() : new HashSet<int>();
+        _view.Highlight = ids.Count == 0 ? Array.Empty<Entity>() : _ws.Drawing.Layers.SelectMany(l => l.Entities).Where(e => ids.Contains(e.Id)).ToList();
+        _view.MarkDirty();
+    }
+
     private void ShowInInspector(IReadOnlyList<object> nodes)
     {
         _mopShown = nodes.Count == 1 && nodes[0] is Mop;
+        UpdateHighlight(nodes);
         _mopInspector.Show(_ws, _mopShown ? (Mop)nodes[0] : null, this);
         _grid.IsVisible = !_mopShown;
         _mopInspector.IsVisible = _mopShown;
@@ -261,6 +272,13 @@ public partial class MainWindow
         {
             var (type, _, icon) = Describe(nodes[0]);
             _grid.Show(() => PropertyRows.Common(nodes.Select(n => Locked(n, PropertyRows.For(_ws, n))).ToList()), $"{type} x{nodes.Count}", "", icon);
+        }
+        else if (nodes.Count == 0)
+        {
+            // Nothing selected: the Drawing (Design) or the Machining node (other stages) stays editable.
+            object root = Stages[_workspace].Id == "ws.design" ? _ws.Drawing : _ws.Drawing.Machining;
+            var (type, _, icon) = Describe(root);
+            _grid.Show(() => PropertyRows.For(_ws, root), type, "nothing selected", icon);
         }
         else _grid.Show(null);
     }

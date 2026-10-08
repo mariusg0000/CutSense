@@ -60,6 +60,9 @@ public sealed class ViewportControl : Control
 
     public bool ShowAxis { get; set; } = true;
 
+    /// <summary>Entities drawn in the Accent colour: the geometry of the MOP shown in Properties (or the working set of the pick mode).</summary>
+    public IReadOnlyCollection<Entity> Highlight { get; set; } = Array.Empty<Entity>();
+
     /// <summary>Toolpath view filter (Ctrl+F): null shows everything.</summary>
     public ToolpathFilter? Filter { get; set; }
 
@@ -467,6 +470,7 @@ public sealed class ViewportControl : Control
         var hasSelection = _ws.Selection.Count > 0;
         var fade = hasSelection ? Math.Clamp(_options.SelectFade / 100, 0, 1) : 0;
         var selected = new HashSet<Entity>(_ws.Selection);
+        var highlighted = new HashSet<Entity>(Tool is PickSourcesTool pick ? pick.Picked : Highlight);
 
         if (_options.ShowGrid) AddGrid();
         if (ShowAxis) AddAxes();
@@ -488,8 +492,8 @@ public sealed class ViewportControl : Control
             foreach (var e in layer.Entities)
             {
                 if (!e.Visible) continue;
-                var isSel = selected.Contains(e);
-                var colour = isSel ? Col("ViewSelection") : fade > 0 ? Blend(layer.Color, background, fade) : ToColor(layer.Color);
+                var isSel = selected.Contains(e) || highlighted.Contains(e);
+                var colour = selected.Contains(e) ? Col("ViewSelection") : highlighted.Contains(e) ? Col("Accent") : fade > 0 ? Blend(layer.Color, background, fade) : ToColor(layer.Color);
                 var ctx = Ctx((colour, isSel));
                 if (e is PointListEntity pl)
                 {

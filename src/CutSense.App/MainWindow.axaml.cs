@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         UpdateTitle();
         _grid.Refresh();
         _mopInspector.Refresh();
+        UpdateHighlight(_tree.SelectedObjects.ToList());
         _systemGrid.Refresh();
         UpdateStatus();
         RefreshOutput();
