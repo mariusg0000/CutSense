@@ -38,7 +38,7 @@ Status: APPROVED 2026-10-08 (go; decisions assumed 1..5 accepted). One git commi
 | T0 | Design | done |
 | T1 | Toolbox model and persistence (Core) | done |
 | T2 | Overlay from the list, All tools dropdown, workspace bar toggle | done |
-| T3 | Edit mode: picker, remove, move, reset | pending |
+| T3 | Edit mode: picker, remove, move, reset | done |
 | T4 | Specify | pending |
 
 ### T0 Design
