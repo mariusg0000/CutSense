@@ -9,6 +9,8 @@ File - Open, drag and drop, command line, File - Export, and the file dialogs of
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P2 scope marked [X] or [~]): [io-p2-formats.md](../implemented/io-p2-formats.md) (STEP, Gerber, print); mesh and bitmap import in [cad-surface-bitmap.md](../implemented/cad-surface-bitmap.md).
+
 Implemented (P1 part, remaining parts not built): [document-session.md](../implemented/document-session.md)
 
 ## Requirements
@@ -59,7 +61,7 @@ Opening a non-native file applies the Drawing Template's format and properties (
 
 **Acceptance:** exporting a Part with one Profile produces a DXF whose polyline follows the toolpath; with the post processor set to convert arcs to lines, no bulges are written.
 
-### [ ] Mesh import (STL, 3DS, RAW)
+### [X] Mesh import (STL, 3DS, RAW)
 
 **Description:** (P2) `.stl` (binary and ASCII), `.3ds` (3D Studio, meshes with geometry and transforms; materials and textures are ignored), and `.raw` (triangle list of nine floats per face) become one surface entity per mesh. Face normals are recomputed from the vertex order by the right hand rule, so inverted meshes can be corrected with Invert Faces ([cad-surface-bitmap.md](cad-surface-bitmap.md)). Units follow the drawing units (a mesh has none). Draw - Surface - From Mesh File inserts the same into the current drawing instead of replacing it.
 
@@ -71,19 +73,19 @@ Opening a non-native file applies the Drawing Template's format and properties (
 
 **Acceptance:** exporting two visible surfaces gives one file with the sum of their triangles; a surface on a hidden layer is excluded.
 
-### [ ] STEP import
+### [~] STEP import
 
 **Description:** (P2) `.stp` and `.step` files (solid and surface models) are converted to triangle meshes, one surface per solid or shell, using the configuration option **STEP Resolution** (default 0.05, in millimetres, a chord-deviation limit) ([config-system.md](config-system.md)). The file's own length unit is converted to the drawing units. Curves in the file (wire geometry) become polylines or splines. Assemblies are flattened with their placements applied. The kernel is chosen in [platform-architecture.md](platform-architecture.md); STEP support depends on it.
 
 **Acceptance:** a STEP file of a cylinder in inches opened in a millimetre drawing has the correct diameter; a smaller STEP Resolution gives more triangles.
 
-### [ ] Gerber and drill import
+### [~] Gerber and drill import
 
 **Description:** (P2) RS-274X Gerber (`.gbr` and the usual PCB layer extensions) is imported as polylines and regions, one CamAll layer per Gerber file/layer. Excellon drill files import as point lists on a layer. Four configuration options control processing ([config-system.md](config-system.md)): **Gerber - Flatten** (flatten all layers into a single unioned layer), **Gerber - Subtract Layers** (clear polarity layers are subtracted from previous layers), **Gerber - Union Layers** (union all shapes in each layer), **Gerber - Union Traces** (union each trace; if false, traces stay as line and arc sections). Aperture shapes (circle, rectangle, obround, polygon) and regions are supported; macro apertures are P3.
 
 **Acceptance:** a two-layer Gerber with Union Traces off keeps line and arc sections; with Flatten on, exactly one layer results.
 
-### [ ] Bitmap files
+### [X] Bitmap files
 
 **Description:** (P2) Opening or dropping an image inserts a bitmap entity ([cad-surface-bitmap.md](cad-surface-bitmap.md)) at the origin. Transparent pixels are treated as white. The drawing stores the file as a relative link; if the file is missing at load time, the entity shows a placeholder and a message names the path.
 
@@ -95,7 +97,7 @@ Opening a non-native file applies the Drawing Template's format and properties (
 
 **Acceptance:** see [cam-ncfile-backplot.md](cam-ncfile-backplot.md).
 
-### [ ] Printing and export of the view
+### [~] Printing and export of the view
 
 **Description:** (P2) Printing is specified in [ui-viewport.md](ui-viewport.md). No other graphic export (image, PDF, SVG) is required; the operating system's print-to-PDF covers PDF.
 

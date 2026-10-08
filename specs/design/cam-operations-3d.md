@@ -9,15 +9,17 @@ All P2. Replaces the older "bas relief" method of the reference product. Exclude
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P2 scope marked [X] or [~]): [cam-3d-profile.md](../implemented/cam-3d-profile.md).
+
 ## Requirements
 
-### [ ] Sources and supported features
+### [X] Sources and supported features
 
 **Description:** (P2) Sources are surface entities (STL, 3DS, RAW files, extrusions, bitmap surfaces). Features: waterline roughing and finishing, horizontal and vertical Z scanline roughing and finishing, front face and back face machining, molds from positive shapes, restriction of the machining area, experimental additive toolpaths. Shared properties not repeated here (Name, Enabled, Primitive IDs, Style, Tag, Start Point, Clearance Plane, Stock Surface, Target Depth, Work Plane, feeds, spindle, tool, Custom MOP Header/Footer, Transform, Optimisation Mode, Velocity Mode, Depth Increment, Cut Ordering, Max Crossover Distance, Milling Direction, Lead In Move, Lead Out Move, Roughing / Finishing, Roughing Clearance, StepOver, Stepover Feedrate, Region Fill Style) apply with the meanings below.
 
 **Acceptance:** a 3D Profile on an STL gives a toolpath for each method in the following requirements.
 
-### [ ] Profile 3D Method
+### [X] Profile 3D Method
 
 **Description:** (P2) **Profile 3D Method** selects the strategy:
 - **Waterline Rough:** a series of horizontal slices of the model at each Depth Increment, each slice pocketed (using Region Fill Style) up to the boundary shape. Tool profile does not influence the toolpath.
@@ -31,7 +33,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** Waterline Rough with Depth Increment 3 creates layers every 3 units; Horizontal with StepOver 0.1 and a 3 mm tool gives scan lines 0.3 mm apart; Finishing with Depth Increment 0 gives a single pass.
 
-### [ ] Scanline gradient threshold
+### [X] Scanline gradient threshold
 
 **Description:** (P2) **Scanline Gradient Threshold** (degrees, 90 is vertical) suppresses scanline segments steeper than the threshold. Use a scanline finish with a reduced threshold together with a waterline finish: waterline suits steep areas, scanlines suit shallow areas. A Boundary Margin of minus the tool radius keeps scanlines inside shallow areas.
 
@@ -46,7 +48,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** with Back Face Culling false, a mesh with inconsistent winding still machines completely.
 
-### [ ] Boundary
+### [~] Boundary
 
 **Description:** (P2) By default the machined area is the minimum around the objects. Properties:
 - **Boundary Method:** **Shape Outline** (outline of the source models), **Bounding Box** (rectangle enclosing the geometry), **Selected Shapes** (2D or 3D shapes listed in **Boundary Shape IDs**; ellipsis picks them).
@@ -56,7 +58,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** Bounding Box with Margin 2 machines a rectangle 2 units larger on each side than the model extents; Clip Area limits toolpaths to the rectangle.
 
-### [ ] Back face machining
+### [X] Back face machining
 
 **Description:** (P2) The model is flipped to cut the reverse side, from the same stock turned over or from separate stock later joined. Properties:
 - **Back Face:** true generates the back face toolpath; a valid Back Face Zero Z is required.
@@ -67,19 +69,19 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** with Flip Axis X and Back Face Zero Z 0, the generated Z values are mirrored about Z=0 relative to the front toolpath.
 
-### [ ] Manual 3D holding tabs
+### [~] Manual 3D holding tabs
 
 **Description:** (P2) No automatic 3D tabs. Documented method: draw a circle at the origin with the tab diameter; extrude it (Draw - Surface - Extrude) to a length spanning the model plus tool margin, with an Arc Expand Tolerance; centre and rotate the cylinders to places around the model; add them to the MOP's sources by Select Drawing Objects; set **Boundary Method = Selected Shapes** and **Boundary Shape IDs** to the main surface only so the toolpath does not machine around the cylinder ends.
 
 **Acceptance:** the generated toolpath leaves the cylinders uncut and does not machine around their ends.
 
-### [ ] Mold
+### [X] Mold
 
 **Description:** (P2) **Mold** true generates a negative mold toolpath from a positive shape.
 
 **Acceptance:** machining a hemisphere with Mold gives a hemispherical cavity.
 
-### [ ] Additive mode
+### [~] Additive mode
 
 **Description:** (P3, experimental) **Additive** true generates a toolpath for extrusion heads: from lowest to highest Z levels, the lowest level starting at Z = Stock Surface; best with Waterline Rough and a small Depth Increment. Extruder control needs post processor support not defined in P3.
 

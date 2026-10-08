@@ -9,6 +9,8 @@ Menu layout, shortcuts, and every Tools menu command. The Options dialog content
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P2 scope marked [X] or [~]): [utilities-speeds-feeds.md](../implemented/utilities-speeds-feeds.md) (speeds and feeds calculator only).
+
 ## Requirements
 
 ### [ ] Tools menu
@@ -49,7 +51,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Rationale:** a real material-removal simulator is a separate product; handing a stock and tool description to an existing tool covers the need cheaply.
 
-### [ ] Speeds and feeds calculator
+### [X] Speeds and feeds calculator
 
 **Description:** (P2) Opened from a MOP's context menu. A dialog with six fields: **Num flutes** (number of teeth), **Diameter**, **Tooth Loading** (feed per tooth), **Surface Speed**, **Feedrate**, **RPM**. Initial values come from the MOP (Tool Diameter, Cut Feedrate, spindle speed) and the tool library (Num flutes, Tooth Load). Five calculate buttons each compute one value from the others, with the formula and variables shown beside it:
 

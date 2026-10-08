@@ -222,9 +222,17 @@ P2 remainder, in this order:
 - P2-4 [done] Gerber and Excellon import. Core `Io/GerberFiles` (RS-274X: units, FS, apertures C/R/O/P, D01-D03, G01/G02/G03 with G75, G36/G37 regions, LPD/LPC; Excellon: METRIC/INCH, tool diameters, X/Y hits, fixed-width or decimal coordinates) returns a Drawing: one layer per Gerber file, drill hits as one point list per tool. Options: Gerber - Flatten, Subtract Layers, Union Layers, Union Traces (Clipper via Shapes2D). A trace stays a centre-line polyline only when all four options are off; otherwise it becomes its outline. Macro apertures and G74 are skipped with a warning; Excellon slots and zero-suppression variants are not read. App: File - Import Gerber... (multi-select), Import group button. Tests: Core GerberFilesTests.
 - P2-5 [done] STEP import, pure C# (no OpenCascade). Core `Io/StepFiles`: parses entities; ADVANCED_FACE on PLANE, CYLINDRICAL_SURFACE, CONICAL_SURFACE are triangulated in (u,v) (ear clipping with hole bridges; curved triangles bisected to the chord step), one SurfaceEntity per shell; circle edges sampled to Option STEP Resolution (drawing units, default 0.05); file length unit converted. Other surfaces (sphere, torus, B-spline...) are skipped with a warning; assembly placements and wire geometry are not read. `MeshFiles` dispatches .stp/.step, so Open and Draw - Surface - Insert accept STEP. Tests: Core StepFilesTests.
 - P2-6 [done] Speeds and feeds calculator and printing. Core `Cam/SpeedsFeeds` (five formulas, metric mm/min and m/min, imperial in/min and ft/min; `Initial` takes diameter, feed, spindle speed from the MOP and flutes/tooth load from the library tool); App `SpeedsFeedsDialog`, MOP context menu "Speeds and feeds...". Printing: Core `Io/PrintPdf` writes a one-page A4 PDF (top view, visible layers, layer colour and pen width, fit to margins, never enlarged, optional border); Options group Print (colour mode, border, four margins, orientation, line width scale); File - Print (Ctrl+P) writes a temp PDF and opens it in the system viewer, which prints. Gaps for P2-7: no in-app print preview/zoom/scale menu, no Printer Units/Setup, A4 only, no colour inversion against the screen background. Tests: SpeedsFeedsTests, PrintPdfTests.
-- P2-7 Specify: Implemented documents for P2, Design marks, decision records, index, project-context.
+- P2-7 [done] Specify: Implemented documents cad-surface-bitmap, cam-3d-profile, io-p2-formats, utilities-speeds-feeds; Design marks; decision record; index; project-context. Gaps recorded in those documents. Draw surface from text file is not built.
 
-P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, localisation, user-remappable shortcuts; the open P1 items above are done where they fit. Each phase gets its own task list before work starts.
+P3 (each task: design check in specs/design, code, tests, commit; compact between tasks):
+- P3-1 NC file back-plot: gcode interpreter in Core, NC File MOP, toolpath to geometry (cam-ncfile-backplot.md).
+- P3-2 Nesting: grid, iso-grid, manual, point-list copies of a Part's MOPs (cam-nesting.md).
+- P3-3 Lathe turning MOP (cam-operations-lathe.md).
+- P3-4 Rotary: post wrapping of an axis (gcode-postprocessor.md).
+- P3-5 Scripting and P3-6 plugins (cad-scripting.md).
+- P3-7 User-remappable shortcuts.
+- P3-8 Localisation.
+- P3-9 Specify: Implemented documents, Design marks, index, project-context.
 
 ### U3 notes (deviations, for the U7 report)
 - Header is a row inside the window (native decorations kept), not a custom-drawn title bar.

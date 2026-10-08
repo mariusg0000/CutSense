@@ -63,7 +63,7 @@ Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemen
 - **Arc Fit Tolerance:** tolerance when arcs are fitted to line segments; 0 means an automatically computed value. **Auto Arc Fitting:** apply arc fitting in operations such as plane slicing.
 - **Offset Backtrack Check:** detect and remove back-tracking glitches in polylines inside the offset routine; such glitches otherwise give unexpected offsets.
 - **Waterline Safety Check** (P2): refuse to create gcode when 3D waterline toolpaths are suspected to contain errors.
-- **STEP Resolution** (P2): chord deviation, in millimetres, used when STEP surfaces are converted to triangles; default 0.05 ([io-formats.md](io-formats.md)).
+- **STEP Resolution** (P2): chord deviation, in drawing units, used when STEP surfaces are converted to triangles; default 0.05 ([io-formats.md](io-formats.md)).
 - **Worker Threads:** number of simultaneous calculation threads; default proposed as the number of CPU cores; 1 disables parallelism. Results must not depend on the value ([product-overview.md](product-overview.md)).
 
 **Acceptance:** Worker Threads 1 and 8 produce identical gcode; Spline to Polyline Tolerance reduced by ten gives a finer polyline.

@@ -21,7 +21,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: entities, polyline, circle, arc, spline, text, region, point-list, bulge, generators
 - [ ] [cad-scripting.md](design/cad-scripting.md) — Script entity, script runtime contract, modules, animation, toolkit generators, and plugins.
   Keywords: scripting, script, runtime, plugin, toolkit, animation, modules, sandbox, extension, menu
-- [ ] [cad-surface-bitmap.md](design/cad-surface-bitmap.md) — Triangle-mesh surfaces, their creation and editing commands, bitmap entities, vectorization, and heightmaps.
+- [~] [cad-surface-bitmap.md](design/cad-surface-bitmap.md) — Triangle-mesh surfaces, their creation and editing commands, bitmap entities, vectorization, and heightmaps.
   Keywords: surface, mesh, bitmap, heightmap, extrude, slice, silhouette, vectorize, normals, projection
 
 ### Cam
@@ -32,7 +32,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, rotary, tooling
 - [~] [cam-operations-2d.md](design/cam-operations-2d.md) — Profile, Pocket, Drill, and Engrave operations with their applicability matrix and specific behaviours.
   Keywords: profile, pocket, drill, engrave, islands, stepover, spiral, peck, depth, finishing
-- [ ] [cam-operations-3d.md](design/cam-operations-3d.md) — 3D Profile operation for surfaces: waterline and scanline methods, back face, molds, boundaries, additive mode.
+- [~] [cam-operations-3d.md](design/cam-operations-3d.md) — 3D Profile operation for surfaces: waterline and scanline methods, back face, molds, boundaries, additive mode.
   Keywords: three-dimensional, waterline, scanline, roughing, finishing, back-face, mold, boundary, tabs, resolution
 - [~] [cam-operations-common.md](design/cam-operations-common.md) — Machining operations in general: types, source assignment, shared properties, and the Part object.
   Keywords: operations, parts, properties, primitive-ids, stock, depths, feedrates, clearance, tool, optimisation
@@ -88,7 +88,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Utilities
 
-- [ ] [utilities-tools.md](design/utilities-tools.md) — Tools menu commands, extrema report, measuring, simulator hook, and the speeds and feeds calculator.
+- [~] [utilities-tools.md](design/utilities-tools.md) — Tools menu commands, extrema report, measuring, simulator hook, and the speeds and feeds calculator.
   Keywords: utilities, tools-menu, extremas, measure, simulator, speeds, feeds, calculator, rpm, associations
 
 ## Implemented
@@ -97,9 +97,13 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [cad-drawing-editing.md](implemented/cad-drawing-editing.md) — Drawing entities, mouse tools, edit commands, text outlines, and point list generators delivered in P1.
   Keywords: cad, entities, drawing, editing, text, skiasharp, clipper, point-list, offset, transform
+- [cad-surface-bitmap.md](implemented/cad-surface-bitmap.md) — Surface entity, surface commands, bitmap entity with vectorization, shaded surface view.
+  Keywords: surface, mesh, bitmap, heightmap, extrude, slice, silhouette, vectorize, shading, culling
 
 ### Cam
 
+- [cam-3d-profile.md](implemented/cam-3d-profile.md) — 3D Profile MOP: waterline and scanline methods, back face, mold, clip area, with gaps.
+  Keywords: three-dimensional, waterline, scanline, heightfield, back-face, mold, clip, roughing, finishing, side-profile
 - [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, styles, and tool libraries, with known gaps.
   Keywords: cam, profile, pocket, drill, engrave, vcarve, styles, tools, depth, toolpath
 
@@ -113,6 +117,11 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 - [gcode-output.md](implemented/gcode-output.md) — Post processor and gcode production for MOPs, Parts, and the whole machining.
   Keywords: gcode, post, processor, macros, output, tools, canned, deterministic, backup, destination
 
+### Io
+
+- [io-p2-formats.md](implemented/io-p2-formats.md) — STEP, Gerber and Excellon import and PDF printing with their limits.
+  Keywords: step, gerber, excellon, import, print, pdf, triangulation, apertures, clipper, resolution
+
 ### Ui
 
 - [ui-config-app.md](implemented/ui-config-app.md) — Viewport behaviour, drawing tools, options, and packaging of the Avalonia app (layout superseded by ui-shell).
@@ -120,7 +129,11 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 - [ui-shell.md](implemented/ui-shell.md) — Delivered main window: header, workspaces, command search, panels, Inspector, overlays, messages, dialogs, themes.
   Keywords: shell, workspaces, search, panels, inspector, overlays, toasts, dialogs, themes, tokens
 
+### Utilities
+
+- [utilities-speeds-feeds.md](implemented/utilities-speeds-feeds.md) — Speeds and feeds calculator dialog and formulas.
+  Keywords: speeds, feeds, calculator, rpm, tooth-loading, surface-speed, flutes, diameter, metric, imperial
 
 ## Decisions
 
-- [decisions/](decisions/) — Significant architectural choices recorded after implementation (viewport rendering, text outlines, DXF version, options storage).
+- [decisions/](decisions/) — Significant architectural choices recorded after implementation (viewport rendering, text outlines, DXF version, options storage, shell, STEP and printing).
