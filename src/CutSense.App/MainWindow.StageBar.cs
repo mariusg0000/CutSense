@@ -40,7 +40,7 @@ public partial class MainWindow
             new Sub("Operation", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.Lathe", "mop.NcFile", "-", "mach.generate"),
             new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
         }, new object[] { "ws.output" }),
-        new("ws.output", "Preview & Export", false, Array.Empty<object>(), new object[] { "sim.open", "mach.editGcode", "mach.produce" }),
+        new("ws.output", "Preview & Export", false, new object[] { "out.toolpaths", "sim.open", "out.gcode" }, new object[] { "out.update", "mach.editGcode", "mach.produce" }),
     };
 
     private readonly Border _barHost = new();

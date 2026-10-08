@@ -55,6 +55,7 @@ public partial class MainWindow
             Remember(path);
             _view.ResetView();
             if (_ws.Drawing.Machining.AllMops.Any()) RegenerateNow();
+            if (InOutput) EnterPreviewStage();
         }
         catch (Exception e) when (e is IOException or FileFormatException or FormatException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -227,9 +228,17 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Export (Ctrl+W): writes exactly the preview; from another stage it first switches to Preview & Export.</summary>
+    private async Task ExportPreview()
+    {
+        if (!InOutput) SetWorkspace(Array.FindIndex(Stages, st => st.Id == "ws.output"));
+        if (!PreviewCurrent) return;
+        await ProduceGcode(null, null);
+    }
+
     private async Task ProduceGcode(Part? part, Mop? mop)
     {
-        var result = _ws.ProduceGcode(part, mop);
+        var result = part is null && mop is null ? _preview!.Result : _ws.ProduceGcode(part, mop);
         var target = GcodeDestination.Resolve(_ws, _options, part, mop, _options.LastFolder);
         var path = target.Path;
         if (target.Ask)
@@ -244,9 +253,6 @@ public partial class MainWindow
         {
             GcodeProducer.Write(path!, result.Text, _options.FileBackups);
             _lastGcode = path;
-            _gcodeText = result.Text;
-            _gcodeRevision = _ws.ContentRevision;
-            RefreshOutput();
             _ws.Log(Severity.Info, $"Gcode written to {path} ({result.Text.Count(c => c == '\n')} lines).", null, 2);
             if (_ws.DiagnosticLevel < 2) Notice($"Gcode written to {path}");
         }

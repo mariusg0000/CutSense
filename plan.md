@@ -37,10 +37,11 @@ Scope: new_gui.md 6.4, 6.5, 6.9, 6.12, T3 steps.
 Verify: tests (T3 cases); Xvfb + xdotool: draw a polyline (HUD), edit MOP geometry, undo in Machining.
 Delivered notes: pick mode toggles by click only (window selection not added); `SetMopSources` stores wholly picked groups as group sources; HUD is two rows (prompt, then input and buttons); submenus are disabled when all their commands are disabled; Preview & Export context menu is interim (Simulate, Export) until T4 adds Update Preview; `/tmp` sample doc `two.cts` was a scratchpad file (2 MOPs).
 
-## T4 Preview & Export  [ ]
+## T4 Preview & Export  [X]
 Scope: new_gui.md 6.11, T4 steps. New Core `Session/GcodePreview.cs`; `MainWindow.Output.cs` -> `MainWindow.Preview.cs`; `MainWindow.Simulator.cs`, `MainWindow.Files.cs`, stage bar.
 Steps: preview entry/update, three views, simulator from the preview text, export writes exactly the preview, Export disabled when out of date, `sim.open` switches stage; remove old Output panel and `_gcodeText`/`_gcodeRevision`.
 Verify: tests (T4 cases); exported file byte-equal to the G-code view; MOP change -> Out of date, Export disabled, Update re-enables.
+Delivered notes: views and Update are commands (`out.toolpaths`, `out.gcode`, `out.update`, with `sim.open` as Simulation) in the stage bar and the view context menu; the "Preview out of date" chip is the status-bar notice; opening a file while in the stage refreshes the preview; tree "Produce gcode" on Part/MOP unchanged; `Button.primary:disabled` style added. Screenshots checked at 1280x820 (Toolpaths, G-code, out-of-date, update); Simulation needs a stock (warning shown without one).
 
 ## T5 Full verification  [ ]
 `test-runner`: build + full suite. Screenshots of three stages in Dark, Warm, Cool at 1024x700. Check acceptance criteria (new_gui.md 12): command reachability by comparing ids against menus and search.

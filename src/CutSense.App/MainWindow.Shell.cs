@@ -225,14 +225,13 @@ public partial class MainWindow
 
     private void SetWorkspace(int index)
     {
-        LeaveSimulator();
         _workspace = index;
+        ShowPreviewView(PreviewView.Toolpaths);
         _view.Locked = CadLocked;
         if (CadLocked && _view.Tool is not null) _view.EndTool();
         _ws.Undo.Scope = Stages[index].Id;
         if (Stages[index].Id != "ws.design" && _ws.Drawing.Machining.AllMops.Any() && _ws.ContentRevision != _generatedRevision) RegenerateNow();
-        RefreshOutput();
-        if (Stages[index].Id == "ws.output" && GcodeOutOfDate) _ws.Log(Severity.Info, "Produced gcode is out of date.", null, 2);
+        if (InOutput) EnterPreviewStage();
         ShowInInspector(_tree.SelectedObjects.ToList());
         _tree.FocusSection(Stages[index].Id != "ws.design");
         _barHost.Child = _bars[index];

@@ -87,9 +87,9 @@ public partial class MainWindow
         SimPlay(false);
         var machining = _ws.Drawing.Machining;
         if (!machining.Stock.IsDefined) { _ws.Log(Severity.Warning, "Simulation needs a stock: set Stock size in Machining."); return; }
-        if (!machining.AllMops.Any()) { _ws.Log(Severity.Warning, "Nothing to simulate: add machining operations."); return; }
+        if (_preview is null) { _ws.Log(Severity.Warning, "Nothing to simulate: add machining operations."); return; }
         var libs = _ws.Libraries;
-        var text = _ws.ProduceGcode().Text;
+        var text = _preview!.Result.Text;
         _simPath = NcInterpreter.Parse(text, NcDistanceMode.Absolute, NcArcCenterMode.Relative, expandCycles: true);
         // The tool each T number stands for is the one its MOPs resolve to (MOP overrides included); other numbers come from the library.
         var mopTools = new Dictionary<int, SimTool>();
@@ -112,7 +112,8 @@ public partial class MainWindow
         _simMode = true;
         _simPanel!.IsVisible = true;
         _viewColumnView!.IsVisible = false;
-        _outputPanel!.IsVisible = false;
+        _previewView = PreviewView.Simulation;
+        _gcodeBox.IsVisible = false;
         SimGoto(-1);
         RefreshBar();
     }
@@ -124,6 +125,7 @@ public partial class MainWindow
         _simMode = false;
         _simPanel!.IsVisible = false;
         _viewColumnView!.IsVisible = true;
+        _previewView = PreviewView.Toolpaths;
         RefreshBar();
     }
 

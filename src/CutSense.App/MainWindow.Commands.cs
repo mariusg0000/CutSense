@@ -149,7 +149,8 @@ public partial class MainWindow
         DefinePluginCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
         Def("mach.setup", "Setup", null, () => _tree.Select(_ws.Drawing.Machining, clear: true));
-        Def("mach.produce", "Export G-code...", "Ctrl+W", () => _ = ProduceGcode(null, null));
+        Def("mach.produce", "Export G-code...", "Ctrl+W", () => _ = ExportPreview(), () => !InOutput || PreviewCurrent);
+        DefinePreviewCommands();
         DefineSimulatorCommands();
         Def("mach.editGcode", "Open G-code in Editor", null, () => _ = EditGcode());
 
@@ -304,7 +305,7 @@ public partial class MainWindow
             case "ws.machining":
                 return new object[] { "edit.undo", "edit.redo", "-", Of("Operation"), Of("Holding Tabs"), "mach.generate", "-", "edit.selectAll", "-", view };
             default:
-                return new object[] { "sim.open", "mach.produce", "-", view };
+                return new object[] { "out.toolpaths", "sim.open", "out.gcode", "-", "out.update", "mach.produce", "-", view };
         }
     }
 

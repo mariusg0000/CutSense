@@ -27,6 +27,9 @@
     <Setter Property="BorderBrush" Value="{DynamicResource AccentHoverBrush}" />
     <Setter Property="Foreground" Value="{DynamicResource TextOnAccentBrush}" />
   </Style>
+  <Style Selector="Button.primary:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
   <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
     <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource AccentPressedBrush}" />

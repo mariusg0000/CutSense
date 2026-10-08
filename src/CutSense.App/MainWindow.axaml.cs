@@ -122,7 +122,6 @@ public partial class MainWindow : Window
         UpdateHighlight(_tree.SelectedObjects.ToList());
         _systemGrid.Refresh();
         UpdateStatus();
-        RefreshOutput();
         if (_regenerating) return;
         // Design edits stay fast: toolpaths regenerate on entering Machining or Output (SetWorkspace).
         if (Stages[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.ContentRevision != _generatedRevision)
@@ -160,8 +159,9 @@ public partial class MainWindow : Window
         _mode.Text = _view.Tool is { } t ? t.Name : "Ready";
         RefreshHud();
         RefreshStatusSegments();
-        if (_stale) _notice.Text = "Toolpaths out of date (Ctrl+T)";
-        else if (_notice.Text == "Toolpaths out of date (Ctrl+T)") _notice.Text = "";
+        var outdated = InOutput && _preview is not null && !PreviewCurrent ? "Preview out of date" : _stale ? "Toolpaths out of date (Ctrl+T)" : "";
+        if (outdated != "") _notice.Text = outdated;
+        else if (_notice.Text is "Toolpaths out of date (Ctrl+T)" or "Preview out of date") _notice.Text = "";
         RefreshBar();
     }
 
