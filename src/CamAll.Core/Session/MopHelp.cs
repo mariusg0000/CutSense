@@ -66,6 +66,7 @@ public static class MopHelp
         [MopProp.CustomScript] = "Gcode written for every hole when the method is CustomScript.",
         [MopProp.ToolVeeAngle] = "Included angle of the V cutter in degrees.",
         [MopProp.Tolerance] = "Accuracy of the carved toolpath.",
+        [MopProp.VCarveMode] = "Simple: the tip follows the centre line of the strokes, depth set by the stroke width (Target Depth ignored). Advanced: the cutter runs along the outline at Target Depth; clear the inside with a flat end mill.",
         [MopProp.FlatBottomClearing] = "None or SameTool: clear the flat bottom of wide V-carved areas.",
         [MopProp.FlatClearingStepOver] = "Stepover of the flat clearing as a fraction of the tool diameter.",
         [MopProp.InlayMode] = "None, Female (the pocket) or Male (the plug) of an inlay pair.",

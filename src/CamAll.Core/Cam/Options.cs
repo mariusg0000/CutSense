@@ -20,6 +20,7 @@ public enum RegionFillStyle { HorizontalHatch, VerticalHatch, InsideAndOutsideOf
 
 public enum DrillingMethod { CannedCycle, SpiralMill_CW, SpiralMill_CCW, CustomScript }
 
+public enum VCarveMode { Simple, Advanced }
 public enum FlatBottomClearing { None, SameTool }
 
 public enum Profile3DMethod { WaterlineRough, WaterlineFinish, Horizontal, Vertical }

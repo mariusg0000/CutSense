@@ -21,13 +21,13 @@ Make V-carved letters keep straight edges exactly on the drawn outline. Simple m
 
 ## Tasks
 
-### T0 Commit simulator tool fix  [ ]
+### T0 Commit simulator tool fix  [X]
 - Commit `src/CamAll.App/MainWindow.Simulator.cs` (T numbers resolve to the emitting MOP's tool).
 
 ### T1 Design spec  [X]
 - Update `specs/design/cam-operations-vcarve.md`: Simple / Advanced requirements with progress `[ ]`, acceptance and rationale (straight edges; depth via Advanced).
 
-### T2 Core: Simple mode without depth limit  [ ]
+### T2 Core: Simple mode without depth limit  [X]
 - `src/CamAll.Core/Cam/Options.cs`: `enum VCarveMode { Simple, Advanced }`.
 - MOP property `VCarveMode` (property table, default Simple, inspector visible for V-Carve).
 - `VCarveGenerator.Prepare`: in Simple, limit = tool reach D/2 / tan(A/2) only (Target Depth ignored); warning when the max skeleton R exceeds D/2.

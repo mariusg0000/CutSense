@@ -38,7 +38,7 @@ public static class VCarveGenerator
         var caps = new List<double>();
         if (increment > 0)
             for (var k = 1; k * increment < maxDepth - Eps; k++) caps.Add(k * increment);
-        caps.Add(plan.Limit);
+        caps.Add(maxDepth);
 
         foreach (var cap in caps)
             foreach (var tour in tours) Carve(w, plan, tour, cap, surface);
@@ -47,7 +47,7 @@ public static class VCarveGenerator
         if (flat.Count > 0 && plan.ClearFlats)
             ClearFlat(w, ctx, plan, flat, surface - plan.Limit, tolerance);
         w.Retract();
-        path.Info.Add($"Depth limit {plan.Limit:0.###}; toolpath length {path.CutLength:0.###}.");
+        path.Info.Add($"Depth {maxDepth:0.###}; toolpath length {path.CutLength:0.###}.");
         return path;
     }
 
@@ -83,9 +83,11 @@ public static class VCarveGenerator
 
         var tanHalf = Math.Tan(angle * Math.PI / 360);
         var surface = ctx.GetDouble(MopProp.StockSurface);
+        var simple = ctx.GetEnum<VCarveMode>(MopProp.VCarveMode) == VCarveMode.Simple;
         var limit = surface - ctx.GetDouble(MopProp.TargetDepth);
         var region = Shapes2D.UnionRegions(closed, tolerance);
         var inlay = ctx.GetEnum<InlayMode>(MopProp.InlayMode);
+        if (simple && inlay == InlayMode.None) limit = double.PositiveInfinity;   // only the cutter reach limits a simple V-carve
         var clearFlats = ctx.GetEnum<FlatBottomClearing>(MopProp.FlatBottomClearing) == FlatBottomClearing.SameTool || inlay == InlayMode.Female;
         if (inlay == InlayMode.Male)
         {
@@ -95,20 +97,24 @@ public static class VCarveGenerator
             if (margin / 2 < limit * tanHalf - Eps)
                 path.Warnings.Add($"{ctx.Mop.Name}: Inlay Margin {margin} is too small for the depth {limit:0.###}; the groove reaches {margin / 2 / tanHalf:0.###} at most.");
         }
-        if (tool.Diameter > 0 && tool.Diameter / 2 / tanHalf < limit - Eps)
-        {
-            limit = tool.Diameter / 2 / tanHalf;
-            path.Info.Add($"The cutter limits the depth to {limit:0.###}.");
-        }
-        if (limit <= 0)
-        {
-            path.Warnings.Add($"{ctx.Mop.Name}: the depth limit is not below the Stock Surface; no toolpath was created.");
-            return null;
-        }
         var skeleton = SkeletonBuilder.Compute(region, tolerance);
         if (skeleton.Nodes.Count == 0)
         {
             path.Warnings.Add($"{ctx.Mop.Name}: no skeleton could be made from the source shapes.");
+            return null;
+        }
+        if (tool.Diameter > 0 && tool.Diameter / 2 / tanHalf < limit - Eps)
+        {
+            limit = tool.Diameter / 2 / tanHalf;
+            var message = $"The cutter limits the depth to {limit:0.###}.";
+            if (simple && skeleton.Nodes.Max(n => n.R) > tool.Diameter / 2 + Eps)
+                path.Warnings.Add($"{ctx.Mop.Name}: {message} Wider strokes are left flat; use a larger cutter.");
+            else
+                path.Info.Add(message);
+        }
+        if (limit <= 0)
+        {
+            path.Warnings.Add($"{ctx.Mop.Name}: the depth limit is not below the Stock Surface; no toolpath was created.");
             return null;
         }
         return new Plan(region, skeleton, tanHalf, limit, clearFlats);

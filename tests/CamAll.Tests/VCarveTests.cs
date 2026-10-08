@@ -63,9 +63,9 @@ public class VCarveTests
     }
 
     [Fact]
-    public void DepthLimit_FlatAreaIsLeftWithNoneAndClearedWithSameTool()
+    public void CutterReach_FlatAreaIsLeftWithNoneAndClearedWithSameTool()
     {
-        var (d, mop) = Setup(90, 12, -3, Rect(20, 40));
+        var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
         var none = Run(d, mop);
         Assert.Equal(-3, Cuts(none).Min(m => m.End.Z), 6);
         Assert.DoesNotContain(none.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X - 5) < 0.3 && Math.Abs(m.End.Y - 20) < 0.3 && m.End.Z < -2.9);
@@ -79,16 +79,38 @@ public class VCarveTests
     [Fact]
     public void FlatAreasToGeometry_IsTheRegionInsetByTheLimitRadius()
     {
-        var (d, mop) = Setup(90, 12, -3, Rect(20, 40));
+        var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
         var flat = VCarveGenerator.FlatAreas(d, ctx, null);
         var box = Box3.FromPoints(flat.SelectMany(p => p.Flatten(0.01)));
         Assert.Equal(14, box.Max.X - box.Min.X, 3);
         Assert.Equal(34, box.Max.Y - box.Min.Y, 3);
 
-        var (d2, mop2) = Setup(90, 12, -3, Rect(6, 40));
+        var (d2, mop2) = Setup(90, 6, -3, Rect(6, 40));
         var ctx2 = new MopContext(d2.Machining, d2.Machining.PartOf(mop2)!, mop2, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
         Assert.Empty(VCarveGenerator.FlatAreas(d2, ctx2, null));
+    }
+
+    [Fact]
+    public void Simple_IgnoresTargetDepthAndKeepsTheEdgesStraight()
+    {
+        var (d, mop) = Setup(90, 12, -2, Rect(12, 40));
+        var t = Run(d, mop);
+        Assert.Equal(-6, Cuts(t).Min(m => m.End.Z), 6);
+        Assert.Empty(t.Warnings);
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        Assert.Empty(VCarveGenerator.FlatAreas(d, ctx, null));
+        // Every cut tip touches both sides: depth equals the distance to the nearest edge.
+        Assert.All(Cuts(t), m => Assert.Equal(Math.Min(Math.Min(m.End.X, 12 - m.End.X), Math.Min(m.End.Y, 40 - m.End.Y)), -m.End.Z, 2));
+    }
+
+    [Fact]
+    public void Simple_TooSmallCutterWarnsAndLimitsTheDepth()
+    {
+        var (d, mop) = Setup(90, 6, -20, Rect(12, 40));
+        var t = Run(d, mop);
+        Assert.Equal(-3, Cuts(t).Min(m => m.End.Z), 6);
+        Assert.Contains(t.Warnings, w => w.Contains("cutter limits"));
     }
 
     [Fact]
