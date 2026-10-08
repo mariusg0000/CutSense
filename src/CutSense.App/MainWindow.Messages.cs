@@ -1,9 +1,9 @@
-// WHAT: The Messages panel (ui-workspace.md, Messages and notifications): timestamped messages with a
+// WHAT: The Messages tab of the bottom panel (ui-stages.md, Project and Properties panels; ui-workspace.md, Messages and notifications): timestamped messages with a
 // severity icon, a severity filter, Copy and Clear, plus the notifications at the lower right of the
 // view for errors and warnings.
 // HOW: The workspace keeps the message list; this file mirrors it into a ListBox through the filter.
 // A notification closes after 6 s unless it is an error; clicking it opens the panel at its message.
-// Unread errors and warnings (not shown while the panel is open) feed the rail badge.
+// Unread errors and warnings (not shown while the panel is open) feed the status-bar badge.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -77,7 +77,7 @@ public partial class MainWindow
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         row.Children.Add(icon);
         row.Children.Add(new TextBlock { Text = $"{m.Time:HH:mm:ss}", FontSize = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) }.Use(TextBlock.ForegroundProperty, "TextMuted"));
-        row.Children.Add(new TextBlock { Text = m.Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 190 });
+        row.Children.Add(new TextBlock { Text = m.Text, TextWrapping = TextWrapping.Wrap, MaxWidth = 900 });
         return new ListBoxItem { Content = row, Tag = m, Padding = new Thickness(6, 2) };
     }
 
@@ -89,7 +89,7 @@ public partial class MainWindow
             _messages.ScrollIntoView(_messages.Items.Count - 1);
         }
         if (m.Severity == Severity.Info) return;
-        if (ActivePanel != "Messages")
+        if (!BottomShown("Messages"))
         {
             _unread++;
             UpdatePanels();
@@ -154,7 +154,8 @@ public partial class MainWindow
     /// <summary>Opens the Messages panel and selects `m` (resetting the filter if it hides the message).</summary>
     private void OpenMessage(Message m)
     {
-        _options.ActivePanel = "Messages";
+        _options.MessagesOpen = true;
+        _bottomTab = "Messages";
         _unread = 0;
         if (!Shown(m)) _severityFilter[(int)m.Severity].IsChecked = true;
         UpdatePanels();

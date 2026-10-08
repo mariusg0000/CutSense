@@ -87,7 +87,6 @@ public partial class MainWindow
         Def("file.exit", "Exit", "Ctrl+Q", Close);
 
         // View
-        Def("view.workspaceBar", "Show Workspace Bar", null, () => { _options.ShowWorkspaceBar = !_options.ShowWorkspaceBar; _barHost.IsVisible = _options.ShowWorkspaceBar; }, null, () => _options.ShowWorkspaceBar);
         Def("view.fit", "Zoom To Fit", null, _view.ZoomFit);
         Def("view.reset", "Reset", "Home", _view.ResetView);
         Def("view.actual", "Zoom Actual Size", null, _view.ActualSize);
@@ -149,9 +148,10 @@ public partial class MainWindow
         DefineScriptCommands();
         DefinePluginCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
-        Def("mach.produce", "Produce Gcode", "Ctrl+W", () => _ = ProduceGcode(null, null));
+        Def("mach.setup", "Setup", null, () => _tree.Select(_ws.Drawing.Machining, clear: true));
+        Def("mach.produce", "Export G-code...", "Ctrl+W", () => _ = ProduceGcode(null, null));
         DefineSimulatorCommands();
-        Def("mach.editGcode", "Edit Gcode", null, () => _ = EditGcode());
+        Def("mach.editGcode", "Open G-code in Editor", null, () => _ = EditGcode());
 
         // Tools / Help
         DefineToolsCommands();
@@ -162,18 +162,24 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ menu
 
-    /// <summary>Application menu: File commands and application-level items; the rest is on the workspace bars and in the search.</summary>
+    /// <summary>Application menu (ui-stages.md 6.8): file, edit, view, tools and help; the commands of a stage are on its stage bar and in the search.</summary>
     private IEnumerable<object> AppMenuSpec()
     {
-        foreach (var id in new[] { "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.importGerber", "file.exportDxf", "file.exportStl", "file.print", "-" }) yield return id;
+        foreach (var id in new[] { "file.new", "file.open", "file.save", "file.saveas" }) yield return id;
         yield return new Sub("Recent Files");
         yield return "-";
+        yield return new Sub("Import", "file.importDxf", "file.importGerber", "surf.mesh", "surf.bitmap");
+        yield return new Sub("Export", "file.exportDxf", "file.exportStl");
+        yield return "file.print";
+        yield return "-";
         yield return new Sub("Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",
-            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-", "edit.group", "edit.ungroup");
+            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "mach.toggleEnabled", "-", "edit.group", "edit.ungroup");
         yield return new Sub("View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
-            "view.snapGrid", "view.snapObject", "view.perspective", "view.freeView", "view.workspaceBar", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
-        yield return new Sub("Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "tools.reloadPosts");
+            "view.snapGrid", "view.snapObject", "view.perspective", "view.freeView", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter", "-",
+            "panel.project", "panel.properties", "panel.messages");
+        yield return new Sub("Tools", "tools.options", "tools.libraries", "tools.heightmap", "-", "tools.reloadPosts", "tools.browse", "tools.save", "tools.saveOnExit", "tools.clearMessages");
+        if (_pluginIds.Count > 0) yield return new Sub("Plugins", _pluginIds.Cast<object>().ToArray());
         yield return new Sub("Help", "help.about");
         yield return "-";
         yield return "file.exit";
@@ -208,7 +214,7 @@ public partial class MainWindow
     }
 
     /// <summary>Machining locks the CAD geometry (plan decision 3) and undoes only its own steps (decision 4).</summary>
-    private bool CadLocked => Workspaces[_workspace].Id == "ws.machining";
+    private bool CadLocked => Stages[_workspace].Id == "ws.machining";
 
     private static readonly string[] CadEditIds = { "edit.cut", "edit.paste", "edit.pasteFormat", "edit.group", "edit.ungroup" };
 
@@ -226,13 +232,11 @@ public partial class MainWindow
         if (Blocked(id)) { Notice("Not available in Machining (CAD is locked)"); return; }
         if (cmd.Enabled is { } enabled && !enabled()) return;
         RememberRecent(id);
-        var before = _view.Tool;
         try { cmd.Run(); }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or FormatException)
         {
             _ws.Log(Severity.Error, e.Message);
         }
-        if (_view.Tool is not null && _view.Tool != before || id == "tool.select") RememberLastCommand(id); // Active Tool follows tools, not one-shot commands
         _view.MarkDirty();
         UpdateStatus();
     }
@@ -392,7 +396,7 @@ public partial class MainWindow
         if (e.Handled) return;
         if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)
         {
-            // Only the workspace and search shortcuts work while typing.
+            // Only the stage and search shortcuts work while typing.
             var global = _cmds.FirstOrDefault(kv => (kv.Key.StartsWith("ws.") || kv.Key == "search.open") && kv.Value.Gesture is { } g && g.Matches(e));
             if (global.Key is null) return;
             Run(global.Key);

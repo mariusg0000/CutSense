@@ -46,13 +46,18 @@ public class InspectorRowsTests
     [Fact]
     public void PanelState_SurvivesJsonRoundTrip()
     {
-        var o = new Options { ActiveWorkspace = 2, ActivePanel = "Libraries", SidePanelWidth = 333, InspectorOpen = false, InspectorHeight = 411, WindowX = 12, WindowY = 34, WindowWidth = 1111, WindowHeight = 777, WindowMaximized = true };
+        var o = new Options { ActiveWorkspace = 2, ProjectPanelOpen = false, ProjectPanelWidth = 222, PropertiesPanelOpen = false, PropertiesPanelWidth = 333, MessagesOpen = true, MessagesHeight = 144, WindowX = 12, WindowY = 34, WindowWidth = 1111, WindowHeight = 777, WindowMaximized = true };
         var back = Options.FromJson(o.ToJson());
         Assert.Equal(2, back.ActiveWorkspace);
-        Assert.Equal("Libraries", back.ActivePanel);
-        Assert.Equal(333, back.SidePanelWidth);
-        Assert.False(back.InspectorOpen);
-        Assert.Equal(411, back.InspectorHeight);
+        Assert.Equal((false, 222.0, false, 333.0, true, 144.0), (back.ProjectPanelOpen, back.ProjectPanelWidth, back.PropertiesPanelOpen, back.PropertiesPanelWidth, back.MessagesOpen, back.MessagesHeight));
         Assert.Equal((12, 34, 1111, 777, true), (back.WindowX, back.WindowY, back.WindowWidth, back.WindowHeight, back.WindowMaximized));
+    }
+
+    [Fact]
+    public void ObsoletePanelKeys_AreIgnored()
+    {
+        var back = Options.FromJson("{\"ActivePanel\":\"Libraries\",\"SidePanelWidth\":333,\"ProjectPanelWidth\":200}");
+        Assert.Equal(200, back.ProjectPanelWidth);
+        Assert.Equal(340, back.PropertiesPanelWidth);
     }
 }

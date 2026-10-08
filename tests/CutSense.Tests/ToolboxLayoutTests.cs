@@ -11,8 +11,9 @@ public class ToolboxLayoutTests
     {
         var o = new Options();
         Assert.Equal(10, o.Toolboxes["ws.design"].Count);
-        Assert.Equal(7, o.Toolboxes["ws.machining"].Count);
-        Assert.Equal(new[] { "mach.produce", "mach.editGcode", "file.exportDxf" }, o.Toolboxes["ws.output"]);
+        Assert.Equal(6, o.Toolboxes["ws.machining"].Count);
+        Assert.DoesNotContain("tab.auto", o.Toolboxes["ws.machining"]);
+        Assert.Empty(o.Toolboxes["ws.output"]);
     }
 
     [Fact]
@@ -53,14 +54,13 @@ public class ToolboxLayoutTests
     }
 
     [Fact]
-    public void OptionsRoundTripKeepsOrderAndBarFlag()
+    public void OptionsRoundTripKeepsOrder()
     {
-        var o = new Options { ShowWorkspaceBar = true };
+        var o = new Options();
         o.Toolboxes["ws.design"] = new List<string> { "tx.move", "draw.line" };
         var back = Options.FromJson(o.ToJson());
         Assert.Equal(new[] { "tx.move", "draw.line" }, back.Toolboxes["ws.design"]);
-        Assert.Equal(7, back.Toolboxes["ws.machining"].Count);
-        Assert.Equal(3, back.Toolboxes["ws.output"].Count);
-        Assert.True(back.ShowWorkspaceBar);
+        Assert.Equal(6, back.Toolboxes["ws.machining"].Count);
+        Assert.Empty(back.Toolboxes["ws.output"]);
     }
 }

@@ -43,6 +43,7 @@ public partial class MainWindow
         var state = _agent is null || _agentServer is null ? "Off"
             : _agent.Current is not null ? "Working"
             : _agentServer.Connected ? "Connected" : "Listening";
+        _agentLamp.Use(Avalonia.Controls.Shapes.Shape.FillProperty, state switch { "Working" => "Warning", "Connected" => "Accent", "Listening" => "Info", _ => "TextMuted" });
         _agentState.Text = state + (_agentServer is null ? "" : $" (127.0.0.1:{_agentServer.Port})");
         _agentAction.Text = _agent?.Current ?? "";
         _agentStop.IsEnabled = _agent?.Current is not null;
@@ -56,7 +57,7 @@ public partial class MainWindow
     {
         var text = $"{c.Time:HH:mm:ss}  {c.Tool}  {c.Kind}\n{c.Arguments}";
         if (c.Previous is not null) text += "\nprevious: " + c.Previous;
-        var block = new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 220, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 12, MaxLines = 8, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
+        var block = new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left, FontSize = 12, MaxLines = 8, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
         return new ListBoxItem { Content = block, Padding = new Thickness(6, 2) };
     }
 }

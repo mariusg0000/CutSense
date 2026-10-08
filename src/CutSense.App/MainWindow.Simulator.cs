@@ -1,6 +1,6 @@
 // WHAT: Simulate mode (cam-simulator.md): replaces the viewport by the OpenGL material removal simulator with a
 // playback bar (play/pause, step, slider, speed), view buttons, resolution, tool info and the gcode list with the
-// current line highlighted. Entered by the Sim tab or the sim.open command; any workspace tab leaves it.
+// current line highlighted. Entered by the sim.open command (Preview & Export stage); any stage switch leaves it.
 // HOW: Entering produces the gcode of the document in memory, interprets it (canned cycles expanded) and builds a
 // MaterialSimulator on the Machining stock. Playback is a timer that advances the move index; every change calls
 // AdvanceTo and Refresh. Session state only.
@@ -72,7 +72,15 @@ public partial class MainWindow
         return panel;
     }
 
-    private void DefineSimulatorCommands() => Def("sim.open", "Simulate", "Ctrl+D4", EnterSimulator);
+    private void DefineSimulatorCommands() => Def("sim.open", "Simulate", null, ToggleSimulator, null, () => _simMode);
+
+    private void ToggleSimulator()
+    {
+        if (_simMode) { LeaveSimulator(); return; }
+        var output = Array.FindIndex(Stages, st => st.Id == "ws.output");
+        if (_workspace != output) SetWorkspace(output);
+        EnterSimulator();
+    }
 
     private void EnterSimulator()
     {
@@ -106,7 +114,7 @@ public partial class MainWindow
         _viewColumnView!.IsVisible = false;
         _outputPanel!.IsVisible = false;
         SimGoto(-1);
-        UpdateTabs();
+        RefreshBar();
     }
 
     private void LeaveSimulator()
@@ -116,6 +124,7 @@ public partial class MainWindow
         _simMode = false;
         _simPanel!.IsVisible = false;
         _viewColumnView!.IsVisible = true;
+        RefreshBar();
     }
 
     private void SimPlay(bool on)

@@ -1,11 +1,9 @@
-// WHAT: The window shell (ui-workspace.md, Main window layout / Workspaces / Command search): header
-// row (application menu, undo/redo/save, document name, search field, units, theme switch), the
-// workspace tabs Design / Machining / Output with their grouped command buttons, and the Ctrl+K
-// command search overlay.
-// HOW: Workspace groups only reference command ids of the command table, so a command stays defined
-// once. Groups that do not fit the window width collapse into an overflow button (OverflowBar).
-// Button state (enabled, checked) is refreshed by RefreshBar from UpdateStatus. The header is a row
-// inside the window, not a custom-drawn title bar: native window decorations are kept.
+// WHAT: The window shell (ui-stages.md): header row (application menu, undo/redo/save, document name, the
+// segmented stage control Design / Machining / Preview & Export, Project and Properties toggles, search
+// field, settings menu), the application menu, and the Ctrl+K command search overlay.
+// HOW: Stage menus only reference command ids of the command table, so a command stays defined once
+// (MainWindow.StageBar.cs). Button state (enabled, checked) is refreshed by RefreshBar from UpdateStatus.
+// The header is a row inside the window, not a custom-drawn title bar: native window decorations are kept.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -70,64 +68,31 @@ public sealed class OverflowBar : Panel
 
 public partial class MainWindow
 {
-    private sealed record Group(string Caption, params object[] Items);
-
-    private static readonly (string Id, string Title, Group[] Groups)[] Workspaces =
-    {
-        ("ws.design", "Design", new[]
-        {
-            new Group("Import", "file.importDxf", "file.importGerber", "surf.mesh", "surf.bitmap"),
-            new Group("Create", "draw.polyline", "draw.rectangle", "draw.circle", "draw.arc", "draw.ellipse", "draw.spline", "draw.line", "draw.points", "draw.text", "draw.bitmap",
-                new Sub("More", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents")),
-            new Group("Modify", "sh.join", "sh.explode", "sh.offset", "sh.fillet", "sh.trim", "sh.break",
-                new Sub("Shape", "sh.openOffset", "sh.trimInside", "sh.trimOutside", "sh.ipoints"),
-                new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps")),
-            new Group("Transform", "tx.move", "tx.rotate", "tx.resize", "tx.mirror", "tx.align", "tx.array", "tx.polar",
-                new Sub("More", "tx.centerExtents", "tx.centerPoints", "tx.matrix", "tx.apply")),
-            new Group("Combine", "sh.union", "sh.subtract", "sh.intersect", "edit.group", "edit.ungroup"),
-            new Group("Convert", "cv.region", "cv.polylines"),
-            new Group("Surface", "surf.extrude", "surf.extrudeSolid", "surf.fill", "surf.silhouette", "surf.project",
-                new Sub("Slice", "surf.sliceX", "surf.sliceY", "surf.sliceZ"),
-                new Sub("More", "surf.invert", "surf.edges", "tools.heightmap")),
-            new Group("Inspect", "info.measure", "info.extremas"),
-            new Group("Script", "script.insert", "script.run", "script.runFile"),
-        }),
-        ("ws.machining", "Machining", new[]
-        {
-            new Group("Operations", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.Lathe", "mop.NcFile"),
-            new Group("Holding tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
-            new Group("Toolpaths", "mach.generate", "view.toolpaths", "view.cutwidths", "view.rapids", "view.stock", "view.filter"),
-        }),
-        ("ws.output", "Output", new[]
-        {
-            new Group("Gcode", "mach.produce", "mach.editGcode"),
-            new Group("Export", "file.exportDxf", "file.exportStl", "file.print"),
-        }),
-    };
-
     private readonly List<(Button Button, string Id)> _barButtons = new();
-    private readonly Border _barHost = new();
-    private readonly Control[] _bars = new Control[Workspaces.Length];
+    private readonly List<ToggleButton> _stageButtons = new();
     private readonly TextBlock _docName = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-    private readonly ComboBox _theme = new() { ItemsSource = Enum.GetNames<Theme>(), MinWidth = 84 };
     private readonly List<string> _recent = new();
     private int _workspace;
 
     private void DefineShellCommands()
     {
-        for (var i = 0; i < Workspaces.Length; i++)
+        for (var i = 0; i < Stages.Length; i++)
         {
             var index = i;
-            Def(Workspaces[i].Id, Workspaces[i].Title + " workspace", "Ctrl+D" + (i + 1), () => SetWorkspace(index), null, () => _workspace == index);
+            Def(Stages[i].Id, Stages[i].Title + " workspace", "Ctrl+D" + (i + 1), () => SetWorkspace(index), null, () => _workspace == index);
         }
         Def("search.open", "Command Search", "Ctrl+K", ToggleSearch);
+        Def("panel.project", "Project Panel", null, () => TogglePanel(() => _options.ProjectPanelOpen = !_options.ProjectPanelOpen), null, () => _options.ProjectPanelOpen);
+        Def("panel.properties", "Properties Panel", null, () => TogglePanel(() => _options.PropertiesPanelOpen = !_options.PropertiesPanelOpen), null, () => _options.PropertiesPanelOpen);
+        Def("panel.messages", "Messages Panel", null, () => ToggleBottom("Messages"), null, () => BottomShown("Messages"));
+        Def("tools.libraries", "Libraries...", null, () => OpenLibraries());
     }
 
-    // ------------------------------------------------------------------ header and workspace bar
+    // ------------------------------------------------------------------ header
 
     private Control BuildShellTop()
     {
-        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,*,320,Auto,Auto"), Margin = new Thickness(6, 4), Height = 36 };
+        var header = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,Auto,*,Auto,*,Auto,240,Auto"), Margin = new Thickness(6, 4), Height = 36 };
         void Put(Control c, int col)
         {
             c.VerticalAlignment = VerticalAlignment.Center;
@@ -148,6 +113,14 @@ public partial class MainWindow
         Put(_docName, 2);
         _docName.Margin = new Thickness(8, 0);
 
+        var stages = new StackPanel { Orientation = Orientation.Horizontal };
+        for (var i = 0; i < Stages.Length; i++) stages.Children.Add(StageButton(i));
+        Put(new Border { Child = stages, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(6), ClipToBounds = true }.Use(Border.BorderBrushProperty, "Divider"), 4);
+
+        var panels = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(0, 0, 8, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        foreach (var id in new[] { "panel.project", "panel.properties" }) panels.Children.Add(CommandButton(id));
+        Put(panels, 6);
+
         var search = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
         var searchRow = new DockPanel();
         var hint = new TextBlock { Text = GestureText(_cmds["search.open"].Gesture), Margin = new Thickness(8, 0, 0, 0) }.Use(TextBlock.ForegroundProperty, "TextMuted");
@@ -157,74 +130,62 @@ public partial class MainWindow
         searchRow.Children.Add(new TextBlock { Text = "Search commands", Margin = new Thickness(8, 0, 0, 0) }.Use(TextBlock.ForegroundProperty, "TextMuted"));
         search.Content = searchRow;
         search.Click += (_, _) => ToggleSearch();
-        Put(search, 4);
+        Put(search, 7);
 
-        _theme.SelectedIndex = (int)_options.Theme;
-        _theme.Margin = new Thickness(6, 0, 0, 0);
-        ToolTip.SetTip(_theme, "Theme");
-        _theme.SelectionChanged += (_, _) =>
-        {
-            if (_theme.SelectedIndex < 0 || (Theme)_theme.SelectedIndex == _options.Theme) return;
-            _options.Theme = (Theme)_theme.SelectedIndex;
-            ApplyOptions();
-        };
-        Put(_theme, 6);
-
-        for (var i = 0; i < Workspaces.Length; i++)
-            _bars[i] = BuildWorkspaceBar(i == Workspaces.Length - 1 && _pluginIds.Count > 0
-                ? Workspaces[i].Groups.Append(new Group("Plugins", _pluginIds.Cast<object>().ToArray())).ToArray()
-                : Workspaces[i].Groups);
-        _barHost.BorderThickness = new Thickness(0, 1, 0, 1);
-        _barHost.Use(Border.BorderBrushProperty, "Divider").Use(Border.BackgroundProperty, "SurfaceRaised");
-        _barHost.IsVisible = _options.ShowWorkspaceBar;
-        SetWorkspace(_workspace);
-
-        var top = new StackPanel();
-        top.Children.Add(header);
-        top.Children.Add(_barHost);
-        return top;
+        var settings = IconButton("tools.options", "Settings");
+        settings.Margin = new Thickness(6, 0, 0, 0);
+        settings.Flyout = BuildSettingsMenu();
+        Put(settings, 8);
+        return header;
     }
 
-    private Control BuildWorkspaceBar(Group[] groups)
+    private ToggleButton StageButton(int index)
     {
-        var more = new Button { Content = Icons.Of("app.overflow", 20), VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
-        more.Classes.Add("subtle");
-        ToolTip.SetTip(more, "More commands");
-        var bar = new OverflowBar(more) { Margin = new Thickness(4, 2) };
-        foreach (var g in groups) bar.Children.Insert(bar.Children.Count - 1, GroupControl(g));
-        more.Click += (_, _) =>
+        var stage = Stages[index];
+        var label = new TextBlock { Text = stage.Title, VerticalAlignment = VerticalAlignment.Center };
+        var b = new ToggleButton { Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Icons.Of(stage.Id, 18), label } }, Focusable = false, CornerRadius = new CornerRadius(0), Padding = new Thickness(12, 4) };
+        b.Classes.Add("subtle");
+        ToolTip.SetTip(b, $"{stage.Title} ({GestureText(_cmds[stage.Id].Gesture)})");
+        b.Click += (_, _) => { SetWorkspace(index); b.IsChecked = true; };
+        _stageButtons.Add(b);
+        return b;
+    }
+
+    private MenuFlyout BuildSettingsMenu()
+    {
+        var flyout = new MenuFlyout();
+        flyout.Items.Add(CommandItem("tools.options"));
+        flyout.Items.Add(CommandItem("tools.libraries"));
+        var theme = new MenuItem { Header = Translations.T("Theme") };
+        foreach (var t in Enum.GetValues<Theme>())
         {
-            var menu = new ContextMenu();
-            foreach (var g in bar.Hidden.Select(c => (Group)c.Tag!))
+            var item = new MenuItem { Header = t.ToString(), ToggleType = MenuItemToggleType.Radio, Tag = t };
+            item.Click += (_, _) =>
             {
-                if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-                menu.Items.Add(new MenuItem { Header = g.Caption, IsEnabled = false });
-                foreach (var entry in g.Items) menu.Items.Add(entry is string id ? CommandItem(id) : ToMenuItem((Sub)entry));
-            }
-            RefreshMenu(menu.Items);
-            menu.Open(more);
+                _options.Theme = t;
+                ApplyOptions();
+            };
+            theme.Items.Add(item);
+        }
+        flyout.Items.Add(theme);
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(CommandItem("tools.shortcuts"));
+        flyout.Opening += (_, _) =>
+        {
+            RefreshMenu(flyout.Items);
+            foreach (var item in theme.Items.OfType<MenuItem>()) item.IsChecked = (Theme)item.Tag! == _options.Theme;
         };
-        return bar;
-    }
-
-    private Control GroupControl(Group g)
-    {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var entry in g.Items) row.Children.Add(entry is string id ? CommandButton(id, labelled: true) : DropButton((Sub)entry));
-        var stack = new StackPanel { Margin = new Thickness(4, 0) };
-        stack.Children.Add(row);
-        stack.Children.Add(new TextBlock { Text = g.Caption, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center }.Use(TextBlock.ForegroundProperty, "TextMuted"));
-        return new Border { Child = stack, Tag = g, BorderThickness = new Thickness(0, 0, 1, 0), Padding = new Thickness(0, 2) }.Use(Border.BorderBrushProperty, "Divider");
+        return flyout;
     }
 
     private string Tip(string id) => _cmds[id].Title + (_cmds[id].Gesture is { } g ? $" ({GestureText(g)})" : "");
 
-    /// <summary>A workspace bar button (icon above a short label) or, unlabelled, a header icon button; a checked state makes it a toggle.</summary>
+    /// <summary>A header or stage-bar button: icon only, or icon with a short label; a checked state makes it a toggle.</summary>
     private Button CommandButton(string id, bool labelled = false)
     {
         var cmd = _cmds[id];
         Button b = cmd.Checked is not null || id.StartsWith("draw.") ? new ToggleButton() : new Button();
-        if (labelled) b.Content = Labelled(Icons.Of(id, 20), ShortLabel(cmd.Title));
+        if (labelled) b.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Icons.Of(id, 18), new TextBlock { Text = ShortLabel(cmd.Title), VerticalAlignment = VerticalAlignment.Center } } };
         else b.Content = Icons.Of(id, 18);
         b.Classes.Add("subtle");
         ToolTip.SetTip(b, Tip(id));
@@ -244,26 +205,6 @@ public partial class MainWindow
         var b = new Button { Content = Icons.Of(iconId, 18) };
         b.Classes.Add("subtle");
         ToolTip.SetTip(b, tip);
-        return b;
-    }
-
-    private static Control Labelled(Control icon, string label)
-    {
-        var text = new TextBlock { Text = label, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 76, HorizontalAlignment = HorizontalAlignment.Center };
-        return new StackPanel { MinWidth = 44, Spacing = 2, Children = { new ContentControl { Content = icon, HorizontalAlignment = HorizontalAlignment.Center }, text } };
-    }
-
-    private Button DropButton(Sub sub)
-    {
-        var b = new Button { Content = Labelled(Icons.Of("app.more", 20), Translations.T(sub.Title)) };
-        b.Classes.Add("subtle");
-        var flyout = new MenuFlyout();
-        var holder = ToMenuItem(sub);
-        var items = holder.Items.Cast<Control>().ToList();
-        holder.Items.Clear();
-        foreach (var item in items) flyout.Items.Add(item);
-        flyout.Opening += (_, _) => RefreshMenu(flyout.Items);
-        b.Flyout = flyout;
         return b;
     }
 
@@ -288,14 +229,13 @@ public partial class MainWindow
         _workspace = index;
         _view.Locked = CadLocked;
         if (CadLocked && _view.Tool is not null) _view.EndTool();
-        _ws.Undo.Scope = Workspaces[index].Id;
-        if (Workspaces[index].Id != "ws.design" && _ws.Drawing.Machining.AllMops.Any() && _ws.ContentRevision != _generatedRevision) RegenerateNow();
+        _ws.Undo.Scope = Stages[index].Id;
+        if (Stages[index].Id != "ws.design" && _ws.Drawing.Machining.AllMops.Any() && _ws.ContentRevision != _generatedRevision) RegenerateNow();
         RefreshOutput();
-        if (Workspaces[index].Id == "ws.output" && GcodeOutOfDate) _ws.Log(Severity.Info, "Produced gcode is out of date.", null, 2);
+        if (Stages[index].Id == "ws.output" && GcodeOutOfDate) _ws.Log(Severity.Info, "Produced gcode is out of date.", null, 2);
         ShowInInspector(_tree.SelectedObjects.ToList());
         _barHost.Child = _bars[index];
         RebuildToolbox();
-        UpdateTabs();
         _view.Focus();
     }
 
@@ -307,11 +247,16 @@ public partial class MainWindow
             var cmd = _cmds[id];
             button.IsEnabled = cmd.Enabled?.Invoke() ?? true;
             if (button is not ToggleButton toggle) continue;
-            toggle.IsChecked = cmd.Checked is not null ? cmd.Checked() : (_view.Tool is { } t && Translations.T(t.Name) == cmd.Title);
+            toggle.IsChecked = cmd.Checked is not null ? cmd.Checked() : IsRunning(id);
         }
-        UpdateTabs();
-        if (_theme.SelectedIndex != (int)_options.Theme) _theme.SelectedIndex = (int)_options.Theme;
+        for (var i = 0; i < _stageButtons.Count; i++) _stageButtons[i].IsChecked = i == _workspace;
+        foreach (var (button, sub) in _menuButtons) button.Classes.Set("active", Ids(sub).Any(IsRunning));
     }
+
+    /// <summary>True while the tool of the command runs (a tool is named by its command title).</summary>
+    private bool IsRunning(string id) => _view.Tool is { } t && Translations.T(t.Name) == _cmds[id].Title;
+
+    private static IEnumerable<string> Ids(Sub sub) => sub.Items.SelectMany(e => e switch { string s when s != "-" => new[] { s }, Sub nested => Ids(nested), _ => Array.Empty<string>() });
 
     // ------------------------------------------------------------------ command search
 
@@ -352,23 +297,24 @@ public partial class MainWindow
         _view.Focus();
     }
 
-    /// <summary>"Design > Create" for commands on a workspace bar, otherwise the application area.</summary>
+    /// <summary>"Design > Draw" for commands in a stage menu, otherwise the application area.</summary>
     private static string PathOf(string id)
     {
-        foreach (var (_, title, groups) in Workspaces)
-            foreach (var g in groups)
-                if (g.Items.Any(e => e is string s ? s == id : ((Sub)e).Items.Contains(id))) return $"{title} > {g.Caption}";
-        return id.Split('.')[0] switch { "file" => "File", "edit" => "Edit", "view" => "View", "tools" => "Tools", "plugin" => "Output > Plugins", "help" => "Help", _ => "Application" };
+        foreach (var stage in Stages)
+            foreach (var entry in stage.Left.Concat(stage.Right))
+                if (entry is Sub sub && Holds(sub, id)) return $"{stage.Title} > {sub.Title}";
+        return id.Split('.')[0] switch { "file" => "File", "edit" => "Edit", "view" => "View", "tools" => "Tools", "plugin" => "Plugins", "help" => "Help", _ => "Application" };
     }
 
-    /// <summary>The workspace id whose bar holds the command (plugins: the last workspace), null for neutral commands.</summary>
+    /// <summary>The stage id whose bar holds the command (plugins: Design), null for neutral commands.</summary>
     private static string? WorkspaceOf(string id)
     {
-        foreach (var (wid, _, groups) in Workspaces)
-            foreach (var g in groups)
-                if (g.Items.Any(e => e is string s ? s == id : ((Sub)e).Items.Contains(id))) return wid;
-        return id.StartsWith("plugin.") ? Workspaces[^1].Id : null;
+        foreach (var stage in Stages)
+            if (stage.Left.Concat(stage.Right).Any(e => e is string s ? s == id : Holds((Sub)e, id))) return stage.Id;
+        return id.StartsWith("plugin.") ? "ws.design" : null;
     }
+
+    private static bool Holds(Sub sub, string id) => sub.Items.Any(e => e is string s ? s == id : e is Sub nested && Holds(nested, id));
 
     private void UpdateSearchResults()
     {

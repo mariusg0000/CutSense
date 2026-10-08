@@ -1,10 +1,9 @@
-// WHAT: Panel layout of the main window (ui-workspace.md: Activity rail, Side panel, Inspector, Status
-// bar): the rail with the Browser, Libraries and Messages panels, the Inspector below them in the same
-// left column, the segmented status bar, and the panel state restored at the next start.
-// HOW: One Grid holds rail | left column | view; the left column is a vertical Grid, side panel over
-// Inspector, with a splitter between. Panel width, Inspector height and open state live in Options; when
-// the window is too narrow to keep the view at least MinView wide, the left column is hidden for the
-// layout only (the stored state is unchanged). Sizes are read back before every layout pass and at exit.
+// WHAT: Panel layout of the main window (ui-stages.md, Project and Properties panels): Project (layers, Machining,
+// Parts, MOPs) on the left, the view in the middle, Properties on the right, the collapsible Messages | Agent panel
+// below, the segmented status bar, and the panel state restored at the next start.
+// HOW: One Grid holds Project | view | Properties; a second row holds the bottom panel. Widths, height and open states
+// live in Options; when the window is too narrow to keep the view at least MinView wide, Project collapses first,
+// then Properties, for the layout only (the stored state is unchanged). Sizes are read back before every layout pass and at exit.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -18,64 +17,43 @@ namespace CutSense.App;
 public partial class MainWindow
 {
     private const double MinView = 480;
-    private const double MinSide = 300;
-    private const double MinInspectorHeight = 150;
-    private static readonly string[] Panels = { "Browser", "Libraries", "Messages", "Agent" };
+    private const double MinProject = 200;
+    private const double MinProperties = 280;
+    private const double MinBottom = 100;
 
-    private readonly ColumnDefinition _sideCol = new(0, GridUnitType.Pixel);
-    private readonly ColumnDefinition _sideSplit = new(GridLength.Auto);
-    private readonly RowDefinition _sideRow = new(1, GridUnitType.Star) { MinHeight = 100 };
-    private readonly RowDefinition _inspRow = new(0, GridUnitType.Pixel);
-    private readonly Control[] _panelViews = new Control[Panels.Length];
-    private readonly ToggleButton[] _railButtons = new ToggleButton[Panels.Length];
-    private readonly ToggleButton _inspectorButton = new();
-    private readonly Border _badge = new() { IsVisible = false, CornerRadius = new CornerRadius(8), MinWidth = 16, Height = 16, Padding = new Thickness(4, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false };
-    private readonly TextBlock _badgeText = new() { FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly ColumnDefinition _projCol = new(0, GridUnitType.Pixel);
+    private readonly ColumnDefinition _propCol = new(0, GridUnitType.Pixel);
+    private readonly RowDefinition _bottomRow = new(0, GridUnitType.Pixel);
+    private readonly Control _projBox = new Border { BorderThickness = new Thickness(0, 0, 1, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
+    private readonly Control _propBox = new Border { BorderThickness = new Thickness(1, 0, 0, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
+    private readonly Control _bottomBox = new Border { BorderThickness = new Thickness(0, 1, 0, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
     private readonly Grid _inspectorHost = new();
-    private readonly Grid _sideBox = new();
-    private readonly Border _inspectorBox = new Border { BorderThickness = new Thickness(0, 1, 0, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
-    private readonly TextBox _treeFilter = new() { PlaceholderText = "Filter" };
-    private readonly Control _sideSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Width = 4 }.Use(GridSplitter.BackgroundProperty, "Divider");
-    private readonly Control _inspSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Height = 4, HorizontalAlignment = HorizontalAlignment.Stretch }.Use(GridSplitter.BackgroundProperty, "Divider");
-    private bool _sideShown, _inspShown;
+    private readonly TextBox _treeFilter = new() { PlaceholderText = "Filter", Margin = new Thickness(4, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly GridSplitter _projSplitter = new() { ResizeDirection = GridResizeDirection.Columns, Width = 4 };
+    private readonly GridSplitter _propSplitter = new() { ResizeDirection = GridResizeDirection.Columns, Width = 4 };
+    private readonly GridSplitter _bottomSplitter = new() { ResizeDirection = GridResizeDirection.Rows, Height = 4, HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly ToggleButton[] _bottomTabs = new ToggleButton[2];
+    private Control? _messagesView, _agentView;
+    private bool _projShown, _propShown, _bottomShown;
+    private string _bottomTab = "Messages";
     private int _unread;
     private double _width = 1280;
 
-    private string ActivePanel => _options.ActivePanel;
-
     private Control BuildBody()
     {
-        var body = new Grid();
-        body.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        body.RowDefinitions.Add(new RowDefinition(1, GridUnitType.Star));
-        body.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
-        _sideCol.MinWidth = MinSide;
-        body.ColumnDefinitions.Add(_sideCol);
-        body.ColumnDefinitions.Add(_sideSplit);
-        body.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
+        var columns = new Grid();
+        columns.ColumnDefinitions.Add(_projCol);
+        columns.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        columns.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
+        columns.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        columns.ColumnDefinitions.Add(_propCol);
+        foreach (var splitter in new[] { _projSplitter, _propSplitter }) splitter.Use(GridSplitter.BackgroundProperty, "Divider");
+        _bottomSplitter.Use(GridSplitter.BackgroundProperty, "Divider");
 
-        var strip = BuildTabStrip();
-        Grid.SetColumnSpan(strip, 3);
-        body.Children.Add(strip);
-        Place(BuildRail(), 0);
-
-        _panelViews[0] = BuildBrowser();
-        _panelViews[1] = BuildSystemTree();
-        _panelViews[2] = BuildMessagesPanel();
-        _panelViews[3] = BuildAgentPanel();
-        foreach (var p in _panelViews) _sideBox.Children.Add(p);
-        var left = new Grid();
-        left.RowDefinitions.Add(_sideRow);
-        left.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-        left.RowDefinitions.Add(_inspRow);
-        _inspectorBox.MinHeight = 0;
-        Grid.SetRow(_inspSplitter, 1);
-        Grid.SetRow(_inspectorBox, 2);
-        left.Children.Add(_sideBox);
-        left.Children.Add(_inspSplitter);
-        left.Children.Add(_inspectorBox);
-        Place(left, 1);
-        Place(_sideSplitter, 2);
+        ((Border)_projBox).Child = Titled("Project", "panel.project", _tree, _treeFilter, "Hide Project panel", () => Run("panel.project"));
+        _inspectorHost.Children.Add(_grid);
+        _inspectorHost.Children.Add(_mopInspector);
+        ((Border)_propBox).Child = Titled("Properties", "panel.properties", _inspectorHost, null, "Hide Properties panel", () => Run("panel.properties"));
 
         var viewHost = new Grid();
         viewHost.Children.Add(_view);
@@ -90,20 +68,28 @@ public partial class MainWindow
         stack.Children.Add(BuildSimPanel());
         viewColumn.Children.Add(stack);
         _viewColumnView = viewHost;
-        Place(viewColumn, 3);
-
-        _inspectorHost.Children.Add(_grid);
-        _inspectorHost.Children.Add(_mopInspector);
-        _inspectorHost.Children.Add(_systemGrid);
-        _inspectorBox.Child = _inspectorHost;
 
         void Place(Control c, int col)
         {
             Grid.SetColumn(c, col);
-            if (col < 3) Grid.SetRow(c, 1);
-            else Grid.SetRowSpan(c, 2);
-            body.Children.Add(c);
+            columns.Children.Add(c);
         }
+        Place(_projBox, 0);
+        Place(_projSplitter, 1);
+        Place(viewColumn, 2);
+        Place(_propSplitter, 3);
+        Place(_propBox, 4);
+
+        var body = new Grid();
+        body.RowDefinitions.Add(new RowDefinition(1, GridUnitType.Star));
+        body.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        body.RowDefinitions.Add(_bottomRow);
+        Grid.SetRow(_bottomSplitter, 1);
+        Grid.SetRow(_bottomBox, 2);
+        body.Children.Add(columns);
+        body.Children.Add(_bottomSplitter);
+        ((Border)_bottomBox).Child = BuildBottomPanel();
+        body.Children.Add(_bottomBox);
 
         _treeFilter.TextChanged += (_, _) => _tree.Filter = _treeFilter.Text ?? "";
         Resized += (_, e) =>
@@ -115,105 +101,112 @@ public partial class MainWindow
         return body;
     }
 
-    private Control BuildRail()
+    /// <summary>A panel: title row (icon, title, optional filter box, hide button) above the content.</summary>
+    private static Control Titled(string title, string icon, Control content, Control? extra, string hideTip, Action hide)
     {
-        var rail = new DockPanel { Width = 44 };
-        _inspectorButton.IsChecked = _options.InspectorOpen;
-        _inspectorButton.Content = Icons.Of("panel.inspector", 22);
-        _inspectorButton.Classes.Add("subtle");
-        ToolTip.SetTip(_inspectorButton, "Inspector");
-        _inspectorButton.Click += (_, _) =>
-        {
-            _options.InspectorOpen = !_options.InspectorOpen;
-            UpdatePanels();
-        };
-        DockPanel.SetDock(_inspectorButton, Dock.Bottom);
-        rail.Children.Add(_inspectorButton);
+        var row = new DockPanel { Margin = new Thickness(6, 4) };
+        var close = IconButton("toast.close", hideTip, hide);
+        DockPanel.SetDock(close, Dock.Right);
+        row.Children.Add(close);
+        var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { Icons.Of(icon, 16), new TextBlock { Text = Translations.T(title), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center } } };
+        DockPanel.SetDock(label, Dock.Left);
+        row.Children.Add(label);
+        if (extra is not null) row.Children.Add(extra);
+        DockPanel.SetDock(row, Dock.Top);
+        return new DockPanel { Children = { row, content } };
+    }
 
-        var stack = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4) };
-        stack.Children.Add(_railTabHost);
-        for (var i = 0; i < Panels.Length; i++)
+    private Control BuildBottomPanel()
+    {
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(6, 2) };
+        var names = new[] { "Messages", "Agent" };
+        for (var i = 0; i < names.Length; i++)
         {
-            var name = Panels[i];
-            var b = new ToggleButton { Content = Icons.Of("panel." + name.ToLowerInvariant(), 22), HorizontalAlignment = HorizontalAlignment.Center };
+            var name = names[i];
+            var b = new ToggleButton { Content = Translations.T(name), Focusable = false };
             b.Classes.Add("subtle");
-            ToolTip.SetTip(b, name);
-            b.Click += (_, _) => SetPanel(name);
-            _railButtons[i] = b;
-            if (name != "Messages") { stack.Children.Add(b); continue; }
-            _badge.Child = _badgeText;
-            _badge.Use(Border.BackgroundProperty, "Error");
-            _badgeText.Use(TextBlock.ForegroundProperty, "Background");
-            stack.Children.Add(new Grid { Children = { b, _badge } });
+            b.Click += (_, _) => { _bottomTab = name; if (name == "Messages") _unread = 0; UpdatePanels(); };
+            _bottomTabs[i] = b;
+            tabs.Children.Add(b);
         }
-        rail.Children.Add(stack);
-        return new Border { Child = rail, BorderThickness = new Thickness(0, 0, 1, 0) }.Use(Border.BackgroundProperty, "SurfaceRaised").Use(Border.BorderBrushProperty, "Divider");
+        var close = IconButton("toast.close", "Hide panel", () => Run("panel.messages"));
+        DockPanel.SetDock(close, Dock.Right);
+        var head = new DockPanel { Children = { close, tabs } };
+        DockPanel.SetDock(head, Dock.Top);
+        _messagesView = BuildMessagesPanel();
+        _agentView = BuildAgentPanel();
+        return new DockPanel { Children = { head, new Grid { Children = { _messagesView, _agentView } } } };
     }
 
-    private Control BuildBrowser()
+    private bool BottomShown(string tab) => _options.MessagesOpen && _bottomTab == tab;
+
+    /// <summary>Opens the bottom panel at `tab`, or closes it when that tab is already showing.</summary>
+    private void ToggleBottom(string tab)
     {
-        _treeFilter.Margin = new Thickness(4);
-        var dock = new DockPanel();
-        DockPanel.SetDock(_treeFilter, Dock.Top);
-        dock.Children.Add(_treeFilter);
-        dock.Children.Add(_tree);
-        return dock;
+        if (BottomShown(tab)) _options.MessagesOpen = false;
+        else
+        {
+            _options.MessagesOpen = true;
+            _bottomTab = tab;
+            if (tab == "Messages") _unread = 0;
+        }
+        UpdatePanels();
     }
 
-    /// <summary>Clicking the active panel's icon collapses the side panel.</summary>
-    private void SetPanel(string name)
+    private void TogglePanel(Action toggle)
     {
-        _options.ActivePanel = ActivePanel == name ? "" : name;
-        if (_options.ActivePanel == "Messages") _unread = 0;
+        toggle();
         UpdatePanels();
     }
 
     private void UpdatePanels()
     {
-        for (var i = 0; i < Panels.Length; i++)
-        {
-            _panelViews[i].IsVisible = ActivePanel == Panels[i];
-            _railButtons[i].IsChecked = ActivePanel == Panels[i];
-        }
-        var libraries = ActivePanel == "Libraries";
-        _systemGrid.IsVisible = libraries;
-        _grid.IsVisible = !libraries && !_mopShown;
-        _mopInspector.IsVisible = !libraries && _mopShown;
-        _badge.IsVisible = _unread > 0;
-        _badgeText.Text = _unread.ToString();
-        _inspectorButton.IsChecked = _options.InspectorOpen;
+        if (_messagesView is null) return;
+        _bottomTabs[0].IsChecked = _bottomTab == "Messages";
+        _bottomTabs[1].IsChecked = _bottomTab == "Agent";
+        _bottomTabs[1].IsVisible = _options.AgentServerEnabled;
+        if (!_options.AgentServerEnabled) _bottomTab = "Messages";
+        _messagesView.IsVisible = _bottomTab == "Messages";
+        _agentView!.IsVisible = _bottomTab == "Agent";
+        _issues.IsVisible = _unread > 0;
+        _issuesText.Text = _unread.ToString();
+        _agentDot.IsVisible = _options.AgentServerEnabled;
         UpdatePanelLayout();
     }
 
     private void UpdatePanelLayout()
     {
         ReadPanelSizes();
-        var available = _width - 44 - 8;
-        var top = ActivePanel != "";
-        var insp = _options.InspectorOpen;
-        _options.SidePanelWidth = Math.Max(MinSide, _options.SidePanelWidth);
-        _options.InspectorHeight = Math.Max(MinInspectorHeight, _options.InspectorHeight);
-        var column = (top || insp) && available - _options.SidePanelWidth >= MinView;
-        _sideShown = column && top;
-        _inspShown = column && insp;
-        _sideCol.Width = new GridLength(column ? _options.SidePanelWidth : 0);
-        _sideRow.Height = new GridLength(_sideShown ? 1 : 0, GridUnitType.Star);
-        _sideRow.MinHeight = _sideShown ? 100 : 0;
-        // Alone in the column the Inspector takes all of it.
-        _inspRow.Height = !_inspShown ? new GridLength(0) : _sideShown ? new GridLength(_options.InspectorHeight) : new GridLength(1, GridUnitType.Star);
-        _inspRow.MinHeight = _inspShown ? MinInspectorHeight : 0;
-        _sideBox.IsVisible = _sideShown;
-        _tabStrip.IsVisible = _sideShown;
-        _railTabHost.IsVisible = !_sideShown;
-        _inspectorBox.IsVisible = _inspShown;
-        _sideSplitter.IsVisible = column;
-        _inspSplitter.IsVisible = _sideShown && _inspShown;
+        _options.ProjectPanelWidth = Math.Max(MinProject, _options.ProjectPanelWidth);
+        _options.PropertiesPanelWidth = Math.Max(MinProperties, _options.PropertiesPanelWidth);
+        _options.MessagesHeight = Math.Max(MinBottom, _options.MessagesHeight);
+        var proj = _options.ProjectPanelOpen;
+        var prop = _options.PropertiesPanelOpen;
+        double Free() => _width - (proj ? _options.ProjectPanelWidth + 4 : 0) - (prop ? _options.PropertiesPanelWidth + 4 : 0);
+        if (Free() < MinView) proj = false;
+        if (Free() < MinView) prop = false;
+        _projShown = proj;
+        _propShown = prop;
+        _bottomShown = _options.MessagesOpen;
+        _projCol.MinWidth = proj ? MinProject : 0;
+        _propCol.MinWidth = prop ? MinProperties : 0;
+        _projCol.Width = new GridLength(proj ? _options.ProjectPanelWidth : 0);
+        _propCol.Width = new GridLength(prop ? _options.PropertiesPanelWidth : 0);
+        _bottomRow.MinHeight = _bottomShown ? MinBottom : 0;
+        _bottomRow.Height = new GridLength(_bottomShown ? _options.MessagesHeight : 0);
+        _projBox.IsVisible = proj;
+        _projSplitter.IsVisible = proj;
+        _propBox.IsVisible = prop;
+        _propSplitter.IsVisible = prop;
+        _bottomBox.IsVisible = _bottomShown;
+        _bottomSplitter.IsVisible = _bottomShown;
     }
 
     private void ReadPanelSizes()
     {
-        if (_sideShown || _inspShown) _options.SidePanelWidth = _sideCol.Width.Value;
-        if (_sideShown && _inspShown) _options.InspectorHeight = _inspRow.Height.Value;
+        if (_projShown) _options.ProjectPanelWidth = _projCol.Width.Value;
+        if (_propShown) _options.PropertiesPanelWidth = _propCol.Width.Value;
+        if (_bottomShown) _options.MessagesHeight = _bottomRow.Height.Value;
     }
 
     /// <summary>Reads the panel sizes, the window bounds and the workspace back into Options before they are saved.</summary>
@@ -242,22 +235,22 @@ public partial class MainWindow
         _ => (node.GetType().Name, "", "node.entity"),
     };
 
-    /// <summary>In Machining the rows of entities and layers are shown read-only.</summary>
+    /// <summary>In a locked stage the rows of entities and layers are shown read-only.</summary>
     private List<PropertyRow> Locked(object node, List<PropertyRow> rows) =>
         !CadLocked || node is not (Entity or Layer) ? rows : rows.Select(r => new PropertyRow
         {
             Category = r.Category, Name = r.Name, Description = r.Description, Kind = r.Kind, Choices = r.Choices, Advanced = r.Advanced, Get = r.Get,
         }).ToList();
 
-    /// <summary>Shows one node, or the rows common to several nodes of the same type, in the Inspector.</summary>
+    /// <summary>Shows one node, or the rows common to several nodes of the same type, in Properties.</summary>
     private bool _mopShown;
 
     private void ShowInInspector(IReadOnlyList<object> nodes)
     {
         _mopShown = nodes.Count == 1 && nodes[0] is Mop;
         _mopInspector.Show(_ws, _mopShown ? (Mop)nodes[0] : null, this);
-        _grid.IsVisible = !_mopShown && ActivePanel != "Libraries";
-        _mopInspector.IsVisible = _mopShown && ActivePanel != "Libraries";
+        _grid.IsVisible = !_mopShown;
+        _mopInspector.IsVisible = _mopShown;
         if (_mopShown) _grid.Show(null);
         else if (nodes.Count == 1)
         {
@@ -274,11 +267,15 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ status bar
 
-    private readonly ToggleButton _snapGrid = new() { Content = "Grid" };
-    private readonly ToggleButton _snapObject = new() { Content = "Snap" };
+    private readonly ToggleButton _snapGrid = new() { Content = "Grid snap" };
+    private readonly ToggleButton _snapObject = new() { Content = "Object snap" };
     private readonly Button _unitsButton = new();
     private readonly TextBlock _zoom = new() { MinWidth = 48, TextAlignment = TextAlignment.Right };
     private readonly Control _busy = Icons.Of("busy", 14);
+    private readonly Button _issues = new() { IsVisible = false };
+    private readonly TextBlock _issuesText = new();
+    private readonly Button _agentDot = new() { IsVisible = false };
+    private readonly Avalonia.Controls.Shapes.Ellipse _agentLamp = new() { Width = 10, Height = 10 };
 
     private Control BuildStatusBar()
     {
@@ -299,6 +296,15 @@ public partial class MainWindow
         _busy.IsVisible = false;
         Segment(_busy, Dock.Left);
 
+        _agentLamp.Use(Avalonia.Controls.Shapes.Shape.FillProperty, "TextMuted");
+        _agentDot.Content = _agentLamp;
+        _agentDot.Click += (_, _) => ToggleBottom("Agent");
+        ToolTip.SetTip(_agentDot, "Agent");
+        Segment(_agentDot, Dock.Right);
+        _issues.Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { Icons.Of("sev.warning", 14), _issuesText } };
+        _issues.Click += (_, _) => ToggleBottom("Messages");
+        ToolTip.SetTip(_issues, "New errors and warnings");
+        Segment(_issues, Dock.Right);
         Segment(_zoom, Dock.Right);
         _coords.Margin = new Thickness(0);
         _coords.MinWidth = 190;
@@ -312,7 +318,7 @@ public partial class MainWindow
         _snapGrid.Click += (_, _) => Run("view.snapGrid");
         ToolTip.SetTip(_snapGrid, "Snap to grid (Ctrl+G)");
         Segment(_snapGrid, Dock.Right);
-        foreach (var b in new Button[] { _snapGrid, _snapObject, _unitsButton }) b.Classes.Add("subtle");
+        foreach (var b in new Button[] { _snapGrid, _snapObject, _unitsButton, _issues, _agentDot }) b.Classes.Add("subtle");
         return new Border { Child = bar, BorderThickness = new Thickness(0, 1, 0, 0) }.Use(Border.BackgroundProperty, "SurfaceRaised").Use(Border.BorderBrushProperty, "Divider");
     }
 

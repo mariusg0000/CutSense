@@ -1,5 +1,5 @@
-// WHAT: The main window (ui-workspace.md): header and workspace bar, rail with side panels, the drawing
-// view, the Inspector, and the segmented status bar.
+// WHAT: The main window (ui-stages.md): header, stage bar, Project and Properties panels, the drawing
+// view, the bottom Messages | Agent panel, and the segmented status bar.
 // HOW: The layout is built in code; behaviour is split over partial files (shell, panels, commands and menus, file
 // operations). All document logic is in Core (Workspace, PropertyRows, DrawTool); this file wires
 // events between the Workspace, the tree, the grid and the viewport and keeps the title, status
@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     private readonly Options _options;
     private readonly ViewportControl _view;
     private readonly DrawingTree _tree;
-    private readonly PropertyGrid _grid = new();
+    private readonly PropertyGrid _grid = new(compact: true);
     private readonly MopInspector _mopInspector = new();
     private readonly PropertyGrid _systemGrid = new();
     private readonly TextBlock _mode = new() { Text = "Ready", Margin = new Thickness(8, 0) };
@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         _state = state;
         _ws = state.Workspace;
         _options = state.Options;
-        _workspace = Math.Clamp(_options.ActiveWorkspace, 0, Workspaces.Length - 1);
+        _workspace = Math.Clamp(_options.ActiveWorkspace, 0, Stages.Length - 1);
         _view = new ViewportControl(_ws, _options);
         _tree = new DrawingTree(_ws);
         BuildTreeMenu();
@@ -75,7 +75,11 @@ public partial class MainWindow : Window
             foreach (var m in _ws.Messages) AddMessage(m);
         };
         Closing += OnClosing;
-        Closed += (_, _) => _agentServer?.Dispose();
+        Closed += (_, _) =>
+        {
+            if (_libraries is not null) { _libraries.ForceClose = true; _libraries.Close(); }
+            _agentServer?.Dispose();
+        };
         UpdateTitle();
         UpdateStatus();
         StartAgentServer();
@@ -87,6 +91,9 @@ public partial class MainWindow : Window
         var top = BuildShellTop();
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
+        var stageBar = BuildStageBar();
+        DockPanel.SetDock(stageBar, Dock.Top);
+        root.Children.Add(stageBar);
         var status = BuildStatusBar();
         DockPanel.SetDock(status, Dock.Bottom);
         root.Children.Add(status);
@@ -117,7 +124,7 @@ public partial class MainWindow : Window
         RefreshOutput();
         if (_regenerating) return;
         // Design edits stay fast: toolpaths regenerate on entering Machining or Output (SetWorkspace).
-        if (Workspaces[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.ContentRevision != _generatedRevision)
+        if (Stages[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.ContentRevision != _generatedRevision)
         {
             if (_options.AutoRegenerateToolpaths)
             {

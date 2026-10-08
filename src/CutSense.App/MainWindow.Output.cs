@@ -32,7 +32,7 @@ public partial class MainWindow
     private void RefreshOutput()
     {
         if (_outputPanel is null) return;
-        _outputPanel.IsVisible = Workspaces[_workspace].Id == "ws.output";
+        _outputPanel.IsVisible = Stages[_workspace].Id == "ws.output";
         _gcodeStatus.Text = _gcodeText is null ? "No gcode produced yet" : GcodeOutOfDate ? "Out of date: the drawing changed since Produce" : "Up to date";
         _gcodeBox.Text = _gcodeText ?? "";
     }

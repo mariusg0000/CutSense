@@ -1,10 +1,10 @@
-// WHAT: The default content of the drawing-view toolbox and the edit operations on its ordered list of command ids.
-// HOW: Pure list logic over Options.Toolboxes (one List<string> per workspace id); the UI calls these and rebuilds the buttons.
+// WHAT: The default content of the stage-bar toolbox and the edit operations on its ordered list of command ids.
+// HOW: Pure list logic over Options.Toolboxes (one List<string> per stage id); the UI calls these and rebuilds the buttons.
 namespace CutSense.Core.Session;
 
 public static class ToolboxLayout
 {
-    /// <summary>Default toolbox per workspace id.</summary>
+    /// <summary>Default toolbox per stage id.</summary>
     public static readonly Dictionary<string, string[]> Defaults = new()
     {
         ["ws.design"] = new[]
@@ -14,9 +14,9 @@ public static class ToolboxLayout
         },
         ["ws.machining"] = new[]
         {
-            "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "tab.auto", "mach.generate",
+            "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mach.generate",
         },
-        ["ws.output"] = new[] { "mach.produce", "mach.editGcode", "file.exportDxf" },
+        ["ws.output"] = Array.Empty<string>(),
     };
 
     public static Dictionary<string, List<string>> NewToolboxes() =>

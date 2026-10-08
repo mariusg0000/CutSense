@@ -1,6 +1,7 @@
 // WHAT: The Inspector (ui-workspace.md, Inspector): shows the rows of the selection under a header (icon,
 // object type, name), with a search field, a toolbar (sort, Basic/Advanced, help), collapsible
-// categories (state remembered per object type) and a help area for the focused row.
+// categories (state remembered per object type) and a help area for the focused row; the compact
+// mode of the Properties panel keeps only the header, Basic/Advanced and the categories.
 // HOW: Rows come from Core (PropertyRows.For or Options.Rows) and carry text getters/setters, so this
 // control only maps RowKind to an editor. An edit is committed on Enter or focus loss; invalid text
 // is reverted and reported through `Error`. Refresh re-reads the values without rebuilding the
@@ -33,15 +34,20 @@ public sealed class PropertyGrid : DockPanel
     private Func<List<PropertyRow>>? _source;
     private string _type = "";
 
-    public PropertyGrid()
+    /// <summary>The compact mode (Properties panel) drops the filter, A-Z, Help toggle and help area; row descriptions stay as label tooltips.</summary>
+    public PropertyGrid(bool compact = false)
     {
         var top = new StackPanel { Children = { _header, _search } };
         SetDock(top, Dock.Top);
         Children.Add(top);
         var toolbar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(4) };
-        toolbar.Children.Add(_sort);
+        if (!compact) toolbar.Children.Add(_sort);
         toolbar.Children.Add(_advanced);
-        toolbar.Children.Add(_helpToggle);
+        if (!compact) toolbar.Children.Add(_helpToggle);
+        else
+        {
+            _search.IsVisible = false;
+        }
         SetDock(toolbar, Dock.Top);
         Children.Add(toolbar);
         var helpBox = new Border
@@ -56,6 +62,7 @@ public sealed class PropertyGrid : DockPanel
         _advanced.IsCheckedChanged += (_, _) => Rebuild();
         _sort.IsCheckedChanged += (_, _) => Rebuild();
         _search.TextChanged += (_, _) => Rebuild();
+        helpBox.IsVisible = !compact;
         _helpToggle.IsCheckedChanged += (_, _) => helpBox.IsVisible = _helpToggle.IsChecked == true;
     }
 

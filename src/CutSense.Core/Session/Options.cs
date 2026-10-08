@@ -246,12 +246,14 @@ public sealed class Options
         if (RecentFiles.Count > 8) RecentFiles.RemoveRange(8, RecentFiles.Count - 8);
     }
 
-    // Window layout restored at the next start (ui-workspace.md, Main window layout); not shown as options.
+    // Window layout restored at the next start (ui-stages.md, Project and Properties panels); not shown as options.
     public int ActiveWorkspace { get; set; }
-    public string ActivePanel { get; set; } = "Browser";
-    public double SidePanelWidth { get; set; } = 340;
-    public bool InspectorOpen { get; set; } = true;
-    public double InspectorHeight { get; set; } = 360;
+    public bool ProjectPanelOpen { get; set; } = true;
+    public double ProjectPanelWidth { get; set; } = 260;
+    public bool PropertiesPanelOpen { get; set; } = true;
+    public double PropertiesPanelWidth { get; set; } = 340;
+    public bool MessagesOpen { get; set; }
+    public double MessagesHeight { get; set; } = 180;
 
     /// <summary>Main window bounds; a null position means not stored yet.</summary>
     public double? WindowX { get; set; }
@@ -260,7 +262,6 @@ public sealed class Options
     public double WindowHeight { get; set; } = 820;
     public bool WindowMaximized { get; set; }
     public Dictionary<string, List<string>> Toolboxes { get; set; } = ToolboxLayout.NewToolboxes();
-    public bool ShowWorkspaceBar { get; set; }
 
     /// <summary>Keys of the file this version does not know; written back unchanged.</summary>
     [JsonExtensionData]

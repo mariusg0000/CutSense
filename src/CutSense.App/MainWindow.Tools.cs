@@ -18,6 +18,7 @@ namespace CutSense.App;
 public partial class MainWindow
 {
     private TreeView _systemTree = new();
+    private LibrariesWindow? _libraries;
     private readonly HashSet<object> _systemOpen = new() { "Presets", "Tool Libraries" };
 
     private void DefineToolsCommands()
@@ -27,6 +28,13 @@ public partial class MainWindow
         Def("tools.browse", "Browse System Folder", null, () => OpenExternal(_ws.System?.Root ?? "", null));
         Def("tools.options", "Options...", null, () => _ = ShowOptions());
         Def("tools.reloadPosts", "Reload Post Processors", null, () => { _ws.ReloadPosts(); RebuildSystemTree(); _ws.Log(Severity.Info, "Post processors reloaded.", null, 2); });
+    }
+
+    private void OpenLibraries()
+    {
+        _libraries ??= new LibrariesWindow(BuildSystemTree(), _systemGrid);
+        if (!_libraries.IsVisible) _libraries.Show(this);
+        _libraries.Activate();
     }
 
     private void SaveSettings()

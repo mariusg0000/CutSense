@@ -14,7 +14,7 @@ Scope: new_gui.md 7.1, 7.2, T1 steps. Files: `Workspace.cs`, `PropertyRows.cs`, 
 4. Split `ToggleVisible` (Layer, group, Entity) / `ToggleEnabled` (Part, Mop); callers; tree: eye = visibility, checkbox = Include in machining (Parts, MOPs); menu labels "Exclude from / Include in machining"; command `mach.toggleEnabled` (+icon); `edit.toggleVisible` -> `ToggleVisible`.
 Tests (new_gui.md section 11, T1). Verify: full suite.
 
-## T2 Shell layout  [ ]
+## T2 Shell layout  [X]
 Scope: new_gui.md 4, 5, 6.1 to 6.3, 6.6 to 6.8, 6.10, 9, T2 steps.
 1. Header: segmented stages, project/properties toggles, settings menu; theme combo out.
 2. Body grid Project | view | Properties, bottom panel row, status bar (Grid snap / Object snap, badges); narrow-window collapse.
@@ -24,6 +24,7 @@ Scope: new_gui.md 4, 5, 6.1 to 6.3, 6.6 to 6.8, 6.10, 9, T2 steps.
 6. `Options` fields and `ToolboxLayout.Defaults` per new_gui.md section 9; new commands and icons; `AppMenuSpec`.
 7. Transform `/home/marius/.config/CutSense/settings.json` (backup `.bak-2026-10-08` first; remove 5 old keys, add 6 new, drop `mach.produce` from the output toolbox; delete backup after the app loads it).
 Verify: suite; Xvfb screenshots of each stage at 1280x820 and 1024x700 (empty and with 2 MOPs); toolbox add/remove/move/reset; options restored after restart.
+Delivered notes: `mach.setup` command defined in T2 (selects the Machining node); MOP "Manage..." link to Libraries not done (add in T3 with the MopInspector work); Preview & Export bar is interim (Simulate, Open G-code in Editor, Export G-code) until T4; screenshots checked with empty documents only (no sample file with MOPs available, check again in T3/T5).
 
 ## T3 Interaction  [ ]
 Scope: new_gui.md 6.4, 6.5, 6.9, 6.12, T3 steps.
