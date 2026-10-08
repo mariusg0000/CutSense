@@ -62,7 +62,7 @@ public partial class MainWindow
 
         var viewHost = new Grid();
         viewHost.Children.Add(_view);
-        viewHost.Children.Add(_prompt);
+        AddOverlays(viewHost);
         Place(viewHost, 3);
 
         Place(_inspSplitter, 4);
@@ -258,7 +258,6 @@ public partial class MainWindow
         ToolTip.SetTip(_snapGrid, "Snap to grid (Ctrl+G)");
         Segment(_snapGrid, Dock.Right);
         foreach (var b in new Button[] { _snapGrid, _snapObject, _unitsButton }) b.Classes.Add("subtle");
-        Segment(_promptBox, Dock.Right);
         return new Border { Child = bar, BorderThickness = new Thickness(0, 1, 0, 0) }.Use(Border.BackgroundProperty, "SurfaceRaised").Use(Border.BorderBrushProperty, "Divider");
     }
 

@@ -193,7 +193,7 @@ Progress:
 | U2 | Control styles and icons | done (committed) |
 | U3 | Shell and command search | done (committed) |
 | U4 | Panels and Inspector | done (committed) |
-| U5 | View overlays and HUD | not started |
+| U5 | View overlays and HUD | done (committed) |
 | U6 | Messages, notifications, dialogs | not started |
 | U7 | Acceptance and specify | not started |
 
@@ -240,3 +240,8 @@ P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, local
 - Status bar: busy indicator shows while a debounced regeneration is pending (generation itself is synchronous). Zoom percentage is refreshed on cursor move and status updates.
 - Panel layout uses Resized (not SizeChanged); Inspector, then side panel, hide when the view would drop below 480 px (stored state unchanged).
 - Messages panel is still the plain list (filter, copy, clear, toasts are U6); the rail badge counts unread errors/warnings.
+
+### U5 notes (deviations, for the U7 report)
+- Overlays live in MainWindow.Overlays.cs: palette (9 draw tools, left edge), view controls (fit, XY/XZ/YZ, perspective, grid, axis, toolpaths, stock; top right), HUD (prompt text, coordinate field, Finish, Cancel; bottom centre, visible only while a tool runs). Overlay buttons are not focusable so the view keeps focus.
+- The prompt box moved out of the status bar; typing digits/sign/@ while a tool runs focuses the HUD field.
+- view.toolpaths and view.perspective got distinct icons (were duplicates of polyline and stock).

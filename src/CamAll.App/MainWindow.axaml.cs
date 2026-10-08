@@ -30,8 +30,7 @@ public partial class MainWindow : Window
     private readonly TextBlock _mode = new() { Text = "Ready", Margin = new Thickness(8, 0) };
     private readonly TextBlock _notice = new TextBlock { Margin = new Thickness(8, 0) }.Use(TextBlock.ForegroundProperty, "Warning");
     private readonly TextBlock _coords = new() { Margin = new Thickness(8, 0), Text = "" };
-    private readonly TextBlock _prompt = new() { Margin = new Thickness(8, 4), IsHitTestVisible = false, FontSize = 14 };
-    private readonly TextBox _promptBox = new() { PlaceholderText = "Type coordinates: x, y or @dx, dy", MinWidth = 220 };
+    private readonly TextBlock _prompt = new();
     private readonly DispatcherTimer _regenerate = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private bool _regenerating;
     private int _generatedRevision = -1;
@@ -67,19 +66,6 @@ public partial class MainWindow : Window
         {
             _regenerate.Stop();
             if (_ws.Revision != _generatedRevision) RegenerateNow();
-        };
-        _promptBox.KeyDown += async (_, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                var ok = _view.ToolType(_promptBox.Text ?? "");
-                if (!ok) Notice("Not understood: " + _promptBox.Text);
-                _promptBox.Text = "";
-                e.Handled = true;
-                _view.Focus();
-            }
-            else if (e.Key == Key.Escape) { _promptBox.Text = ""; _view.Focus(); e.Handled = true; }
-            await Task.CompletedTask;
         };
         KeyDown += OnKeyDown;
         TextInput += OnTextInput;
@@ -160,13 +146,10 @@ public partial class MainWindow : Window
     private void UpdateStatus()
     {
         _mode.Text = _view.Tool is { } t ? t.Name : "Ready";
-        _prompt.Text = _view.Tool?.Prompt ?? "";
-        var text = Palette.View(_options, "ViewText");
-        _prompt.Foreground = new SolidColorBrush(Color.FromRgb(text.R, text.G, text.B));
+        RefreshHud();
         RefreshStatusSegments();
         if (_stale) _notice.Text = "Toolpaths out of date (Ctrl+T)";
         else if (_notice.Text == "Toolpaths out of date (Ctrl+T)") _notice.Text = "";
-        _promptBox.IsEnabled = _view.Tool is not null;
         RefreshBar();
     }
 
