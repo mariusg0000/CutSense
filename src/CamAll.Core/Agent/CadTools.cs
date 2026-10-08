@@ -105,7 +105,7 @@ public static class CadTools
                 if (AgentPolicy.IsBlocked(Norm(key))) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
                 var row = rows.FirstOrDefault(x => Norm(x.Name) == Norm(key)) ?? throw new ArgumentException($"{r} has no property {key}.");
                 if (row.IsReadonly) throw new ArgumentException($"Property {key} of {r} is read-only.");
-                if (value is null && !row.HasState) throw new ArgumentException($"Property {key} of {r} has no default to return to.");
+                if (value is null && row.Reset is null) throw new ArgumentException($"Property {key} of {r} has no default to return to.");
                 plan.Add((r, key, row, value));
             }
         }
@@ -113,7 +113,7 @@ public static class CadTools
         foreach (var (r, key, row, value) in plan)
         {
             var previous = row.Get();
-            if (value is null) row.SetState!(PropState.Inherit);
+            if (value is null) row.Reset!();
             else row.Set!(Text(value));
             changed.Add(new JsonObject { ["ref"] = r, ["property"] = key, ["previous"] = previous, ["value"] = row.Get() });
         }

@@ -33,6 +33,13 @@ public sealed class MopContext
         var def = MopSchema.Find(name) ?? throw new ArgumentException($"Unknown MOP property '{name}'.");
         var slot = Mop.Properties.Get(name);
         if (slot.State == PropState.Value && slot.Value is not null) return (slot.Value, "Own");
+        return ResolveInherited(name);
+    }
+
+    /// <summary>The value the property falls back to when it has no own value: preset, Auto or schema default.</summary>
+    public (object Value, string Source) ResolveInherited(string name)
+    {
+        var def = MopSchema.Find(name) ?? throw new ArgumentException($"Unknown MOP property '{name}'.");
         if (Presets.Value(Mop.Preset, name) is { } fromPreset) return (fromPreset, $"Preset:{Mop.Preset}");
         if (Auto(name) is { } auto) return (auto, "Auto");
         return (def.Default, "Schema");

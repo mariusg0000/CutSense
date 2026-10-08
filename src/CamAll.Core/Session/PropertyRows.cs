@@ -2,9 +2,10 @@
 // entity types, the Machining folder, Parts and MOPs (document-model.md, cad-entities.md,
 // cam-operations-common.md). Each row has category, help text, Basic/Advanced flag and an undoable setter.
 // HOW: Rows capture the object and the Workspace; setters go through Workspace.Set / Do so every edit
-// is one undo step. MOP property rows come from MopSchema and read the resolved value (explicit, style,
-// auto or default) through the MopContext; editing one stores an explicit Value, and the state menu
-// switches back to Default or Auto. The Advanced set and categories of MOP properties are fixed here.
+// is one undo step. MOP property rows come from MopSchema and read the resolved value (own, preset,
+// auto or default) through the MopContext; editing one stores an own Value and clearing the text (or
+// Reset) returns to the inherited one. The Advanced set, sections, units and visibility rules of MOP
+// properties are fixed here; the Tool rows list the library tools the MOP type accepts.
 using CamAll.Core.Cam;
 using CamAll.Core.Geometry;
 using CamAll.Core.Model;
@@ -27,7 +28,7 @@ public static class PropertyRows
 
     /// <summary>The rows to show: all in the Advanced view; in Basic only non-advanced ones and those with an explicit value.</summary>
     public static IEnumerable<PropertyRow> Visible(IEnumerable<PropertyRow> rows, bool advanced) =>
-        rows.Where(r => advanced || !r.Advanced || r.IsExplicit);
+        rows.Where(r => r.IsShown && (advanced || !r.Advanced || r.IsExplicit));
 
     /// <summary>Rows whose name or category contains the text (case-insensitive); empty text keeps all.</summary>
     public static IEnumerable<PropertyRow> Filter(IEnumerable<PropertyRow> rows, string text)
@@ -52,7 +53,10 @@ public static class PropertyRows
             common.Add(new PropertyRow
             {
                 Category = first.Category, Name = first.Name, Description = first.Description, Kind = first.Kind,
-                Choices = first.Choices, Advanced = first.Advanced,
+                Choices = first.Choices, Advanced = first.Advanced, Unit = first.Unit, Section = first.Section,
+                Visible = first.Visible, Placeholder = first.Placeholder,
+                IsOwn = first.IsOwn is null ? null : () => all.Any(r => r.IsOwn!()),
+                Reset = all.Any(r => r.Reset is null) ? null : () => { foreach (var r in all) r.Reset!(); },
                 Get = () => all.Select(r => r.Get()).Distinct().Count() == 1 ? first.Get() : "",
                 Set = all.Any(r => r.IsReadonly) ? null : t => { foreach (var r in all) r.Set!(t); },
             });
@@ -69,15 +73,15 @@ public static class PropertyRows
         Set = t => ws.Set(name, get, set, RowText.ParseNumber(t)),
     };
 
-    private static PropertyRow Str(Workspace ws, string cat, string name, string help, Func<string> get, Action<string> set, bool adv = false, bool multi = false) => new()
+    private static PropertyRow Str(Workspace ws, string cat, string name, string help, Func<string> get, Action<string> set, bool adv = false, bool multi = false, string section = "") => new()
     {
-        Category = cat, Name = name, Description = help, Kind = multi ? RowKind.MultiLine : RowKind.Text, Advanced = adv,
+        Category = cat, Name = name, Description = help, Kind = multi ? RowKind.MultiLine : RowKind.Text, Advanced = adv, Section = section,
         Get = get, Set = t => ws.Set(name, get, set, t),
     };
 
-    private static PropertyRow Flag(Workspace ws, string cat, string name, string help, Func<bool> get, Action<bool> set, bool adv = false) => new()
+    private static PropertyRow Flag(Workspace ws, string cat, string name, string help, Func<bool> get, Action<bool> set, bool adv = false, string section = "") => new()
     {
-        Category = cat, Name = name, Description = help, Kind = RowKind.Bool, Advanced = adv,
+        Category = cat, Name = name, Description = help, Kind = RowKind.Bool, Advanced = adv, Section = section,
         Get = () => RowText.Bool(get()),
         Set = t => ws.Set(name, get, set, RowText.ParseBool(t)),
     };
@@ -89,9 +93,9 @@ public static class PropertyRows
         Set = t => ws.Set(name, get, set, Enum.TryParse<T>(t, true, out var v) ? v : throw new FormatException($"'{t}' is not a valid {name}.")),
     };
 
-    private static PropertyRow Choice(Workspace ws, string cat, string name, string help, IReadOnlyList<string> choices, Func<string> get, Action<string> set, bool adv = false) => new()
+    private static PropertyRow Choice(Workspace ws, string cat, string name, string help, IReadOnlyList<string> choices, Func<string> get, Action<string> set, bool adv = false, string section = "") => new()
     {
-        Category = cat, Name = name, Description = help, Kind = RowKind.Choice, Advanced = adv, Choices = choices,
+        Category = cat, Name = name, Description = help, Kind = RowKind.Choice, Advanced = adv, Choices = choices, Section = section,
         Get = get, Set = t => ws.Set(name, get, set, t),
     };
 
@@ -334,7 +338,7 @@ public static class PropertyRows
         MopProp.LeadOutSpiralAngle, MopProp.LeadOutTangentRadius, MopProp.LeadOutFeedrate, MopProp.TabDistance, MopProp.TabMinimum,
         MopProp.TabMaximum, MopProp.TabSizeThreshold, MopProp.TabStyle, MopProp.TabUseLeadIns, MopProp.FinishStepoverAtTargetDepth,
         MopProp.SpiralFlatBase, MopProp.DrillLeadOut, MopProp.DrillLeadOutLength, MopProp.CustomScript, MopProp.Tolerance,
-        MopProp.FlatClearingStepOver, MopProp.InlayMargin, MopProp.InlayGap, MopProp.CustomMopHeader, MopProp.CustomMopFooter,
+        MopProp.CustomMopHeader, MopProp.CustomMopFooter,
         MopProp.RoughingClearance,
     };
 
@@ -357,27 +361,74 @@ public static class PropertyRows
         _ => "Cutting",
     };
 
+    private static readonly string[] SectionOrder = { "Header", "Tool", "Depth" };
+
+    private static int SectionRank(string section) =>
+        section switch { "Feeds and speeds" => 98, "More" => 99, _ => Array.IndexOf(SectionOrder, section) is var i and >= 0 ? i : 50 };
+
     private static List<PropertyRow> MopRows(Workspace ws, Mop mop)
     {
         var machining = ws.Drawing.Machining;
         var part = machining.PartOf(mop);
         var rows = new List<PropertyRow>
         {
-            Str(ws, "General", "Name", "Name of the MOP; it appears in the tree and in gcode comments.", () => mop.Name, v => mop.Name = v),
-            Flag(ws, "General", "Enabled", "Disabled MOPs produce no toolpath and no gcode.", () => mop.Enabled, v => mop.Enabled = v),
-            Choice(ws, "General", "Preset", "Preset that supplies the properties left inherited.", PresetNames(ws), () => mop.Preset, v => mop.Preset = v),
+            Str(ws, "General", "Name", "Name of the MOP; it appears in the tree and in gcode comments.", () => mop.Name, v => mop.Name = v, section: "Header"),
+            Flag(ws, "General", "Enabled", "Disabled MOPs produce no toolpath and no gcode.", () => mop.Enabled, v => mop.Enabled = v, section: "Header"),
+            Choice(ws, "General", "Preset", "Preset that supplies the properties left inherited.", PresetNames(ws), () => mop.Preset, v => mop.Preset = v, section: "Header"),
             Str(ws, "General", "Primitive IDs", "IDs of the source entities, comma separated.", () => string.Join(", ", mop.PrimitiveIds),
-                v => SetIds(mop.PrimitiveIds, v), adv: true),
+                v => SetIds(mop.PrimitiveIds, v), adv: true, section: "More"),
             Str(ws, "General", "Group IDs", "IDs of the source groups, comma separated; members are machined and membership changes are followed.", () => string.Join(", ", mop.GroupIds),
-                v => SetIds(mop.GroupIds, v), adv: true),
+                v => SetIds(mop.GroupIds, v), adv: true, section: "More"),
             Str(ws, "General", "Start Point", "Requested start of the operation as X, Y, Z; blank lets the generator choose.",
-                () => mop.StartPoint is { } s ? RowText.Point(s) : "", v => mop.StartPoint = string.IsNullOrWhiteSpace(v) ? null : RowText.ParsePoint(v), adv: true),
-            Str(ws, "General", "Tag", "Free notes stored with the MOP.", () => mop.Tag, v => mop.Tag = v, adv: true, multi: true),
+                () => mop.StartPoint is { } s ? RowText.Point(s) : "", v => mop.StartPoint = string.IsNullOrWhiteSpace(v) ? null : RowText.ParsePoint(v), adv: true, section: "More"),
+            Str(ws, "General", "Tag", "Free notes stored with the MOP.", () => mop.Tag, v => mop.Tag = v, adv: true, multi: true, section: "More"),
         };
         if (part is null) return rows;
         var ctx = ws.ContextFor(part, mop);
-        foreach (var def in MopSchema.For(mop.Type)) rows.Add(MopPropertyRow(ws, mop, ctx, def));
-        return rows;
+        var library = ws.ToolsFor(ctx);
+        foreach (var def in MopSchema.For(mop.Type))
+        {
+            if (def.Name == MopProp.ToolNumber) rows.Add(ToolRow(ws, mop, ctx, def, library, "Tool"));
+            else if (def.Name == MopProp.FlatClearingTool) rows.Add(ToolRow(ws, mop, ctx, def, library, "Flat Clearing Tool"));
+            else rows.Add(MopPropertyRow(ws, mop, ctx, def));
+        }
+        rows.Add(new PropertyRow
+        {
+            Category = "Tool", Section = "Tool", Name = "Tool Info", Kind = RowKind.Info,
+            Description = "Size and shape of the chosen tool, read from the tool library.",
+            Get = () => ToolInfo(ctx.ResolveTool(library).Entry),
+        });
+        return rows.Select((r, i) => (r, i)).OrderBy(x => SectionRank(x.r.Section)).ThenBy(x => x.i).Select(x => x.r).ToList();
+    }
+
+    private static string ToolInfo(Tool? t) => t is null ? "" : t.Profile == ToolProfile.VCutter
+        ? $"Ø{RowText.Number(t.Diameter)} · V {RowText.Number(t.VeeAngle)}°"
+        : $"Ø{RowText.Number(t.Diameter)} · {ToolLibrary.ProfileName(t.Profile)}";
+
+    /// <summary>A tool number property shown as a dropdown of library tool names; the flat clearing tool also offers None.</summary>
+    private static PropertyRow ToolRow(Workspace ws, Mop mop, MopContext ctx, PropDef def, ToolLibrary? library, string label)
+    {
+        var name = def.Name;
+        var optional = name == MopProp.FlatClearingTool;
+        var tools = (library?.Tools ?? new List<Tool>())
+            .Where(t => optional ? t.Profile is not (ToolProfile.VCutter or ToolProfile.Lathe or ToolProfile.Drill) : ToolFilter.Matches(mop.Type, t)).ToList();
+        string NameOf(object number) => (int)(double)number is var n && n != 0 && library?.Find(n) is { } t ? t.Name : optional ? "None" : "";
+        return new PropertyRow
+        {
+            Category = CategoryOf(name), Section = CategoryOf(name), Name = label, Description = MopHelp.Text(name), Kind = RowKind.Choice,
+            Choices = (optional ? new[] { "None" } : Array.Empty<string>()).Concat(tools.Select(t => t.Name)).ToList(),
+            Get = () => NameOf(ctx.Resolve(name)),
+            Placeholder = () => NameOf(ctx.ResolveInherited(name).Value),
+            Set = text =>
+            {
+                if (string.IsNullOrWhiteSpace(text)) { SetSlot(ws, mop, name, PropState.Inherit, label); return; }
+                var number = optional && text == "None" ? 0
+                    : (tools.FirstOrDefault(t => t.Name == text || t.Index.ToString() == text.Trim()) ?? throw new FormatException($"'{text}' is not a tool of the library.")).Index;
+                SetSlot(ws, mop, name, new PropSlotValue((double)number), label);
+            },
+            IsOwn = () => mop.Properties.Get(name).State == PropState.Value,
+            Reset = () => SetSlot(ws, mop, name, PropState.Inherit, label),
+        };
     }
 
     private static void SetIds(List<int> target, string text)
@@ -390,29 +441,71 @@ public static class PropertyRows
     private static PropertyRow MopPropertyRow(Workspace ws, Mop mop, MopContext ctx, PropDef def)
     {
         var name = def.Name;
+        var choices = EnumProps.TryGetValue(name, out var enumType) ? Enum.GetNames(enumType) : TextChoices.GetValueOrDefault(name) ?? Array.Empty<string>();
         var kind = def.Default switch
         {
             double => RowKind.Number,
             bool => RowKind.Bool,
-            _ when EnumProps.ContainsKey(name) || TextChoices.ContainsKey(name) => RowKind.Choice,
+            _ when choices.Length > 0 => choices.Length <= 3 ? RowKind.Segmented : RowKind.Choice,
             _ => RowKind.MultiLine,
         };
-        var choices = EnumProps.TryGetValue(name, out var enumType) ? Enum.GetNames(enumType) : TextChoices.GetValueOrDefault(name) ?? Array.Empty<string>();
+        var label = Spaced(name);
+        var adv = AdvancedMop.Contains(name);
         return new PropertyRow
         {
             Category = CategoryOf(name),
-            Name = Spaced(name),
+            Section = adv ? "More" : CategoryOf(name),
+            Name = label,
             Description = MopHelp.Text(name),
             Kind = kind,
             Choices = choices,
-            Advanced = AdvancedMop.Contains(name),
+            Advanced = adv,
+            Unit = UnitOf(name, ws.Drawing.Units),
+            Visible = VisibleRule(ctx, name),
             Get = () => Format(ctx.Resolve(name)),
-            Set = text => SetSlot(ws, mop, name, new PropSlotValue(Parse(def.Default, text)), Spaced(name)),
-            GetState = () => mop.Properties.Get(name).State,
-            SetState = state => SetSlot(ws, mop, name, state, Spaced(name)),
-            Inherited = () => ctx.ResolveWithSource(name).Source,
+            Placeholder = () => Format(ctx.ResolveInherited(name).Value),
+            Set = text => SetSlot(ws, mop, name, string.IsNullOrWhiteSpace(text) && kind != RowKind.Bool ? PropState.Inherit : new PropSlotValue(Parse(def.Default, text)), label),
+            IsOwn = () => mop.Properties.Get(name).State == PropState.Value,
+            Reset = () => SetSlot(ws, mop, name, PropState.Inherit, label),
         };
     }
+
+    private static readonly HashSet<string> LengthProps = new()
+    {
+        MopProp.ClearancePlane, MopProp.StockSurface, MopProp.TargetDepth, MopProp.DepthIncrement, MopProp.FinalDepthIncrement,
+        MopProp.CutWidth, MopProp.RoughingClearance, MopProp.LeadInTangentRadius, MopProp.LeadOutTangentRadius, MopProp.TabDistance,
+        MopProp.TabSizeThreshold, MopProp.TabHeight, MopProp.TabWidth, MopProp.FinishStepover, MopProp.HoleDiameter, MopProp.PeckDistance,
+        MopProp.RetractHeight, MopProp.DrillLeadOutLength, MopProp.Tolerance, MopProp.InlayMargin, MopProp.InlayGap, MopProp.Resolution,
+        MopProp.BoundaryMargin, MopProp.ClipMinX, MopProp.ClipMinY, MopProp.ClipMaxX, MopProp.ClipMaxY, MopProp.LatheLeadInLength, MopProp.LatheLeadOutLength,
+    };
+
+    private static string UnitOf(string name, Units units) => name switch
+    {
+        _ when LengthProps.Contains(name) => units == Units.Mm ? "mm" : "in",
+        MopProp.CutFeedrate or MopProp.PlungeFeedrate or MopProp.StepoverFeedrate or MopProp.LeadInFeedrate or MopProp.LeadOutFeedrate => units == Units.Mm ? "mm/min" : "in/min",
+        MopProp.LeadInSpiralAngle or MopProp.LeadOutSpiralAngle => "°",
+        MopProp.SpindleSpeed => "rpm",
+        MopProp.Dwell => "s",
+        MopProp.StepOver or MopProp.FlatClearingStepOver or MopProp.MaxCrossoverDistance => "× Ø",
+        _ => "",
+    };
+
+    /// <summary>Rows that apply only while another property has a given value; null means always shown.</summary>
+    private static Func<bool>? VisibleRule(MopContext ctx, string name) => name switch
+    {
+        MopProp.TargetDepth when ctx.Mop.Type == MopType.VCarve => () => ctx.GetString(MopProp.VCarveMode) == nameof(VCarveMode.Advanced),
+        MopProp.InlayMargin or MopProp.InlayGap => () => ctx.GetString(MopProp.InlayMode) != nameof(InlayMode.None),
+        MopProp.FlatClearingStepOver => () => ctx.GetDouble(MopProp.FlatClearingTool) > 0,
+        MopProp.LeadInSpiralAngle => () => ctx.GetString(MopProp.LeadInType) == nameof(LeadMoveType.Spiral),
+        MopProp.LeadInTangentRadius => () => ctx.GetString(MopProp.LeadInType) == nameof(LeadMoveType.Tangent),
+        MopProp.LeadInFeedrate => () => ctx.GetString(MopProp.LeadInType) != nameof(LeadMoveType.None),
+        MopProp.LeadOutSpiralAngle => () => ctx.GetString(MopProp.LeadOutType) == nameof(LeadMoveType.Spiral),
+        MopProp.LeadOutTangentRadius => () => ctx.GetString(MopProp.LeadOutType) == nameof(LeadMoveType.Tangent),
+        MopProp.LeadOutFeedrate => () => ctx.GetString(MopProp.LeadOutType) != nameof(LeadMoveType.None),
+        MopProp.TabDistance or MopProp.TabMinimum or MopProp.TabMaximum or MopProp.TabSizeThreshold or MopProp.TabHeight or MopProp.TabWidth
+            or MopProp.TabStyle or MopProp.TabUseLeadIns => () => ctx.GetString(MopProp.TabMethod) != nameof(TabMethod.None),
+        _ => null,
+    };
 
     private sealed record PropSlotValue(object Value);
 

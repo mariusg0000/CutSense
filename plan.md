@@ -123,7 +123,7 @@ Make MOP parameters simple, intuitive and ergonomic:
   - Female with None gives the warning.
 - Update `AcceptanceTests` Scenario9 to the flat tool.
 
-### T4 Core: inspector row model for MOPs  [ ]
+### T4 Core: inspector row model for MOPs  [X]
 - `Session/PropertyRow.cs`:
   - `RowKind.Segmented` and `RowKind.Info`.
   - New members: `Unit`, `Visible` (Func<bool>), `Placeholder` (the inherited value text), `IsOwn` (Func<bool>), `Reset` (Action) and `Section`.

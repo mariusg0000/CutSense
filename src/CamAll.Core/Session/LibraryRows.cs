@@ -93,13 +93,8 @@ public static class LibraryRows
             Advanced = PropertyRows.AdvancedMop.Contains(name),
             Get = () => preset.Properties.Get(name) is { State: PropState.Value, Value: { } v } ? PropertyRows.Format(v) : PropertyRows.Format(def.Default),
             Set = text => { preset.Properties.SetValue(name, PropertyRows.Parse(def.Default, text)); ws.MarkLibraryModified(lib); },
-            GetState = () => preset.Properties.Get(name).State,
-            SetState = state =>
-            {
-                if (state != PropState.Inherit) throw new ArgumentException("A Value needs a value.");
-                preset.Properties.SetInherit(name);
-                ws.MarkLibraryModified(lib);
-            },
+            IsOwn = () => preset.Properties.Get(name).State == PropState.Value,
+            Reset = () => { preset.Properties.SetInherit(name); ws.MarkLibraryModified(lib); },
         };
     }
 

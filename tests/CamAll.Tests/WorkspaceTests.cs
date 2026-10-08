@@ -155,15 +155,17 @@ public class WorkspaceTests
         var ws = NewWorkspace();
         var mop = ws.AddMop(MopType.Profile, new[] { AddCircle(ws) });
         var depth = Row(ws, mop, "Target Depth");
-        Assert.Equal(PropState.Inherit, depth.GetState!());
+        Assert.False(depth.IsOwn!());
         depth.Set!("-5");
         Assert.Equal("-5", depth.Get());
-        Assert.Equal(PropState.Value, depth.GetState!());
-        depth.SetState!(PropState.Inherit);
-        Assert.Equal(PropState.Inherit, depth.GetState!());
+        Assert.True(depth.IsOwn!());
+        depth.Reset!();
+        Assert.False(depth.IsOwn!());
         ws.UndoLast();
-        Assert.Equal(PropState.Value, depth.GetState!());
-        Assert.Equal("Schema", Row(ws, mop, "Cut Feedrate").Inherited!());
+        Assert.True(depth.IsOwn!());
+        depth.Set!("");
+        Assert.False(depth.IsOwn!());
+        Assert.Equal(depth.Placeholder!(), depth.Get());
     }
 
     [Fact]

@@ -210,7 +210,7 @@ public class AgentCadToolsTests
         PropertyRows.For(gui, guiMop).First(x => x.Name == "Target Depth").Set!("2.5");
         Assert.Equal(PropertyRows.For(gui, guiMop).First(x => x.Name == "Target Depth").Get(), PropertyRows.For(ws, mop).First(x => x.Name == "Target Depth").Get());
         await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"TargetDepth":null}}""");
-        Assert.False(PropertyRows.For(ws, mop).First(x => x.Name == "Target Depth").IsExplicit);
+        Assert.False(PropertyRows.For(ws, mop).First(x => x.Name == "Target Depth").IsOwn!());
     }
 
     [Fact]

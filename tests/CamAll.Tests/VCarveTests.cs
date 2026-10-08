@@ -284,4 +284,75 @@ public class VCarveTests
         Assert.Equal(5, cuts.Min(m => m.End.X), 6);
         Assert.All(cuts, m => Assert.InRange(m.End.X, 5 - 1e-6, 25 + 1e-6));     // inset 3 plus the 2 mm tool radius
     }
+
+    // ---------------------------------------------------------------- inspector rows
+
+    private static (CamAll.Core.Session.Workspace Ws, Mop Mop) RowsSetup()
+    {
+        var ws = new CamAll.Core.Session.Workspace();
+        var rect = Rect(20, 40);
+        ws.AddEntity(rect);
+        var mop = ws.AddMop(MopType.VCarve, new Entity[] { rect });
+        TestTools.Install(ws, mop, 12, ToolProfile.VCutter, 90);
+        return (ws, mop);
+    }
+
+    private static List<CamAll.Core.Session.PropertyRow> Shown(CamAll.Core.Session.Workspace ws, Mop mop) =>
+        CamAll.Core.Session.PropertyRows.For(ws, mop).Where(r => r.IsShown).ToList();
+
+    [Fact]
+    public void Rows_SectionOrderAndVisibilityFollowTheMode()
+    {
+        var (ws, mop) = RowsSetup();
+        var simple = Shown(ws, mop);
+        var order = simple.Select(r => r.Section).Distinct().ToList();
+        Assert.Equal(new[] { "Header", "Tool", "Depth" }, order.Take(3));
+        Assert.Equal(new[] { "Feeds and speeds", "More" }, order.TakeLast(2));
+        Assert.DoesNotContain(simple, r => r.Name == "Target Depth");
+        Assert.DoesNotContain(simple, r => r.Name is "Inlay Margin" or "Inlay Gap" or "Flat Clearing Step Over");
+        mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
+        mop.Properties.SetValue(MopProp.InlayMode, "Female");
+        var advanced = Shown(ws, mop);
+        Assert.Contains(advanced, r => r.Name == "Target Depth");
+        Assert.Contains(advanced, r => r.Name == "Inlay Margin");
+    }
+
+    [Fact]
+    public void Rows_ToolChoicesAreVCuttersAndInfoShowsTheTool()
+    {
+        var (ws, mop) = RowsSetup();
+        var rows = CamAll.Core.Session.PropertyRows.For(ws, mop);
+        var tool = rows.Single(r => r.Name == "Tool");
+        var library = ws.Libraries.Tools.First(t => t.Name == "Default-mm");
+        Assert.All(tool.Choices, c => Assert.Equal(ToolProfile.VCutter, library.Tools.First(t => t.Name == c).Profile));
+        Assert.Equal("Ø12 · V 90°", rows.Single(r => r.Name == "Tool Info").Get());
+        var flat = rows.Single(r => r.Name == "Flat Clearing Tool");
+        Assert.Equal("None", flat.Choices[0]);
+        Assert.DoesNotContain(flat.Choices.Skip(1), c => library.Tools.First(t => t.Name == c).Profile == ToolProfile.VCutter);
+    }
+
+    [Fact]
+    public void Rows_ClearingAFieldResetsItAndPlaceholderShowsTheInheritedValue()
+    {
+        var (ws, mop) = RowsSetup();
+        var row = CamAll.Core.Session.PropertyRows.For(ws, mop).Single(r => r.Name == "Depth Increment");
+        var inherited = row.Placeholder!();
+        row.Set!("0.7");
+        Assert.True(row.IsOwn!());
+        Assert.Equal("0.7", row.Get());
+        row.Set!("");
+        Assert.False(row.IsOwn!());
+        Assert.Equal(inherited, row.Get());
+        Assert.Equal("mm", row.Unit);
+        Assert.Equal(CamAll.Core.Session.RowKind.Segmented, CamAll.Core.Session.PropertyRows.For(ws, mop).Single(r => r.Name == "VCarve Mode").Kind);
+    }
+
+    [Fact]
+    public void Rows_FlatStepOverAppearsWithAFlatTool()
+    {
+        var (ws, mop) = RowsSetup();
+        Assert.DoesNotContain(Shown(ws, mop), r => r.Name == "Flat Clearing Step Over");
+        TestTools.InstallFlat(ws, mop, 3);
+        Assert.Contains(Shown(ws, mop), r => r.Name == "Flat Clearing Step Over");
+    }
 }
