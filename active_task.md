@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress, T0 next
+Status: in progress, T1 next
 
 ## Task
 Entity visibility (eye toggle on every CAD element, display-only) and entity groups (select, hide and machine a group as one unit; MOPs can reference groups).
@@ -11,7 +11,7 @@ Entity visibility (eye toggle on every CAD element, display-only) and entity gro
 - Previous plans (workspace modes, sticky tools) are complete and in git history.
 
 ## Workflow stage
-Plan written; compaction before T0.
+T0 done (design recorded); T1 next.
 
 ## Resources
 - Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99 with `/tmp/claude-1000/gui/start.sh` and `shot.sh`; close the app with Ctrl+Q.
@@ -19,4 +19,4 @@ Plan written; compaction before T0.
 - `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
 
 ## Next action
-After "Continue": delete `need_compaction.md`, do T0 (design in specs) per plan.md; commit; then compaction before T1.
+After "Continue": delete `need_compaction.md`, do T1 per plan.md; commit; then compaction before T2.

@@ -38,6 +38,8 @@ Plugins (P3) may add types ([cad-scripting.md](cad-scripting.md)).
 
 **Description:** (P1) The **Primitive IDs** property (Advanced view) lists the entity IDs the MOP is defined from. It can be edited as comma-separated numbers, by its ellipsis button, or by the context command **Select Drawing Objects**, which highlights the assigned objects in red, allows normal selection with Ctrl+click to add and remove, a click on empty space to clear, Enter or middle click to apply, and Esc to revert. Reassignment is needed when objects are added, when an object's ID changed through conversion, and after copying a MOP.
 
+A MOP can also reference **groups** (Group IDs property, Advanced view). Its sources are the listed entities plus the current members of the listed groups, resolved at each generation, so membership changes reach the toolpath on the next generation. Adding a MOP from a selection that contains whole groups references those groups and the remaining entities individually. A group that no longer exists gives the same warning as a missing source entity. See [document-model.md](document-model.md#-groups).
+
 **Acceptance:** after Select Drawing Objects with two circles chosen, Primitive IDs shows both IDs; Esc leaves the old list.
 
 ### [ ] MOP context-menu commands

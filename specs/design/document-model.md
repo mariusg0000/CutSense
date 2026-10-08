@@ -59,6 +59,26 @@ At least one layer (named "Default") and one Part exist in a new drawing. Entiti
 
 **Acceptance:** locked-layer entities cannot be picked with the mouse yet can be selected in the tree; Clear on a layer leaves the layer present and empty.
 
+### [ ] Entity visibility
+
+**Description:** (P1) Every entity has a **Visible** flag (default true), independent of its layer. An entity is drawn, picked, snapped to, counted in Zoom To Fit and Select All, printed and exported (DXF, STL) only when its layer and the entity itself are visible. Hiding is display-only: MOPs whose sources are hidden still generate toolpaths and gcode, so hiding never silently changes the output. The flag is saved with the entity (only when false) and toggled by the Browser eye, Space, the context menu and the Inspector; it is allowed in every workspace and is undoable.
+
+**Rationale:** hiding lets the user work on part of a busy drawing without deleting or moving layers; keeping toolpaths unaffected avoids gcode changing because of a view choice.
+
+**Acceptance:** hiding a circle removes it from the view, picking, print and export but its Profile MOP still produces the same gcode; a saved and reloaded file keeps the hidden state.
+
+**Approval:** approved 2026-10-08.
+
+### [ ] Groups
+
+**Description:** (P1) A group is a named set of entities handled as one unit. Membership is stored on the entity (one group per entity, one level, no nesting); a group may span layers and disappears when its last member leaves or is deleted. Group ids are never reused. Edit - Group (Ctrl+G) groups the selected entities (already grouped ones move to the new group); Edit - Ungroup (Ctrl+Shift+G) dissolves the groups of the selection; both are CAD edits (blocked in Machining) and undoable. Copies, clones and pasted entities are not grouped. Clicking or box-selecting a member in the view selects the whole group; the Browser lists groups under a top-level Groups node (eye, member count, rename with F2, members as children) and can select a single member. Hiding a group hides all its members; deleting a selected group deletes its members. MOPs can reference groups (see [cam-operations-common.md](cam-operations-common.md)). Saved files keep groups and memberships.
+
+**Rationale:** one toolpath can cover a set of shapes that belong together and keeps covering them when shapes are added to or removed from the group; a group is one unit for selection, visibility and machining.
+
+**Acceptance:** Ctrl+G on three circles then a click on one selects all three; Ctrl+Z restores the previous state; hiding the group hides all three; a Profile MOP on the group machines every member, including one added later; the file round-trips groups.
+
+**Approval:** approved 2026-10-08. Out of scope: nested groups, group colour or style, drag and drop of members in the Browser.
+
 ### [ ] Property value states (Default / Auto / Value)
 
 **Description:** (P1) Many MOP, Part, Machining, and Style properties have three states shown by an icon next to the name:

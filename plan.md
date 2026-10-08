@@ -31,7 +31,7 @@ Status: APPROVED 2026-10-08 (user "go"; the user left and asked for the best dec
 
 | Task | Content | Status |
 |---|---|---|
-| T0 | Design: record the requirements in `specs/design/` | pending |
+| T0 | Design: record the requirements in `specs/design/` | done |
 | T1 | Core: `Entity.Visible`, effective visibility everywhere, persistence, toggle with undo, Inspector row, tests | pending |
 | T2 | Core: groups model, persistence, group/ungroup/delete/copy rules with undo, selection expansion, tests | pending |
 | T3 | Core: MOP sources by group (`GroupIds`, `SourceIds`, generators, persistence, AddMop, Inspector), tests | pending |

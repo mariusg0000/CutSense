@@ -54,7 +54,7 @@ Rationale: every command stays reachable by name without a long menu bar, and ne
 
 **Description:** (P1) The document tree of [document-model.md](document-model.md) (Drawing, Layers, entities, Machining, Parts, MOPs), with a type icon per node, the layer colour swatch, a visibility eye toggle on layers, Parts and MOPs, and dimmed text for hidden or disabled items. A filter field at the top narrows the tree by name. Selecting items shows them in the Inspector and selects entities in the view. MOPs can be reordered by drag and drop. Double-click renames (also F2).
 
-**Acceptance:** typing a MOP name in the filter shows only matching nodes and their parents; clicking the eye on a layer hides its entities.
+**Acceptance:** typing a MOP name in the filter shows only matching nodes and their parents; clicking the eye on a layer hides its entities. Pending: an eye on every entity and group node, a top-level Groups node with member children, Hide/Show context commands, Space on any selected node including entities selected in the view, and Group/Ungroup commands (Ctrl+G, Ctrl+Shift+G) as specified in [document-model.md](document-model.md#-groups) (approved 2026-10-08).
 
 ### [X] Libraries panel
 

@@ -18,6 +18,8 @@ Implemented (P1 part, remaining parts not built): [cad-drawing-editing.md](../im
 **Description:** (P1) Every entity has:
 - **Tag:** general purpose multi-line text for notes or parameter data.
 - **Transform:** 4 x 4 matrix applied to the entity for rotation, translation and scaling about all three axes; identity means no transformation. The matrix is applied when the entity is drawn, measured, or used as a source. It is shown in the property grid as a 4 x 4 editor. Commands in [cad-editing.md](cad-editing.md) either change the stored coordinates or, for the "apply transformations" command, bake the matrix into the geometry.
+- **Visible:** display-only flag; see [document-model.md](document-model.md#-entity-visibility).
+- **Group:** the group the entity belongs to, if any; see [document-model.md](document-model.md#-groups).
 - ID, layer and type (read-only).
 - Double click on an entity in the view enters its edit mode (below). Enter or middle click accepts, Esc cancels.
 
