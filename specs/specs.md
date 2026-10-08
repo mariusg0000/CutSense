@@ -69,7 +69,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Platform
 
-- [~] [platform-agent-mcp.md](design/platform-agent-mcp.md) — Live agent access through an MCP server in the application: tools, change-detection diff, stable IDs, gcode exclusion, Agent panel.
+- [X] [platform-agent-mcp.md](design/platform-agent-mcp.md) — Live agent access through an MCP server in the application: tools, change-detection diff, stable IDs, gcode exclusion, Agent panel.
   Keywords: agent, mcp, llm, tools, diff, snapshot, live, interruption, libraries, gcode-exclusion
 - [P] [platform-architecture.md](design/platform-architecture.md) — Proposed layers, technology options, formats, scripting host, threading, rendering, and packaging.
   Keywords: architecture, layers, toolkit, geometry-kernel, json, scripting-host, threading, rendering, packaging, testing
@@ -131,6 +131,11 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [io-p2-formats.md](implemented/io-p2-formats.md) — STEP, Gerber and Excellon import and PDF printing with their limits.
   Keywords: step, gerber, excellon, import, print, pdf, triangulation, apertures, clipper, resolution
+
+### Platform
+
+- [platform-agent-mcp.md](implemented/platform-agent-mcp.md) — Delivered MCP agent server: pipeline, result kinds, tools, limits, gcode exclusion and Agent panel.
+  Keywords: agent, mcp, tools, diff, snapshot, interruption, limits, blocked, panel, history
 
 ### Ui
 
