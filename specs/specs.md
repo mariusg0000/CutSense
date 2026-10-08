@@ -19,7 +19,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: editing, move, rotate, mirror, array, offset, boolean, fillet, explode, transform
 - [~] [cad-entities.md](design/cad-entities.md) — Drawable entity types, their properties, mouse drawing, and helper commands that generate derived geometry.
   Keywords: entities, polyline, circle, arc, spline, text, region, point-list, bulge, generators
-- [ ] [cad-scripting.md](design/cad-scripting.md) — Script entity, script runtime contract, modules, animation, toolkit generators, and plugins.
+- [~] [cad-scripting.md](design/cad-scripting.md) — Script entity, script runtime contract, modules, animation, toolkit generators, and plugins.
   Keywords: scripting, script, runtime, plugin, toolkit, animation, modules, sandbox, extension, menu
 - [~] [cad-surface-bitmap.md](design/cad-surface-bitmap.md) — Triangle-mesh surfaces, their creation and editing commands, bitmap entities, vectorization, and heightmaps.
   Keywords: surface, mesh, bitmap, heightmap, extrude, slice, silhouette, vectorize, normals, projection
@@ -97,6 +97,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [cad-drawing-editing.md](implemented/cad-drawing-editing.md) — Drawing entities, mouse tools, edit commands, text outlines, and point list generators delivered in P1.
   Keywords: cad, entities, drawing, editing, text, skiasharp, clipper, point-list, offset, transform
+- [cad-scripting.md](implemented/cad-scripting.md) — C# script entity, drawing and layer scripts, composition, Script commands, error reporting.
+  Keywords: scripting, csharp, roslyn, entity, composition, errors, execute, explode, commands, sandbox
 - [cad-surface-bitmap.md](implemented/cad-surface-bitmap.md) — Surface entity, surface commands, bitmap entity with vectorization, shaded surface view.
   Keywords: surface, mesh, bitmap, heightmap, extrude, slice, silhouette, vectorize, shading, culling
 

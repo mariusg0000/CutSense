@@ -110,6 +110,7 @@ public static class PropertyRows
     {
         Str(ws, "General", "Name", "Name of the drawing; saved files are named after it.", () => d.Name, v => d.Name = v),
         Str(ws, "General", "Tag", "Free notes stored with the drawing.", () => d.Tag, v => d.Tag = v, multi: true),
+        Str(ws, "Script", "Script", "C# script text available to every script entity (helper functions).", () => d.Script, v => { d.Script = v; ws.RunScripts(); }, multi: true),
         Pick<Units>(ws, "General", "Drawing Units", "Unit of all coordinates (Mm or Inch). Changing it never alters the numbers.", () => d.Units, v => d.Units = v),
         Flag(ws, "Display", "Show Toolpaths", "Draw the generated toolpaths.", () => d.ShowToolpaths, v => d.ShowToolpaths = v),
         Flag(ws, "Display", "Show Rapids", "Draw rapid moves as dotted lines.", () => d.ShowRapids, v => d.ShowRapids = v),
@@ -127,6 +128,7 @@ public static class PropertyRows
         Str(ws, "General", "Name", "Name of the layer.", () => l.Name, v => l.Name = v),
         Str(ws, "General", "Colour", "Display colour of the layer, #RRGGBB.", () => RowText.Color(l.Color), v => l.Color = RowText.ParseColor(v)),
         Num(ws, "General", "Alpha", "Opacity of the layer from 0 (transparent) to 1.", () => l.Alpha, v => l.Alpha = Math.Clamp(v, 0, 1)),
+        Str(ws, "Script", "Script", "C# script text prepended to the script entities of this layer.", () => l.Script, v => { l.Script = v; ws.RunScripts(); }, multi: true),
         Num(ws, "General", "Pen Width", "Line width used for printing.", () => l.PenWidth, v => l.PenWidth = v, adv: true),
         Flag(ws, "General", "Visible", "Hidden layers are neither drawn nor selectable.", () => l.Visible, v => l.Visible = v),
         Flag(ws, "General", "Locked", "Entities of a locked layer cannot be picked in the drawing view.", () => l.Locked, v => l.Locked = v),
@@ -193,6 +195,13 @@ public static class PropertyRows
                 Num(ws, "Bitmap", "Smooth Pixels", "Maximum error in pixels of the simplified outline.", () => x.SmoothPixels, v => x.SmoothPixels = v),
                 Flag(ws, "Bitmap", "Display Bitmap", "Show the image.", () => x.DisplayBitmap, v => x.DisplayBitmap = v),
                 Flag(ws, "Bitmap", "Display Vectors", "Show the traced outlines.", () => x.DisplayVectors, v => x.DisplayVectors = v),
+            },
+            ScriptEntity x => new[]
+            {
+                Str(ws, "Script", "Script", "C# script; add generated entities to Self.Entities. Doc is the drawing.", () => x.Script,
+                    v => { x.Script = v; if (x.ExecuteOnUpdate) ws.RunScript(x); }, multi: true),
+                Flag(ws, "Script", "Execute On Update", "True runs the script when it changes; false runs it only on demand (Script - Run).", () => x.ExecuteOnUpdate, v => x.ExecuteOnUpdate = v),
+                Info("Script", "Entities", "Number of entities the script generated.", () => x.Entities.Count.ToString()),
             },
             RegionEntity x => new[] { Info("Geometry", "Holes", "Number of inner outlines.", () => x.Holes.Count.ToString()) },
             SplineEntity x => new[]

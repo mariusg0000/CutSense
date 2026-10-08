@@ -10,7 +10,7 @@ Project Status: development
 
 - CamAll is an independent CAD/CAM application that turns 2D/3D geometry into CNC gcode, with its own name, file format, and UI design.
 - Capabilities specified: 2D drawing and editing, 2.5D machining (profile, pocket, drill, engrave, V-carve with inlay), 3D surface machining, lathe turning, tool and style libraries, a macro-based post processor, nesting, gcode back-plotting, import/export (DXF, STL, 3DS, RAW, STEP, Gerber, gcode), scripting and plugins.
-- Current state: P1 (2D core), the redesigned UI shell and P2 (surfaces, bitmap, 3D Profile, STEP, Gerber, print, speeds and feeds calculator) are implemented in C# (`src/`) and tested; NC File back-plot and nesting and the (experimental) lathe MOP are implemented; rotary post wrapping is implemented; scripting and plugins are not built.
+- Current state: P1 (2D core), the redesigned UI shell and P2 (surfaces, bitmap, 3D Profile, STEP, Gerber, print, speeds and feeds calculator) are implemented in C# (`src/`) and tested; NC File back-plot and nesting and the (experimental) lathe MOP are implemented; rotary post wrapping is implemented; C# scripting (script entity) is implemented; plugins are not built.
 
 ## Operating Model
 
@@ -24,7 +24,7 @@ Project Status: development
 
 - Desired behavior: `specs/design/`. Delivered behavior (P1, P2) and known gaps: `specs/implemented/`. Design marks `[~]` mean part delivered.
 - Specifications are CutSense's own, written in original wording.
-- Technology: C# / .NET 10, Avalonia 12 chosen by the user on 2026-10-07 (viewport is Avalonia custom drawing, not OpenGL); other architecture items (geometry libraries, scripting language, formats) remain proposals marked pending in `specs/design/platform-architecture.md`.
+- Technology: C# / .NET 10, Avalonia 12 chosen by the user on 2026-10-07; scripts are C# via Roslyn (viewport is Avalonia custom drawing, not OpenGL); other architecture items (geometry libraries, scripting language, formats) remain proposals marked pending in `specs/design/platform-architecture.md`.
 
 ## Project Map
 

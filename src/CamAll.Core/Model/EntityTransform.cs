@@ -80,11 +80,22 @@ public static class EntityTransform
                 result = x.Duplicate();
                 result.Transform = total;
                 break;
+            case ScriptEntity x:
+                result = CopyScript(x);
+                result.Transform = total;
+                break;
             default:
                 throw new NotSupportedException($"Entity type {e.TypeName} cannot be transformed.");
         }
         result.Tag = e.Tag;
         return result;
+    }
+
+    private static ScriptEntity CopyScript(ScriptEntity x)
+    {
+        var copy = new ScriptEntity { Script = x.Script, ExecuteOnUpdate = x.ExecuteOnUpdate };
+        copy.Entities.AddRange(x.Entities.Select(Copy));
+        return copy;
     }
 
     private static bool IsTranslation(Matrix4 m) =>
@@ -155,6 +166,9 @@ public static class EntityTransform
                 break;
             case BitmapEntity x:
                 r = x.Duplicate();
+                break;
+            case ScriptEntity x:
+                r = CopyScript(x);
                 break;
             default:
                 throw new NotSupportedException($"Entity type {e.TypeName} cannot be copied.");

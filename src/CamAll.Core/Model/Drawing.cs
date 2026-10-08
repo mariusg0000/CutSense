@@ -28,6 +28,9 @@ public sealed class Layer
     public bool Visible { get; set; } = true;
     public bool Locked { get; set; }
     public string Tag { get; set; } = "";
+
+    /// <summary>Script text prepended to the scripts of the entities of this layer.</summary>
+    public string Script { get; set; } = "";
     public List<Entity> Entities { get; } = new();
     public JsonObject Extra { get; set; } = new();
     public int EntityCount => Entities.Count;
@@ -45,6 +48,9 @@ public sealed class Drawing
 
     public string Name { get; set; }
     public string Tag { get; set; } = "";
+
+    /// <summary>Script text prepended to every script entity of the drawing (helper functions).</summary>
+    public string Script { get; set; } = "";
     public Units Units { get; set; } = Units.Mm;
 
     public bool ShowToolpaths { get; set; } = true;

@@ -7,11 +7,11 @@ HOW: A script entity stores script text and a list of generated entities; MOPs u
 
 Drawing-time scripting (parametric geometry, copies, animation) and application plugins (new MOP types, tools, importers). Scripts do not generate gcode directly; that is the job of MOPs and the post processor ([gcode-postprocessor.md](gcode-postprocessor.md)). Plugin-provided MOP types follow [cam-operations-common.md](cam-operations-common.md).
 
-Approval (document scope): specification approved 2026-10-07; implementation not approved.
+Approval (document scope): specification approved 2026-10-07; implementation of the script entity, runtime and composition approved by the user ("continue until the app is complete", 2026-10-08), delivered in C# not Python: see [implemented/cad-scripting.md](../implemented/cad-scripting.md). Modules, animation, toolkit generators, editor and plugins are not delivered.
 
 ## Requirements
 
-### [ ] Script entity
+### [~] Script entity
 
 **Description:** (P3) A script entity behaves like other entities: it can be moved, rotated, copied and used as a MOP source, and MOPs pick up changes made by the script automatically. Created with Draw - Script object or the toolbar button, which inserts the text of the configuration option **Default Script Entity** ([config-system.md](config-system.md)). Properties:
 - **Script:** script text; edited in a text editor opened by the ellipsis, or by double clicking any entity the script created.
@@ -23,7 +23,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** a script adding a 7-sided polyline and a circle shows both; changing the script text regenerates them and refreshes dependent toolpaths; with Execute On Update false nothing changes until F5.
 
-### [ ] Script runtime and object model
+### [~] Script runtime and object model
 
 **Description:** (P3) Minimum contract exposed to scripts:
 - `this`: the current script entity; `this.Entities.Add(entity)` adds a generated entity.
@@ -38,7 +38,7 @@ The implementation may rename these members, as long as the capability set is pr
 
 **Acceptance:** the script from the reference examples, translated to the API names, makes 4 copies of entity 7 offset by 18 units along X; copies update when the source changes and the script re-runs.
 
-### [ ] Script composition and includes
+### [X] Script composition and includes
 
 **Description:** (P3) Before a script runs, the application builds the executed text as: internal header (imports of the common namespaces) + the drawing's **Script** property + the parent layer's **Script** property + the entity's script. The header makes user scripts short. Functions, classes and variables defined in the drawing or layer script are available to all script entities there. Scripts in the drawing and layer properties are edited from the properties of Drawing and Layer ([document-model.md](document-model.md)).
 

@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P3-4 committed (449 tests pass). Next: P3-5 Scripting (cad-scripting.md). One commit per task, compact between tasks.
+P3-5 committed (456 tests pass). Next: P3-6 Plugins (cad-scripting.md "Plugins"): assemblies from a plugins folder, menu items, MOP types minimal. One commit per task, compact between tasks.

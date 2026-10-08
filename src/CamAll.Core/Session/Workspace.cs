@@ -11,6 +11,7 @@ using CamAll.Core.Geometry;
 using CamAll.Core.Io;
 using CamAll.Core.Model;
 using CamAll.Core.Post;
+using CamAll.Core.Scripting;
 using System.Text.Json;
 
 namespace CamAll.Core.Session;
@@ -202,6 +203,7 @@ public sealed class Workspace
         Undo.Clear();
         Toolpaths.Clear();
         _selection.Clear();
+        RunScripts();
         Revision++;
         SelectionChanged?.Invoke();
         Changed?.Invoke();
@@ -246,6 +248,62 @@ public sealed class Workspace
         Revision++;
         Changed?.Invoke();
     }
+
+    /// <summary>False switches scripting off: nothing runs and the Script menu is hidden (cad-scripting.md).</summary>
+    public bool ScriptingEnabled { get; set; } = true;
+
+    /// <summary>Runs the script of `entity` and logs its print output and error; false on error (geometry kept).</summary>
+    public bool RunScript(ScriptEntity entity)
+    {
+        if (!ScriptingEnabled) return false;
+        return Report(ScriptRunner.Run(Drawing, entity), entity.Label);
+    }
+
+    /// <summary>Runs the script entities that execute on update (after a load or a change of a shared script).</summary>
+    public void RunScripts()
+    {
+        foreach (var e in Drawing.AllEntities.OfType<ScriptEntity>().Where(e => e.ExecuteOnUpdate)) RunScript(e);
+        Revision++;
+    }
+
+    /// <summary>Runs the selected script entities on demand (F5).</summary>
+    public void RunSelectedScripts()
+    {
+        foreach (var s in Selection.OfType<ScriptEntity>().ToList()) RunScript(s);
+        Dirty = true;
+        Revision++;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Runs a script file against the drawing; the drawing is marked changed.</summary>
+    public bool RunScriptFile(string path)
+    {
+        if (!ScriptingEnabled) return false;
+        var ok = Report(ScriptRunner.RunFile(Drawing, path), Path.GetFileName(path));
+        Dirty = true;
+        Revision++;
+        Changed?.Invoke();
+        return ok;
+    }
+
+    private bool Report(ScriptResult result, string source)
+    {
+        foreach (var line in result.Output) Post(Severity.Info, $"{source}: {line}"); // print output is never filtered
+        if (!result.Ok) Log(Severity.Error, $"{source}: {result.Error}");
+        return result.Ok;
+    }
+
+    /// <summary>Adds a script entity with `text` and runs it.</summary>
+    public ScriptEntity InsertScript(string text = DefaultScript)
+    {
+        var script = new ScriptEntity { Script = text };
+        RunScript(script);
+        AddEntity(script);
+        Select(new[] { script });
+        return script;
+    }
+
+    public const string DefaultScript = "// Add entities to Self.Entities, e.g. a circle:\nSelf.Entities.Add(new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 10 });\n";
 
     /// <summary>Adds a bitmap entity linked to the image at `path` (relative to the drawing file when it has one).</summary>
     public BitmapEntity InsertBitmap(string path)
@@ -467,6 +525,11 @@ public sealed class Workspace
     {
         var shown = severity == Severity.Error ? 0 : severity == Severity.Warning ? 1 : Math.Max(level, 2);
         if (shown > DiagnosticLevel) return;
+        Post(severity, text, mop);
+    }
+
+    private void Post(Severity severity, string text, Mop? mop = null)
+    {
         var message = new Message(_clock(), severity, text, mop);
         Messages.Add(message);
         MessageAdded?.Invoke(message);

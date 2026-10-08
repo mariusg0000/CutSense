@@ -90,6 +90,7 @@ public partial class MainWindow
                 new Sub("Slice", "surf.sliceX", "surf.sliceY", "surf.sliceZ"),
                 new Sub("More", "surf.invert", "surf.edges", "tools.heightmap")),
             new Group("Inspect", "info.measure", "info.extremas"),
+            new Group("Script", "script.insert", "script.run", "script.runFile"),
         }),
         ("ws.machining", "Machining", new[]
         {

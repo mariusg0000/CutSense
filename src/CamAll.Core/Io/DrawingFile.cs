@@ -31,6 +31,7 @@ public static class DrawingFile
             ["formatVersion"] = $"{MajorVersion}.{MinorVersion}",
             ["name"] = d.Name,
             ["tag"] = d.Tag,
+            ["script"] = d.Script,
             ["units"] = d.Units.ToString(),
             ["showToolpaths"] = d.ShowToolpaths,
             ["showRapids"] = d.ShowRapids,
@@ -58,6 +59,7 @@ public static class DrawingFile
         ["visible"] = l.Visible,
         ["locked"] = l.Locked,
         ["tag"] = l.Tag,
+        ["script"] = l.Script,
         ["entities"] = new JsonArray(l.Entities.Select(EntityToJson).ToArray()),
     });
 
@@ -92,6 +94,7 @@ public static class DrawingFile
                 o["source"] = x.Source; o["position"] = Pt(x.Position); o["width"] = x.Width; o["height"] = x.Height;
                 o["threshold"] = x.Threshold; o["invert"] = x.Invert; o["smoothing"] = x.Smoothing; o["smoothPixels"] = x.SmoothPixels;
                 o["displayBitmap"] = x.DisplayBitmap; o["displayVectors"] = x.DisplayVectors; break;
+            case ScriptEntity x: o["script"] = x.Script; o["executeOnUpdate"] = x.ExecuteOnUpdate; break;
             default: throw new NotSupportedException(e.GetType().Name);
         }
         return Merge(e.Extra, o);
@@ -111,6 +114,7 @@ public static class DrawingFile
         var d = new Drawing(Str(root, "name", ""));
         d.Layers.Clear();
         d.Tag = Str(root, "tag", "");
+        d.Script = Str(root, "script", "");
         d.Units = Enum.Parse<Units>(Str(root, "units", nameof(Units.Mm)));
         d.ShowToolpaths = Bool(root, "showToolpaths", true);
         d.ShowRapids = Bool(root, "showRapids", true);
@@ -143,6 +147,7 @@ public static class DrawingFile
             Visible = Bool(o, "visible", true),
             Locked = Bool(o, "locked", false),
             Tag = Str(o, "tag", ""),
+            Script = Str(o, "script", ""),
         };
         var entities = Take(o, "entities") as JsonArray ?? new JsonArray();
         layer.Extra = o;
@@ -214,6 +219,9 @@ public static class DrawingFile
                     Threshold = Num(o, "threshold", 0.5), Invert = Bool(o, "invert", false), Smoothing = Bool(o, "smoothing", true),
                     SmoothPixels = Num(o, "smoothPixels", 2), DisplayBitmap = Bool(o, "displayBitmap", true), DisplayVectors = Bool(o, "displayVectors", true),
                 };
+                break;
+            case "Script":
+                e = new ScriptEntity { Script = Str(o, "script", ""), ExecuteOnUpdate = Bool(o, "executeOnUpdate", true) };
                 break;
             default: throw new FileFormatException($"Unknown entity type '{type}'.");
         }

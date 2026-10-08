@@ -22,6 +22,7 @@ public static class EntityConvert
             RegionEntity x => x.Holes.Prepend(x.Outer).Select(Copy).ToList(),
             TextEntity x => TextOutline.Convert(x, tolerance),
             BitmapEntity x => x.Vectors(),
+            ScriptEntity x => x.Entities.SelectMany(c => ToPolylines(c, tolerance)).ToList(),
             SplineEntity x when x.ControlPoints.Count >= 2 => new List<Polyline> { FromPoints(x.Flatten(tolerance), closed: false) },
             _ => new List<Polyline>(),
         };
@@ -34,6 +35,8 @@ public static class EntityConvert
         var parts = new List<Entity>();
         switch (e)
         {
+            case ScriptEntity x:
+                return x.Entities.Select(c => EntityTransform.Bake(c, e.Transform)).ToList();
             case PolylineEntity x:
                 foreach (var s in x.Shape.Segments)
                 {

@@ -229,7 +229,8 @@ P3 (each task: design check in specs/design, code, tests, commit; compact betwee
 - P3-2 [done] Nesting (Core Nesting, NestPlacement, producer expansion, outlines; gaps in implemented/cam-nesting.md): grid, iso-grid, manual, point-list copies of a Part's MOPs (cam-nesting.md).
 - P3-3 [done] Lathe turning MOP (Core LatheGenerator, post ToMachine, Lathe post; gaps in implemented/cam-operations-lathe.md).
 - P3-4 [done] Rotary: post wrapping of an axis (gcode-postprocessor.md).
-- P3-5 Scripting and P3-6 plugins (cad-scripting.md).
+- P3-5 [done] Scripting: C# script entity via Roslyn, drawing/layer scripts, Script commands (gaps in implemented/cad-scripting.md).
+- P3-6 Plugins (cad-scripting.md).
 - P3-7 User-remappable shortcuts.
 - P3-8 Localisation.
 - P3-9 Specify: Implemented documents, Design marks, index, project-context.
