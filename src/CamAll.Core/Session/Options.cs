@@ -249,6 +249,8 @@ public sealed class Options
     public double SidePanelWidth { get; set; } = 280;
     public bool InspectorOpen { get; set; } = true;
     public double InspectorWidth { get; set; } = 300;
+    public List<string> Toolbox { get; set; } = new(ToolboxLayout.Default);
+    public bool ShowWorkspaceBar { get; set; }
 
     /// <summary>Keys of the file this version does not know; written back unchanged.</summary>
     [JsonExtensionData]

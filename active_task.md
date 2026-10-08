@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress, T0 done, T1 next
+Status: in progress, T1 done, T2 next
 
 ## Task
 Configurable toolbox: the overlay palette over the drawing becomes user-configurable (add, remove, reorder, persistent, minimal default); all commands reachable through an "All tools" dropdown; the top workspace bars become optional and hidden by default.
@@ -19,4 +19,4 @@ Plan approved. Compaction before T0 done at the boundary; then work T0..T4, one 
 - `malz_cad6.pdf` (reference manual, untracked) is not part of the task; do not commit it unless asked.
 
 ## Next action
-After "Continue": do T1 (Core ToolboxLayout, Options.Toolbox and ShowWorkspaceBar, tests), commit.
+After "Continue": do T2 (overlay from Options.Toolbox, All tools dropdown, view.workspaceBar toggle), commit. T1 API: static ToolboxLayout.Add/Remove/Move/Reset(List<string> ids,...) and Default.
