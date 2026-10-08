@@ -1,8 +1,9 @@
-// WHAT: Floating overlays of the drawing view (ui-workspace.md, Main window layout 5): the drawing
-// palette on the left edge, the view controls at the top right, and the command HUD at the bottom
+// WHAT: Floating overlays of the drawing view (ui-workspace.md, Main window layout 5): the
+// configurable toolbox on the left edge (Options.Toolbox, plus an "All tools" dropdown), the view controls at the top right, and the command HUD at the bottom
 // centre, shown only while a drawing command runs (prompt, coordinate field, Finish, Cancel).
 // HOW: The overlays sit in the same Grid as the view and reuse the command table (CommandButton), so
-// their checked/enabled state is refreshed by RefreshBar. Overlay buttons are not focusable, so the
+// their checked/enabled state is refreshed by RefreshBar. The toolbox wraps into further columns when the
+// view is too short. Overlay buttons are not focusable, so the
 // view keeps the keyboard focus; the HUD field takes it only when the user types a coordinate.
 using Avalonia;
 using Avalonia.Controls;
@@ -14,11 +15,6 @@ namespace CamAll.App;
 
 public partial class MainWindow
 {
-    private static readonly string[] PaletteTools =
-    {
-        "draw.polyline", "draw.line", "draw.arc", "draw.circle", "draw.rectangle", "draw.ellipse", "draw.spline", "draw.points", "draw.text",
-    };
-
     private static readonly string[] ViewTools =
     {
         "view.fit", "view.xy", "view.xz", "view.yz", "view.perspective", "view.grid", "view.axis", "view.toolpaths", "view.stock",
@@ -29,10 +25,62 @@ public partial class MainWindow
 
     private void AddOverlays(Grid host)
     {
-        host.Children.Add(Floating(PaletteTools, Orientation.Vertical, HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(8, 0, 0, 0)));
+        host.Children.Add(BuildToolbox());
         host.Children.Add(Floating(ViewTools, Orientation.Horizontal, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 8, 8, 0)));
         host.Children.Add(BuildHud());
         host.Children.Add(_toasts);
+    }
+
+    private readonly WrapPanel _toolbox = new() { Orientation = Orientation.Vertical, ItemSpacing = 2, LineSpacing = 2 };
+    private readonly List<Button> _toolboxButtons = new();
+
+    private Control BuildToolbox()
+    {
+        FillToolbox();
+        return new Border { Child = _toolbox, Padding = new Thickness(3), CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 8, 0, 8) }
+            .Use(Border.BackgroundProperty, "Overlay").Use(Border.BorderBrushProperty, "Divider");
+    }
+
+    /// <summary>Rebuilds the toolbox buttons from Options.Toolbox; ids no longer in the command table (plugins) are skipped.</summary>
+    private void RebuildToolbox()
+    {
+        _barButtons.RemoveAll(b => _toolboxButtons.Contains(b.Button));
+        FillToolbox();
+        RefreshBar();
+    }
+
+    private void FillToolbox()
+    {
+        _toolbox.Children.Clear();
+        _toolboxButtons.Clear();
+        foreach (var id in _options.Toolbox.Where(_cmds.ContainsKey))
+        {
+            var b = CommandButton(id);
+            b.Focusable = false;
+            _toolboxButtons.Add(b);
+            _toolbox.Children.Add(b);
+        }
+        _toolbox.Children.Add(AllToolsButton());
+    }
+
+    private Button AllToolsButton()
+    {
+        var b = new Button { Content = Icons.Of("app.more", 18), Focusable = false };
+        b.Classes.Add("subtle");
+        ToolTip.SetTip(b, "All tools");
+        var flyout = new MenuFlyout();
+        foreach (var (_, title, groups) in Workspaces)
+        {
+            var isLast = title == Workspaces[^1].Title && _pluginIds.Count > 0;
+            var subs = groups.Select(g => (object)new Sub(g.Caption, g.Items));
+            if (isLast) subs = subs.Append(new Sub("Plugins", _pluginIds.Cast<object>().ToArray()));
+            flyout.Items.Add(ToMenuItem(new Sub(title, subs.ToArray())));
+        }
+        flyout.Items.Add(new Separator());
+        foreach (var sub in AppMenuSpec().OfType<Sub>().Where(s => s.Title != "Recent Files")) flyout.Items.Add(ToMenuItem(sub));
+        flyout.Opening += (_, _) => RefreshMenu(flyout.Items);
+        b.Flyout = flyout;
+        return b;
     }
 
     private Control Floating(string[] ids, Orientation orientation, HorizontalAlignment h, VerticalAlignment v, Thickness margin)

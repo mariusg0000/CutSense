@@ -87,6 +87,7 @@ public partial class MainWindow
         Def("file.exit", "Exit", "Ctrl+Q", Close);
 
         // View
+        Def("view.workspaceBar", "Show Workspace Bar", null, () => { _options.ShowWorkspaceBar = !_options.ShowWorkspaceBar; _barHost.IsVisible = _options.ShowWorkspaceBar; }, null, () => _options.ShowWorkspaceBar);
         Def("view.fit", "Zoom To Fit", null, _view.ZoomFit);
         Def("view.reset", "Reset", "Home", _view.ResetView);
         Def("view.actual", "Zoom Actual Size", null, _view.ActualSize);
@@ -168,7 +169,7 @@ public partial class MainWindow
             "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible");
         yield return new Sub("View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
-            "view.snapGrid", "view.snapObject", "view.perspective", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
+            "view.snapGrid", "view.snapObject", "view.perspective", "view.workspaceBar", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
         yield return new Sub("Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "tools.reloadPosts");
         yield return new Sub("Help", "help.about");
         yield return "-";

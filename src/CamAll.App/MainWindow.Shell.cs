@@ -187,6 +187,7 @@ public partial class MainWindow
         }
         _barHost.BorderThickness = new Thickness(0, 1, 0, 1);
         _barHost.Use(Border.BorderBrushProperty, "Divider").Use(Border.BackgroundProperty, "SurfaceRaised");
+        _barHost.IsVisible = _options.ShowWorkspaceBar;
         SetWorkspace(_workspace);
 
         var top = new StackPanel();
