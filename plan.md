@@ -197,4 +197,31 @@ Progress:
 | U6 | Messages, notifications, dialogs | not started |
 | U7 | Acceptance and specify | not started |
 
-After U7: resume P2 (Bitmap entity, Mold, Back face, boundary extras, Gerber/Excellon, STEP, shaded view, printing, calculator, P2 Implemented docs), then P3.
+### U1 to U2 design notes
+
+- Core: `Theme` enum (Dark, Warm, Cool) and `Options.Theme`; the view colour options (`ViewBackgroundColor`, `ViewTextColor`, `GridColor`, `SelectColor`, `CutWidthColor`, `DefaultStockColor`, `ToolpathLineColor`, `ToolpathArcColor`, `ToolpathRapidColor`) become `Rgb?` (null = colour of the active theme); the options rows show an empty value for null.
+- Core: `Palette` = token name to `Rgb` for each theme (token list in [ui-theme](specs/design/ui-theme.md)), so the contrast test and the override resolution run in Core. App: a theme service converts the palette to Avalonia resources (brushes) and swaps them at runtime; controls reference them with `DynamicResource`.
+- Values: Dark = charcoal surfaces, blue accent; Warm = sand/paper surfaces, amber-terracotta accent; Cool = blue-grey surfaces, teal accent. The view background stays dark in all three, tinted per theme (Dark near-black, Warm deep umber, Cool deep blue-slate). Exact values are chosen in U1 and must pass the contrast test.
+- Icons (U2): Material Design Icons path data in one static class keyed by icon id; the command table gets an icon id per command.
+
+## Backlog after U7 (P2 remainder, P3)
+
+Delivered in P2 so far (committed, not yet documented in `specs/implemented/`): surface entity, mesh import (STL, 3DS, RAW/text) and STL export, wireframe view, 3D Profile (waterline and scanline roughing/finishing, bounding box/outline boundary, margin, gradient threshold, ball nose), surface commands (extrude, fill, slice, silhouette, invert, edges, project), bitmap-to-surface, heightmap generator, Side Profile for Profile MOP (slope, convex and concave radius).
+
+Known gaps of the delivered P2 part (to be closed or recorded as limits in `specs/implemented/` at the P2 Specify task):
+- Surface view is wireframe only (no shaded view, no backface culling option effect).
+- 3DS transform matrices are ignored; Fill ignores holes.
+- 3D Profile: ShapeOutline boundary treated as the bounding box; BullNose treated as flat; no Back face, Mold, Clip Area, boundary taper, Selected Shapes boundary, arc fitting, or additive mode.
+- Profile: Adjust Cut Width unsupported (warning).
+- Earlier P1 items still open: tab dragging in the view, Pocket collision detection, Inner/Outer Tab Scale, Corner Overcut, toolpath filter extras and direction/tab/start markers.
+
+P2 remainder, in this order:
+- P2-1 Bitmap entity (vectorization by threshold/invert/smoothing, relative path, convert to polylines).
+- P2-2 3D Profile extras: Back face, Mold, Clip Area, boundary options (Selected Shapes, taper), BullNose cutter, true ShapeOutline.
+- P2-3 Shaded surface view with backface culling.
+- P2-4 Gerber and Excellon import.
+- P2-5 STEP import (kernel choice pending in [platform-architecture](specs/design/platform-architecture.md)).
+- P2-6 Printing and calculator.
+- P2-7 Specify: Implemented documents for P2, Design marks, decision records, index, project-context.
+
+P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, localisation, user-remappable shortcuts; the open P1 items above are done where they fit. Each phase gets its own task list before work starts.
