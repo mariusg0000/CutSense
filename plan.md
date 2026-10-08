@@ -4,7 +4,7 @@ Objective: the flat clearing of a V-Carve MOP cuts in depth levels with its own 
 
 Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Project Status development.
 
-## T1 Core: property and levels  [ ]
+## T1 Core: property and levels  [X] (suite 650 passing)
 - `MopSchema`: `FlatClearingDepthIncrement` (V, default 0); `MopHelp` text; `PropertyRows`: Section "V-Carve", unit mm, visible only with Flat Clearing Tool.
 - `VCarveGenerator`: Simple with a flat tool and a flat region also runs `CarveOutline` at cap = limit (before the clearing). `ClearFlat` loops levels c = k * increment (then limit); remaining = `Shapes2D.Offset(region, -(2*limit - c) * t)`, skip when empty; centres = `Offset(region, -(c*t + r))` intersected with `Offset(remaining, +r)`; rings via `RegionFill` at Z = surface - c; one `PathWriter`, retract at the end.
 - Tests (`VCarveTests.cs`, from the design acceptance): levels Z -1/-2/-3; level -1 inside the region inset by 5; centres in x 4.5..15.5; increment 0 gives one pass; narrow island skipped at upper levels; V Depth Increment does not change clearing; no flat tool unchanged. Update existing tests that assumed a single pass.

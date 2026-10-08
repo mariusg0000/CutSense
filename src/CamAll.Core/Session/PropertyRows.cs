@@ -351,7 +351,7 @@ public static class PropertyRows
         _ when name.StartsWith("Tab") => "Holding tabs",
         _ when name.StartsWith("Custom") => "Custom gcode",
         MopProp.DrillingMethod or MopProp.HoleDiameter or MopProp.PeckDistance or MopProp.RetractHeight or MopProp.Dwell or MopProp.SpiralFlatBase or MopProp.DrillLeadOut or MopProp.DrillLeadOutLength => "Drilling",
-        MopProp.VCarveMode or MopProp.FlatClearingTool or MopProp.FlatClearingStepOver or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
+        MopProp.VCarveMode or MopProp.FlatClearingTool or MopProp.FlatClearingStepOver or MopProp.FlatClearingDepthIncrement or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
         MopProp.Profile3DMethod or MopProp.Resolution or MopProp.StartCorner or MopProp.ScanlineGradientThreshold or MopProp.RoughingFinishing => "3D Profile",
         MopProp.SideProfileMethod or MopProp.SideProfileValue or MopProp.AdjustCutWidth => "Side profile",
         MopProp.BoundaryMethod or MopProp.BoundaryMargin or MopProp.ClipMinX or MopProp.ClipMinY or MopProp.ClipMaxX or MopProp.ClipMaxY => "Boundary",
@@ -475,7 +475,7 @@ public static class PropertyRows
         MopProp.ClearancePlane, MopProp.StockSurface, MopProp.TargetDepth, MopProp.DepthIncrement, MopProp.FinalDepthIncrement,
         MopProp.CutWidth, MopProp.RoughingClearance, MopProp.LeadInTangentRadius, MopProp.LeadOutTangentRadius, MopProp.TabDistance,
         MopProp.TabSizeThreshold, MopProp.TabHeight, MopProp.TabWidth, MopProp.FinishStepover, MopProp.HoleDiameter, MopProp.PeckDistance,
-        MopProp.RetractHeight, MopProp.DrillLeadOutLength, MopProp.Tolerance, MopProp.InlayMargin, MopProp.InlayGap, MopProp.Resolution,
+        MopProp.RetractHeight, MopProp.DrillLeadOutLength, MopProp.Tolerance, MopProp.InlayMargin, MopProp.InlayGap, MopProp.FlatClearingDepthIncrement, MopProp.Resolution,
         MopProp.BoundaryMargin, MopProp.ClipMinX, MopProp.ClipMinY, MopProp.ClipMaxX, MopProp.ClipMaxY, MopProp.LatheLeadInLength, MopProp.LatheLeadOutLength,
     };
 
@@ -495,7 +495,7 @@ public static class PropertyRows
     {
         MopProp.TargetDepth when ctx.Mop.Type == MopType.VCarve => () => ctx.GetString(MopProp.VCarveMode) == nameof(VCarveMode.Advanced),
         MopProp.InlayMargin or MopProp.InlayGap => () => ctx.GetString(MopProp.InlayMode) != nameof(InlayMode.None),
-        MopProp.FlatClearingStepOver => () => ctx.GetDouble(MopProp.FlatClearingTool) > 0,
+        MopProp.FlatClearingStepOver or MopProp.FlatClearingDepthIncrement => () => ctx.GetDouble(MopProp.FlatClearingTool) > 0,
         MopProp.LeadInSpiralAngle => () => ctx.GetString(MopProp.LeadInType) == nameof(LeadMoveType.Spiral),
         MopProp.LeadInTangentRadius => () => ctx.GetString(MopProp.LeadInType) == nameof(LeadMoveType.Tangent),
         MopProp.LeadInFeedrate => () => ctx.GetString(MopProp.LeadInType) != nameof(LeadMoveType.None),

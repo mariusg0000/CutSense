@@ -56,7 +56,12 @@ public static class VCarveGenerator
         if (flatTool.Entry is null && ctx.GetEnum<InlayMode>(MopProp.InlayMode) == InlayMode.Female)
             path.Warnings.Add($"{ctx.Mop.Name}: a Female inlay needs a Flat Clearing Tool for its floor.");
         else if (flatTool.Entry is { } entry && flat.Count > 0)
-            ClearFlat(path, ctx, plan, flat, entry, surface - plan.Limit, tolerance);
+        {
+            // Simple mode has no outline pass of its own; the flat tool needs the sloped walls cut down to the floor first.
+            if (!plan.Advanced) CarveOutline(w, plan, plan.Limit, surface, tolerance);
+            w.Retract();
+            ClearFlat(path, ctx, plan, entry, surface, tolerance);
+        }
         path.Info.Add($"Depth {maxDepth:0.###}; toolpath length {path.CutLength:0.###}.");
         return path;
     }
@@ -250,7 +255,12 @@ public static class VCarveGenerator
         }
     }
 
-    private static void ClearFlat(Toolpath path, MopContext ctx, Plan plan, List<Polyline> flat, Tool tool, double z, double tolerance)
+    /// <summary>
+    /// Clears the flat floor in levels of FlatClearingDepthIncrement (0: one pass at the floor). At level c the V pass has left
+    /// the region inset by (2*limit - c)*tan(A/2); an empty remainder skips the level, so every island starts at its own height.
+    /// The tool centres stay clear of the sloped wall (inset c*tan(A/2) + r) and inside the remaining material widened by r.
+    /// </summary>
+    private static void ClearFlat(Toolpath path, MopContext ctx, Plan plan, Tool tool, double surface, double tolerance)
     {
         if (tool.Profile == ToolProfile.VCutter || tool.Profile == ToolProfile.Lathe)
         {
@@ -258,8 +268,8 @@ public static class VCarveGenerator
             return;
         }
         var radius = tool.Diameter / 2;
-        var area = Shapes2D.Offset(flat, -radius, tolerance);
-        if (area.Count == 0)
+        var floor = Shapes2D.Offset(plan.Region, -(plan.Limit * plan.TanHalf + radius), tolerance);
+        if (floor.Count == 0)
         {
             path.Warnings.Add($"{ctx.Mop.Name}: the Flat Clearing Tool is too wide for the flat area; it is not cleared.");
             return;
@@ -267,18 +277,33 @@ public static class VCarveGenerator
         var follow = new Toolpath();
         var w = new PathWriter(follow, ctx.GetDouble(MopProp.ClearancePlane), ctx.GetDouble(MopProp.MaxCrossoverDistance) * tool.Diameter);
         var step = Math.Max(ctx.GetDouble(MopProp.FlatClearingStepOver), 0.05) * tool.Diameter;
-        var tester = new Shapes2D.PointTester(Shapes2D.Offset(area, 2 * tolerance, tolerance), tolerance);
+        var increment = ctx.GetDouble(MopProp.FlatClearingDepthIncrement);
+        var levels = new List<double>();
+        if (increment > 0)
+            for (var k = 1; k * increment < plan.Limit - Eps; k++) levels.Add(k * increment);
+        levels.Add(plan.Limit);
+
         var first = true;
-        foreach (var piece in RegionFill.Fill(area, RegionFillStyle.OutsideOffsets, step, tolerance))
+        foreach (var c in levels)
         {
-            var shape = piece.Path;
-            if (w.Current is { } at && shape.Closed) shape = shape.RotateToLength(shape.Project(at, tolerance).Length);
-            var start = shape.Points[0].Position;
-            if (first || !tester.ContainsSegment(w.Current!.Value, start)) w.LinkTo(start, z);
-            else if (w.Current!.Value.DistanceTo(new Point3(start.X, start.Y, w.Current.Value.Z)) > 1e-9)
-                w.Line(new Point3(start.X, start.Y, z), FeedKind.Stepover);
-            first = false;
-            w.Follow(shape, z, FeedKind.Cut);
+            var remaining = Shapes2D.Offset(plan.Region, -(2 * plan.Limit - c) * plan.TanHalf, tolerance);
+            if (remaining.Count == 0) continue;
+            var area = Shapes2D.Offset(plan.Region, -(c * plan.TanHalf + radius), tolerance);
+            area = Shapes2D.IntersectRegions(area, Shapes2D.Offset(remaining, radius, tolerance), tolerance);
+            if (area.Count == 0) continue;
+            var z = surface - c;
+            var tester = new Shapes2D.PointTester(Shapes2D.Offset(area, 2 * tolerance, tolerance), tolerance);
+            foreach (var piece in RegionFill.Fill(area, RegionFillStyle.OutsideOffsets, step, tolerance))
+            {
+                var shape = piece.Path;
+                if (w.Current is { } at && shape.Closed) shape = shape.RotateToLength(shape.Project(at, tolerance).Length);
+                var start = shape.Points[0].Position;
+                if (first || !tester.ContainsSegment(w.Current!.Value, start)) w.LinkTo(start, z);
+                else if (w.Current!.Value.DistanceTo(new Point3(start.X, start.Y, w.Current.Value.Z)) > 1e-9)
+                    w.Line(new Point3(start.X, start.Y, z), FeedKind.Stepover);
+                first = false;
+                w.Follow(shape, z, FeedKind.Cut);
+            }
         }
         w.Retract();
         path.FollowUp = follow;

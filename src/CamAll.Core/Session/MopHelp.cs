@@ -66,6 +66,7 @@ public static class MopHelp
         [MopProp.VCarveMode] = "Simple: the tip follows the centre of each stroke and goes as deep as the stroke is wide. Advanced: the cutter follows the outline to the Target Depth; clear the inside with a flat tool.",
         [MopProp.FlatClearingTool] = "Flat end mill that clears the flat bottom the V cutter cannot reach. It runs after the V pass, with a tool change. None leaves the bottom uncleared.",
         [MopProp.FlatClearingStepOver] = "Spacing of the flat clearing passes, as a fraction of the flat tool diameter.",
+        [MopProp.FlatClearingDepthIncrement] = "Depth of each flat clearing level. 0 clears the whole floor in one pass. Separate from the Depth Increment, which is for the V cutter.",
         [MopProp.InlayMode] = "None: a normal carve. Female: the pocket. Male: the plug that fits into the pocket.",
         [MopProp.InlayMargin] = "Extra depth added to the inlay so the plug seats fully.",
         [MopProp.InlayGap] = "Clearance between the plug and the pocket.",

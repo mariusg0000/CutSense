@@ -180,6 +180,10 @@ public static class Shapes2D
     public static List<Polyline> UnionRegions(IReadOnlyList<Polyline> shapes, double tolerance) =>
         RegionBoolean(ClipType.Union, shapes, Array.Empty<Polyline>(), tolerance);
 
+    /// <summary>Region `a` restricted to region `b` (both nested as in UnionRegions); holes survive.</summary>
+    public static List<Polyline> IntersectRegions(IReadOnlyList<Polyline> a, IReadOnlyList<Polyline> b, double tolerance) =>
+        RegionBoolean(ClipType.Intersection, a, b, tolerance);
+
     /// <summary>Region `a` without region `b` (both nested as in UnionRegions); holes survive.</summary>
     public static List<Polyline> DifferenceRegions(IReadOnlyList<Polyline> a, IReadOnlyList<Polyline> b, double tolerance) =>
         RegionBoolean(ClipType.Difference, a, b, tolerance);

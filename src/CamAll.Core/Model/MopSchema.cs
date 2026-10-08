@@ -66,6 +66,7 @@ public static class MopProp
     public const string VCarveMode = nameof(VCarveMode);
     public const string FlatClearingTool = nameof(FlatClearingTool);
     public const string FlatClearingStepOver = nameof(FlatClearingStepOver);
+    public const string FlatClearingDepthIncrement = nameof(FlatClearingDepthIncrement);
     public const string InlayMode = nameof(InlayMode);
     public const string InlayMargin = nameof(InlayMargin);
     public const string InlayGap = nameof(InlayGap);
@@ -169,6 +170,7 @@ public static class MopSchema
         new(MopProp.VCarveMode, "Simple", V),
         new(MopProp.FlatClearingTool, 0.0, V),
         new(MopProp.FlatClearingStepOver, 0.4, V),
+        new(MopProp.FlatClearingDepthIncrement, 0.0, V),
         new(MopProp.InlayMode, "None", V),
         new(MopProp.InlayMargin, 5.0, V),
         new(MopProp.InlayGap, 0.1, V),

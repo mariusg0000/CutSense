@@ -72,7 +72,7 @@ public class VCarveTests
         var flat = TestTools.AddFlat(mop, 3);
         var t = Run(d, mop);
         Assert.Equal(flat, t.FollowUpTool);
-        Assert.Equal(none.CutLength, t.CutLength, 6);                           // the V path is unchanged
+        Assert.True(t.CutLength > none.CutLength);                              // Simple adds the outline pass that cuts the sloped walls down to the floor
         var follow = t.FollowUp!;
         Assert.All(follow.Moves.Where(m => m.Feed == FeedKind.Cut), m => Assert.Equal(-3, m.End.Z, 6));
         Assert.Contains(follow.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X - 4.5) < 0.01);
@@ -283,6 +283,42 @@ public class VCarveTests
         Assert.Contains(cuts, m => Math.Abs(m.End.X - 15) < 1);
         Assert.Equal(5, cuts.Min(m => m.End.X), 6);
         Assert.All(cuts, m => Assert.InRange(m.End.X, 5 - 1e-6, 25 + 1e-6));     // inset 3 plus the 2 mm tool radius
+    }
+
+    private static List<double> Levels(Toolpath t) =>
+        t.FollowUp!.Moves.Where(m => m.Feed == FeedKind.Cut).Select(m => Math.Round(m.End.Z, 6)).Distinct().OrderByDescending(z => z).ToList();
+
+    [Fact]
+    public void FlatClearing_RunsInLevelsOfItsOwnIncrement()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 60));
+        TestTools.AddFlat(mop, 3);
+        mop.Properties.SetValue(MopProp.FlatClearingDepthIncrement, 1.0);
+        var t = RunAdvanced(d, mop);
+        Assert.Equal(new List<double> { -1, -2, -3 }, Levels(t));
+        // Level -1: the wall slope puts the cut at inset 1, the 3 mm tool centre at 1 + 1.5 more.
+        Assert.All(t.FollowUp!.Moves.Where(m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 1) < 1e-6), m => Assert.InRange(m.End.X, 2.5 - 1e-6, 27.5 + 1e-6));
+    }
+
+    [Fact]
+    public void FlatClearing_ZeroIncrementIsOnePassAndVDepthIncrementIsIgnored()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 60));
+        TestTools.AddFlat(mop, 3);
+        mop.Properties.SetValue(MopProp.DepthIncrement, 1.0);
+        Assert.Equal(new List<double> { -3 }, Levels(RunAdvanced(d, mop)));
+    }
+
+    [Fact]
+    public void FlatClearing_NarrowIslandStartsAtItsOwnHeight()
+    {
+        // Wide block (30) and narrow block (10, x 50..60): the V pass leaves the narrow one nothing above level 2.
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 30), Rect(10, 30, 50));
+        TestTools.AddFlat(mop, 1);
+        mop.Properties.SetValue(MopProp.FlatClearingDepthIncrement, 1.0);
+        var moves = RunAdvanced(d, mop).FollowUp!.Moves.Where(m => m.Feed == FeedKind.Cut).ToList();
+        Assert.All(moves.Where(m => Math.Abs(m.End.Z + 1) < 1e-6), m => Assert.True(m.End.X < 30));
+        Assert.Contains(moves, m => Math.Abs(m.End.Z + 2) < 1e-6 && m.End.X > 50);
     }
 
     // ---------------------------------------------------------------- inspector rows
