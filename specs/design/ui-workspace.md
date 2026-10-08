@@ -163,6 +163,16 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 **Acceptance:** with a missing translation key the English text is shown.
 
+### [ ] Configurable toolbox
+
+**Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one for all workspaces. It lists command buttons (icon from the command definition). A minimal default set of 13 is shown at first start: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Profile, Pocket, Drill, Generate. The last button, **All tools**, opens a drop-down with every command, grouped as in the workspaces (plugin commands included), so no command is lost. The user can add a command (a picker with search over all commands), remove a button, move it up or down, and reset to the default, through "Customize toolbox..." and a right-click menu on any toolbox button. The toolbox is persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs stay in the title area.
+
+**Acceptance:** the default set is shown on first start; add, remove, move and reset survive a restart; every command is reachable from All tools; the toolbox stays inside the view; hiding the workspace bar frees its height.
+
+**Approval:** approved 2026-10-08 (user "go"; assumptions: one toolbox for all workspaces, edit = add/remove/reorder only, reorder by menu not drag and drop, no custom icon or label).
+
+Rationale: the bars use much vertical space and many commands are rarely used; keeping only the needed commands within reach, with the rest one dropdown away, frees space without removing functionality.
+
 ### [ ] Help and update check
 
 **Description:** (P1) Help opens the manual (F1). A check for new version downloads a tiny text file with the latest version number only; it can be run on demand and optionally at start (setting). No other data is transmitted.
