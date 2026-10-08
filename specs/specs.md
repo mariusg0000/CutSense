@@ -28,6 +28,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [~] [cam-ncfile-backplot.md](design/cam-ncfile-backplot.md) — NC File operation that includes and displays external gcode and converts its toolpaths to geometry.
   Keywords: ncfile, backplot, gcode, interpreter, toolpath, geometry, import, arcs, distance, inclusion
+- [ ] [cam-simulator.md](design/cam-simulator.md) — Material removal simulation on a 2.5D heightmap with OpenGL view, camera control and animated playback.
+  Keywords: simulator, heightmap, stock, opengl, camera, playback, gcode, tool, removal, rotation
 - [~] [cam-nesting.md](design/cam-nesting.md) — Repeating a Part's operations at grid, iso-grid, manual, or point-list positions with output ordering and rotary use.
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, rotary, tooling
 - [~] [cam-operations-2d.md](design/cam-operations-2d.md) — Profile, Pocket, Drill, and Engrave operations with their applicability matrix and specific behaviours.

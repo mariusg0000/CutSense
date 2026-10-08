@@ -1,21 +1,18 @@
 # Active Task
 
-Status: completed
+Status: in progress
 
-## Task
-Agent access: MCP server in CamAll.App so an external LLM agent edits the open document live, object by object; user actions interrupt and win; agent never writes gcode.
-
-## Class and plan
-- Class: feature (new component, public contract, data model: stable IDs), full Workflow.
-- Plan: `plan.md` (tasks T1..T8). Approved 2026-10-08 ("go"). Design recorded in `specs/design/platform-agent-mcp.md` (marks `[ ]`).
+## Request
+Material removal simulator (heightmap, OpenGL, from gcode, animated, free + axis rotation). Approved 2026-10-08 ("go, executa tot planul"). Scope and tasks: `plan.md`; design: `specs/design/cam-simulator.md`.
 
 ## Workflow stage
-T1..T8 done; request complete.
+Design recorded. Next: T1 (Core interpreter for simulation).
 
-## Resources
-- Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99.
-- Subagents: none.
-- `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
+## Subagents
+None.
+
+## Blockers
+None.
 
 ## Next action
-None.
+Delete need_compaction.md if present, then start T1 per plan.md. Each task close: tests pass, specs (T5 at end), update plan.md/active_task.md, commit, compact.
