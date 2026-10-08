@@ -9,6 +9,8 @@ File - Open, drag and drop, command line, File - Export, and the file dialogs of
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [document-session.md](../implemented/document-session.md)
+
 ## Requirements
 
 ### [ ] Open dispatch

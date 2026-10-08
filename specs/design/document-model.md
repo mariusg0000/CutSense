@@ -9,6 +9,8 @@ Covers the in-memory and on-disk structure of a drawing, plus drawing-level and 
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [document-session.md](../implemented/document-session.md)
+
 ## Requirements
 
 ### [ ] Document tree

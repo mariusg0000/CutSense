@@ -9,6 +9,8 @@ The Machining folder object and the Produce Gcode command family. Per-MOP settin
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [gcode-output.md](../implemented/gcode-output.md)
+
 ## Requirements
 
 ### [ ] Workflow

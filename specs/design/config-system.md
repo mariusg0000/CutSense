@@ -9,6 +9,8 @@ All options grouped by theme, each with phase, meaning, and a proposed default. 
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemented/ui-config-app.md)
+
 ## Requirements
 
 ### [ ] Options dialog and persistence

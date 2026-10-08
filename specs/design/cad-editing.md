@@ -9,6 +9,8 @@ HOW: Commands act on the current selection and use the prompt-driven interaction
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cad-drawing-editing.md](../implemented/cad-drawing-editing.md)
+
 ## Requirements
 
 ### [ ] Move

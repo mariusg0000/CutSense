@@ -9,6 +9,8 @@ Everything common to MOPs and Parts. Drawing-wide machining options and gcode cr
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../implemented/cam-p1-operations.md)
+
 ## Requirements
 
 ### [ ] MOP types

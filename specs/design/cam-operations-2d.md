@@ -9,6 +9,8 @@ All P1. Toolpaths are the tool centre path in the work plane, at depths from Sto
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../implemented/cam-p1-operations.md)
+
 ## Requirements
 
 ### [ ] Property applicability matrix

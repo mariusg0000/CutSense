@@ -10,7 +10,7 @@ Project Status: development
 
 - CamAll is an independent CAD/CAM application that turns 2D/3D geometry into CNC gcode, with its own name, file format, and UI design.
 - Capabilities specified: 2D drawing and editing, 2.5D machining (profile, pocket, drill, engrave, V-carve with inlay), 3D surface machining, lathe turning, tool and style libraries, a macro-based post processor, nesting, gcode back-plotting, import/export (DXF, STL, 3DS, RAW, STEP, Gerber, gcode), scripting and plugins.
-- Current state: specification phase only. No code exists.
+- Current state: P1 (2D core) is implemented in C# (`src/`) and tested; P2 (3D, mesh, bitmap), P3 (lathe), scripting, plugins, nesting and rotary are not built.
 
 ## Operating Model
 
@@ -22,14 +22,15 @@ Project Status: development
 
 ## Source Authority
 
-- Desired behavior: `specs/design/`. Nothing is implemented, so `specs/implemented/` is empty.
+- Desired behavior: `specs/design/`. Delivered P1 behavior and known gaps: `specs/implemented/`. Design marks `[~]` mean P1 part delivered.
 - Specifications are CutSense's own, written in original wording.
-- Technology: C# / .NET 8+, Avalonia UI, OpenGL (Silk.NET) chosen by the user on 2026-10-07; other architecture items (geometry libraries, scripting language, formats) remain proposals marked pending in `specs/design/platform-architecture.md`.
+- Technology: C# / .NET 10, Avalonia 12 chosen by the user on 2026-10-07 (viewport is Avalonia custom drawing, not OpenGL); other architecture items (geometry libraries, scripting language, formats) remain proposals marked pending in `specs/design/platform-architecture.md`.
 
 ## Project Map
 
 - `specs/specs.md`: on-demand index of Design, Implemented, and Decisions (not injected).
 - `specs/design/`: functional specifications by module (product, ui, document, cad, cam, gcode, io, config, utilities, acceptance, platform).
-- `specs/decisions/`: decision records (empty until implementation is documented).
+- `specs/implemented/`: delivered behavior by module; `specs/decisions/`: decision records.
+- `src/CamAll.Core` (logic, no UI), `src/CamAll.App` (Avalonia UI), `src/CamAll.Cli`, `tests/CamAll.Tests`, `publish.sh` (packaging).
 - `active_task.md`, `plan.md`: working context for the current multi-session task, including the source coverage matrix.
 

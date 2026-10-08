@@ -9,6 +9,8 @@ All P1. Sources are closed 2D shapes only. Open shapes, 3D lines, and surfaces a
 
 Approval (document scope): specification approved 2026-10-07 (V-Carve added to the scope and set to P1 by the user on 2026-10-07); implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../implemented/cam-p1-operations.md)
+
 ## Requirements
 
 ### [ ] V-Carve operation and sources

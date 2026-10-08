@@ -10,14 +10,14 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Acceptance
 
-- [ ] [acceptance-scenarios.md](design/acceptance-scenarios.md) — Nine end-to-end jobs from drawing to gcode with checkable depths, counts, and outputs.
+- [~] [acceptance-scenarios.md](design/acceptance-scenarios.md) — Nine end-to-end jobs from drawing to gcode with checkable depths, counts, and outputs.
   Keywords: acceptance, scenarios, stepper, plate, pocket, island, heightmap, waterline, back-face, vcarve
 
 ### Cad
 
-- [ ] [cad-editing.md](design/cad-editing.md) — Commands that change or derive geometry: transforms, arrays, offsets, booleans, fillets, and polyline and point-list editing.
+- [~] [cad-editing.md](design/cad-editing.md) — Commands that change or derive geometry: transforms, arrays, offsets, booleans, fillets, and polyline and point-list editing.
   Keywords: editing, move, rotate, mirror, array, offset, boolean, fillet, explode, transform
-- [ ] [cad-entities.md](design/cad-entities.md) — Drawable entity types, their properties, mouse drawing, and helper commands that generate derived geometry.
+- [~] [cad-entities.md](design/cad-entities.md) — Drawable entity types, their properties, mouse drawing, and helper commands that generate derived geometry.
   Keywords: entities, polyline, circle, arc, spline, text, region, point-list, bulge, generators
 - [ ] [cad-scripting.md](design/cad-scripting.md) — Script entity, script runtime contract, modules, animation, toolkit generators, and plugins.
   Keywords: scripting, script, runtime, plugin, toolkit, animation, modules, sandbox, extension, menu
@@ -30,41 +30,41 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: ncfile, backplot, gcode, interpreter, toolpath, geometry, import, arcs, distance, inclusion
 - [ ] [cam-nesting.md](design/cam-nesting.md) — Repeating a Part's operations at grid, iso-grid, manual, or point-list positions with output ordering and rotary use.
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, rotary, tooling
-- [ ] [cam-operations-2d.md](design/cam-operations-2d.md) — Profile, Pocket, Drill, and Engrave operations with their applicability matrix and specific behaviours.
+- [~] [cam-operations-2d.md](design/cam-operations-2d.md) — Profile, Pocket, Drill, and Engrave operations with their applicability matrix and specific behaviours.
   Keywords: profile, pocket, drill, engrave, islands, stepover, spiral, peck, depth, finishing
 - [ ] [cam-operations-3d.md](design/cam-operations-3d.md) — 3D Profile operation for surfaces: waterline and scanline methods, back face, molds, boundaries, additive mode.
   Keywords: three-dimensional, waterline, scanline, roughing, finishing, back-face, mold, boundary, tabs, resolution
-- [ ] [cam-operations-common.md](design/cam-operations-common.md) — Machining operations in general: types, source assignment, shared properties, and the Part object.
+- [~] [cam-operations-common.md](design/cam-operations-common.md) — Machining operations in general: types, source assignment, shared properties, and the Part object.
   Keywords: operations, parts, properties, primitive-ids, stock, depths, feedrates, clearance, tool, optimisation
 - [ ] [cam-operations-lathe.md](design/cam-operations-lathe.md) — Turning operation: profile lines, lathe-specific properties, stock and origin conventions, post and tool needs.
   Keywords: lathe, turning, radius, diameter, facing, roughing, finishing, stock, spindle, post-processor
-- [ ] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, flat areas, depth passes, and inlay.
+- [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, flat areas, depth passes, and inlay.
   Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, female, male, lettering, depth-limit
-- [ ] [cam-styles-libraries.md](design/cam-styles-libraries.md) — CAM styles with inheritance, style and tool libraries, tool properties, naming macros, and management.
+- [~] [cam-styles-libraries.md](design/cam-styles-libraries.md) — CAM styles with inheritance, style and tool libraries, tool properties, naming macros, and management.
   Keywords: styles, libraries, tools, inheritance, defaults, resolution, naming, macros, materials, cache
 - [ ] [cam-toolpath-features.md](design/cam-toolpath-features.md) — Lead in and out moves, holding tabs, tab scales, and side profiles.
   Keywords: lead-in, lead-out, spiral, tangent, holding-tabs, bridges, scale, slope, convex, concave
 
 ### Config
 
-- [ ] [config-system.md](design/config-system.md) — Global configuration options with defaults, persistence, and the system folder with path macros.
+- [~] [config-system.md](design/config-system.md) — Global configuration options with defaults, persistence, and the system folder with path macros.
   Keywords: configuration, options, defaults, system-folder, display, grid, colors, snapping, backups, tolerances
 
 ### Document
 
-- [ ] [document-model.md](design/document-model.md) — Drawing tree, units, identifiers, value states, templates, native file, backups, clipboard, and undo.
+- [~] [document-model.md](design/document-model.md) — Drawing tree, units, identifiers, value states, templates, native file, backups, clipboard, and undo.
   Keywords: document, layers, units, identifiers, value-states, templates, native-file, undo, clipboard, backups
 
 ### Gcode
 
-- [ ] [gcode-output.md](design/gcode-output.md) — From toolpaths to gcode files: Produce Gcode, rebuild policy, Machining options, editing, diagnostics.
+- [~] [gcode-output.md](design/gcode-output.md) — From toolpaths to gcode files: Produce Gcode, rebuild policy, Machining options, editing, diagnostics.
   Keywords: gcode, output, machining, rebuild, arc-center, plunge, velocity, headers, destination, diagnostics
-- [ ] [gcode-postprocessor.md](design/gcode-postprocessor.md) — User-configurable post processor: sections, macros, line numbering, rotary wrapping, and post-build hook.
+- [~] [gcode-postprocessor.md](design/gcode-postprocessor.md) — User-configurable post processor: sections, macros, line numbering, rotary wrapping, and post-build hook.
   Keywords: post-processor, macros, sections, line-numbers, rotary, wrap, codes, header, footer, controller
 
 ### Io
 
-- [ ] [io-formats.md](design/io-formats.md) — File types opened and exported, dispatch by extension, DXF, meshes, STEP, Gerber, bitmaps, and encoding.
+- [~] [io-formats.md](design/io-formats.md) — File types opened and exported, dispatch by extension, DXF, meshes, STEP, Gerber, bitmaps, and encoding.
   Keywords: import, export, dxf, stl, step, gerber, dispatch, drag-drop, encoding, formats
 
 ### Platform
@@ -79,9 +79,9 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
-- [ ] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
+- [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
   Keywords: viewport, rotate, pan, zoom, planes, selection, snapping, toolpaths, filter, printing
-- [ ] [ui-workspace.md](design/ui-workspace.md) — Main window, trees, property grid, menus, toolbar, messages, shortcuts, localisation, and help.
+- [~] [ui-workspace.md](design/ui-workspace.md) — Main window, trees, property grid, menus, toolbar, messages, shortcuts, localisation, and help.
   Keywords: workspace, trees, property-grid, menus, toolbar, messages, shortcuts, localisation, help, layout
 
 ### Utilities
@@ -91,8 +91,32 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ## Implemented
 
-No documents yet: nothing is implemented.
+### Cad
+
+- [cad-drawing-editing.md](implemented/cad-drawing-editing.md) — Drawing entities, mouse tools, edit commands, text outlines, and point list generators delivered in P1.
+  Keywords: cad, entities, drawing, editing, text, skiasharp, clipper, point-list, offset, transform
+
+### Cam
+
+- [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, styles, and tool libraries, with known gaps.
+  Keywords: cam, profile, pocket, drill, engrave, vcarve, styles, tools, depth, toolpath
+
+### Document
+
+- [document-session.md](implemented/document-session.md) — Document model, JSON file, Workspace session, undo, tree commands, MOP clipboard, and DXF exchange.
+  Keywords: document, session, workspace, undo, json, layers, parts, clipboard, dxf, tree
+
+### Gcode
+
+- [gcode-output.md](implemented/gcode-output.md) — Post processor and gcode production for MOPs, Parts, and the whole machining.
+  Keywords: gcode, post, processor, macros, output, tools, canned, deterministic, backup, destination
+
+### Ui
+
+- [ui-config-app.md](implemented/ui-config-app.md) — Avalonia main window, trees, property grid, viewport, options, and packaging.
+  Keywords: ui, avalonia, viewport, property-grid, options, settings, system-folder, menus, packaging, tree
+
 
 ## Decisions
 
-- [decisions/](decisions/) — Significant architectural choices recorded after implementation; empty until then.
+- [decisions/](decisions/) — Significant architectural choices recorded after implementation (viewport rendering, text outlines, DXF version, options storage).

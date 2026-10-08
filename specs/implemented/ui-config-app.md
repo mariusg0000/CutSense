@@ -1,0 +1,15 @@
+# Application UI and configuration
+
+WHAT: The Avalonia main window (menus, toolbar, Drawing and System trees, property grid, viewport, message window) and the options system.
+HOW: UI is built in code, no MVVM. The viewport is a custom-drawn Avalonia control. A shared `PropertyRow` model feeds the entity, MOP, options, style and tool grids. Options persist as `settings.json` in the system folder, found through a pointer file in the app-data folder.
+
+## Scope
+
+P1 delivered: viewport with views, snaps, grid, selection; tool-based drawing and editing; Drawing tab tree with context menu, F2 rename and MOP clipboard; System tab with libraries; Options window; units switch with a default prompt; gcode editing. Not delivered: toolpath view filter extras, direction/tab/start-point markers, drag reordering of MOPs (Move up/down in the context menu instead), check for new version, WorkerThreads.
+
+## References
+
+- `src/CamAll.App/`, `src/CamAll.Core/Session/Options.cs`, `PropertyRows.cs`
+- Packaging: `publish.sh` (self-contained linux-x64 and win-x64 into `dist/`)
+- Design: [ui-workspace.md](../design/ui-workspace.md), [ui-viewport.md](../design/ui-viewport.md), [config-system.md](../design/config-system.md)
+- Decisions: [render](../decisions/2026-10-08-0900-ui-viewport-avalonia-custom-render-opengl-skia.md), [options](../decisions/2026-10-08-0900-config-options-pointer-file-settings-system-folder.md)

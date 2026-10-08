@@ -9,6 +9,8 @@ Nine scenarios, eight general end-to-end jobs and one for V-Carve. They cover P1
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../implemented/cam-p1-operations.md)
+
 ## Requirements
 
 ### [ ] Scenario 1: stepper mounting plate (P1)

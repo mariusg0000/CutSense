@@ -9,6 +9,8 @@ Entity data and the interactive draw/edit gestures. Entities live in layers. Com
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [cad-drawing-editing.md](../implemented/cad-drawing-editing.md)
+
 ## Requirements
 
 ### [ ] Common entity properties

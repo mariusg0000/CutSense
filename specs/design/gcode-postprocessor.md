@@ -9,6 +9,8 @@ Post processor structure, macros, and management. The file format is a CamAll-ow
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
+Implemented (P1 part, remaining parts not built): [gcode-output.md](../implemented/gcode-output.md)
+
 ## Requirements
 
 ### [ ] Management
