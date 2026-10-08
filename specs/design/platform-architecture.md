@@ -62,7 +62,7 @@ The engines and the document model form a library with no UI dependency, driven 
 
 ### [P] Threading and responsiveness
 
-**Description:** Toolpath generation and long file operations run on worker threads (count from **Worker Threads**, [config-system.md](config-system.md)), report progress, and are cancellable; the UI thread only reads immutable snapshots of toolpaths. Results must be independent of thread count and scheduling. The document model is accessed by commands on the UI thread only; generators work on copies of the entities they need.
+**Description:** Toolpath generation and long file operations run on worker threads (count from **Worker Threads**, [config-system.md](config-system.md)), report progress, and are cancellable; the UI thread only reads immutable snapshots of toolpaths. Results must be independent of thread count and scheduling. The document model is accessed by commands on the UI thread only; generators work on copies of the entities they need. Agent calls arriving through the MCP server follow the same rule ([platform-agent-mcp.md](platform-agent-mcp.md)).
 
 **Acceptance:** starting a long 3D generation and then moving the view keeps the UI responsive; cancelling stops within one second; generation with 1 and 8 workers gives identical toolpaths.
 
