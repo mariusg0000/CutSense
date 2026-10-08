@@ -23,10 +23,10 @@ Rationale: the first layout (menu bar of ten long menus, one row of text buttons
 3. **Activity rail:** a narrow vertical strip at the far left with icon buttons for the side panels **Browser**, **Libraries**, **Messages** (with an unread count badge). Clicking the active panel's icon collapses the side panel.
 4. **Side panel:** left of the view, shows the selected rail panel; resizable, minimum width 260 px. Above the rail and the side panel, stretched over their full width, the tab strip (tabs **Design**, **Machining**, **Output** and the Active Tool button).
 5. **Drawing view:** the 3D view (see [ui-viewport.md](ui-viewport.md)) with floating overlays: the toolbox of the active tab (left edge), the view controls (top right), and the command HUD (bottom centre, only while a command runs).
-6. **Inspector:** right of the view, properties of the current selection; resizable and collapsible.
+6. **Inspector:** in the left column below the side panel (vertical splitter between them), properties of the current selection; resizable and collapsible.
 7. **Status bar:** see Status bar.
 8. **Context menu:** right-click in the view, the Browser, or the Inspector; entries depend on the target.
-Panel widths, collapsed states, the active rail panel, and the active workspace are restored at the next start. The window is usable down to 1024 x 700: workspace command groups that do not fit collapse into an overflow button; side panel and Inspector collapse before the view shrinks below 480 px wide.
+Panel width, Inspector height, collapsed states, the active rail panel, the active workspace, and the window position, size and maximized state are restored at the next start. The window is usable down to 1024 x 700: workspace command groups that do not fit collapse into an overflow button; the left column (side panel and Inspector) collapses before the view shrinks below 480 px wide.
 
 **Acceptance:** at 1280 x 820 and at 1024 x 700 all regions are visible and no command is clipped without an overflow button; panel widths survive a restart.
 

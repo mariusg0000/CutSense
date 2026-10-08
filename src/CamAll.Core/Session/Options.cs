@@ -249,9 +249,16 @@ public sealed class Options
     // Window layout restored at the next start (ui-workspace.md, Main window layout); not shown as options.
     public int ActiveWorkspace { get; set; }
     public string ActivePanel { get; set; } = "Browser";
-    public double SidePanelWidth { get; set; } = 280;
+    public double SidePanelWidth { get; set; } = 340;
     public bool InspectorOpen { get; set; } = true;
-    public double InspectorWidth { get; set; } = 300;
+    public double InspectorHeight { get; set; } = 360;
+
+    /// <summary>Main window bounds; a null position means not stored yet.</summary>
+    public double? WindowX { get; set; }
+    public double? WindowY { get; set; }
+    public double WindowWidth { get; set; } = 1280;
+    public double WindowHeight { get; set; } = 820;
+    public bool WindowMaximized { get; set; }
     public Dictionary<string, List<string>> Toolboxes { get; set; } = ToolboxLayout.NewToolboxes();
     public bool ShowWorkspaceBar { get; set; }
 

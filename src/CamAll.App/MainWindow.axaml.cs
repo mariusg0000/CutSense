@@ -48,8 +48,7 @@ public partial class MainWindow : Window
         _view = new ViewportControl(_ws, _options);
         _tree = new DrawingTree(_ws);
         BuildTreeMenu();
-        Width = 1280;
-        Height = 820;
+        RestoreWindowBounds();
         BuildCommands();
         Content = BuildLayout();
         this.Use(BackgroundProperty, "Background").Use(ForegroundProperty, "Text");
@@ -166,6 +165,23 @@ public partial class MainWindow : Window
         if (_closeConfirmed || !_ws.Dirty) { SaveSettingsOnExit(); return; }
         e.Cancel = true;
         _ = ConfirmDiscardThenClose();
+    }
+
+    private void RestoreWindowBounds()
+    {
+        Width = Math.Max(1024, _options.WindowWidth);
+        Height = Math.Max(700, _options.WindowHeight);
+        if (_options.WindowX is double x && _options.WindowY is double y)
+        {
+            // Only a position that lands on a screen is used, so a removed monitor cannot hide the window.
+            Opened += (_, _) =>
+            {
+                var p = new PixelPoint((int)x, (int)y);
+                if (Screens.All.Any(sc => sc.WorkingArea.Contains(p))) Position = p;
+            };
+            WindowStartupLocation = WindowStartupLocation.Manual;
+        }
+        if (_options.WindowMaximized) WindowState = WindowState.Maximized;
     }
 
     private bool _closeConfirmed;

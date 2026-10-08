@@ -46,12 +46,13 @@ public class InspectorRowsTests
     [Fact]
     public void PanelState_SurvivesJsonRoundTrip()
     {
-        var o = new Options { ActiveWorkspace = 2, ActivePanel = "Libraries", SidePanelWidth = 333, InspectorOpen = false, InspectorWidth = 411 };
+        var o = new Options { ActiveWorkspace = 2, ActivePanel = "Libraries", SidePanelWidth = 333, InspectorOpen = false, InspectorHeight = 411, WindowX = 12, WindowY = 34, WindowWidth = 1111, WindowHeight = 777, WindowMaximized = true };
         var back = Options.FromJson(o.ToJson());
         Assert.Equal(2, back.ActiveWorkspace);
         Assert.Equal("Libraries", back.ActivePanel);
         Assert.Equal(333, back.SidePanelWidth);
         Assert.False(back.InspectorOpen);
-        Assert.Equal(411, back.InspectorWidth);
+        Assert.Equal(411, back.InspectorHeight);
+        Assert.Equal((12, 34, 1111, 777, true), (back.WindowX, back.WindowY, back.WindowWidth, back.WindowHeight, back.WindowMaximized));
     }
 }

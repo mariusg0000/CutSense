@@ -1,10 +1,10 @@
 // WHAT: Panel layout of the main window (ui-workspace.md: Activity rail, Side panel, Inspector, Status
-// bar): the rail with the Browser, Libraries and Messages panels, the Inspector on the right, the
-// segmented status bar, and the panel state restored at the next start.
-// HOW: One Grid holds rail | side panel | view | Inspector. Panel widths and open state live in
-// Options; when the window is too narrow to keep the view at least MinView wide, the Inspector and
-// then the side panel are hidden for the layout only (the stored state is unchanged). Widths are
-// read back from the columns before every layout pass and at exit.
+// bar): the rail with the Browser, Libraries and Messages panels, the Inspector below them in the same
+// left column, the segmented status bar, and the panel state restored at the next start.
+// HOW: One Grid holds rail | left column | view; the left column is a vertical Grid, side panel over
+// Inspector, with a splitter between. Panel width, Inspector height and open state live in Options; when
+// the window is too narrow to keep the view at least MinView wide, the left column is hidden for the
+// layout only (the stored state is unchanged). Sizes are read back before every layout pass and at exit.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -18,13 +18,14 @@ namespace CamAll.App;
 public partial class MainWindow
 {
     private const double MinView = 480;
-    private const double MinSide = 260;
+    private const double MinSide = 300;
+    private const double MinInspectorHeight = 150;
     private static readonly string[] Panels = { "Browser", "Libraries", "Messages", "Agent" };
 
     private readonly ColumnDefinition _sideCol = new(0, GridUnitType.Pixel);
     private readonly ColumnDefinition _sideSplit = new(GridLength.Auto);
-    private readonly ColumnDefinition _inspSplit = new(GridLength.Auto);
-    private readonly ColumnDefinition _inspCol = new(0, GridUnitType.Pixel);
+    private readonly RowDefinition _sideRow = new(1, GridUnitType.Star) { MinHeight = 100 };
+    private readonly RowDefinition _inspRow = new(0, GridUnitType.Pixel);
     private readonly Control[] _panelViews = new Control[Panels.Length];
     private readonly ToggleButton[] _railButtons = new ToggleButton[Panels.Length];
     private readonly ToggleButton _inspectorButton = new();
@@ -32,10 +33,10 @@ public partial class MainWindow
     private readonly TextBlock _badgeText = new() { FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly Grid _inspectorHost = new();
     private readonly Grid _sideBox = new();
-    private readonly Border _inspectorBox = new Border { BorderThickness = new Thickness(1, 0, 0, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
+    private readonly Border _inspectorBox = new Border { BorderThickness = new Thickness(0, 1, 0, 0) }.Use(Border.BackgroundProperty, "Surface").Use(Border.BorderBrushProperty, "Divider");
     private readonly TextBox _treeFilter = new() { PlaceholderText = "Filter" };
     private readonly Control _sideSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Width = 4 }.Use(GridSplitter.BackgroundProperty, "Divider");
-    private readonly Control _inspSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Width = 4 }.Use(GridSplitter.BackgroundProperty, "Divider");
+    private readonly Control _inspSplitter = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Height = 4, HorizontalAlignment = HorizontalAlignment.Stretch }.Use(GridSplitter.BackgroundProperty, "Divider");
     private bool _sideShown, _inspShown;
     private int _unread;
     private double _width = 1280;
@@ -52,8 +53,6 @@ public partial class MainWindow
         body.ColumnDefinitions.Add(_sideCol);
         body.ColumnDefinitions.Add(_sideSplit);
         body.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
-        body.ColumnDefinitions.Add(_inspSplit);
-        body.ColumnDefinitions.Add(_inspCol);
 
         var strip = BuildTabStrip();
         Grid.SetColumnSpan(strip, 3);
@@ -65,7 +64,17 @@ public partial class MainWindow
         _panelViews[2] = BuildMessagesPanel();
         _panelViews[3] = BuildAgentPanel();
         foreach (var p in _panelViews) _sideBox.Children.Add(p);
-        Place(_sideBox, 1);
+        var left = new Grid();
+        left.RowDefinitions.Add(_sideRow);
+        left.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        left.RowDefinitions.Add(_inspRow);
+        _inspectorBox.MinHeight = 0;
+        Grid.SetRow(_inspSplitter, 1);
+        Grid.SetRow(_inspectorBox, 2);
+        left.Children.Add(_sideBox);
+        left.Children.Add(_inspSplitter);
+        left.Children.Add(_inspectorBox);
+        Place(left, 1);
         Place(_sideSplitter, 2);
 
         var viewHost = new Grid();
@@ -83,12 +92,10 @@ public partial class MainWindow
         _viewColumnView = viewHost;
         Place(viewColumn, 3);
 
-        Place(_inspSplitter, 4);
         _inspectorHost.Children.Add(_grid);
         _inspectorHost.Children.Add(_mopInspector);
         _inspectorHost.Children.Add(_systemGrid);
         _inspectorBox.Child = _inspectorHost;
-        Place(_inspectorBox, 5);
 
         void Place(Control c, int col)
         {
@@ -180,32 +187,46 @@ public partial class MainWindow
 
     private void UpdatePanelLayout()
     {
-        if (_sideShown) _options.SidePanelWidth = _sideCol.Width.Value;
-        if (_inspShown) _options.InspectorWidth = _inspCol.Width.Value;
+        ReadPanelSizes();
         var available = _width - 44 - 8;
-        var side = ActivePanel != "";
-        _options.SidePanelWidth = Math.Max(MinSide, _options.SidePanelWidth);
+        var top = ActivePanel != "";
         var insp = _options.InspectorOpen;
-        if (available - (side ? _options.SidePanelWidth : 0) - (insp ? _options.InspectorWidth : 0) < MinView) insp = false;
-        if (available - (side ? _options.SidePanelWidth : 0) < MinView) side = false;
-        _sideShown = side;
-        _inspShown = insp;
-        _sideCol.Width = new GridLength(side ? _options.SidePanelWidth : 0);
-        _inspCol.Width = new GridLength(insp ? _options.InspectorWidth : 0);
-        _sideBox.IsVisible = side;
-        _tabStrip.IsVisible = side;
-        _railTabHost.IsVisible = !side;
-        _inspectorBox.IsVisible = insp;
-        _sideSplitter.IsVisible = side;
-        _inspSplitter.IsVisible = insp;
+        _options.SidePanelWidth = Math.Max(MinSide, _options.SidePanelWidth);
+        _options.InspectorHeight = Math.Max(MinInspectorHeight, _options.InspectorHeight);
+        var column = (top || insp) && available - _options.SidePanelWidth >= MinView;
+        _sideShown = column && top;
+        _inspShown = column && insp;
+        _sideCol.Width = new GridLength(column ? _options.SidePanelWidth : 0);
+        _sideRow.Height = new GridLength(_sideShown ? 1 : 0, GridUnitType.Star);
+        _sideRow.MinHeight = _sideShown ? 100 : 0;
+        // Alone in the column the Inspector takes all of it.
+        _inspRow.Height = !_inspShown ? new GridLength(0) : _sideShown ? new GridLength(_options.InspectorHeight) : new GridLength(1, GridUnitType.Star);
+        _inspRow.MinHeight = _inspShown ? MinInspectorHeight : 0;
+        _sideBox.IsVisible = _sideShown;
+        _tabStrip.IsVisible = _sideShown;
+        _railTabHost.IsVisible = !_sideShown;
+        _inspectorBox.IsVisible = _inspShown;
+        _sideSplitter.IsVisible = column;
+        _inspSplitter.IsVisible = _sideShown && _inspShown;
     }
 
-    /// <summary>Reads the widths and the workspace back into Options before they are saved.</summary>
+    private void ReadPanelSizes()
+    {
+        if (_sideShown || _inspShown) _options.SidePanelWidth = _sideCol.Width.Value;
+        if (_sideShown && _inspShown) _options.InspectorHeight = _inspRow.Height.Value;
+    }
+
+    /// <summary>Reads the panel sizes, the window bounds and the workspace back into Options before they are saved.</summary>
     private void StorePanelState()
     {
-        if (_sideShown) _options.SidePanelWidth = _sideCol.Width.Value;
-        if (_inspShown) _options.InspectorWidth = _inspCol.Width.Value;
+        ReadPanelSizes();
         _options.ActiveWorkspace = _workspace;
+        _options.WindowMaximized = WindowState == WindowState.Maximized;
+        if (WindowState != WindowState.Normal) return; // keep the last normal bounds
+        _options.WindowX = Position.X;
+        _options.WindowY = Position.Y;
+        _options.WindowWidth = Width;
+        _options.WindowHeight = Height;
     }
 
     // ------------------------------------------------------------------ inspector content
