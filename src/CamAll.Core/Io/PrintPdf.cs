@@ -19,7 +19,7 @@ public static class PrintPdf
     {
         var strokes = new List<(Rgb Color, double Pen, IReadOnlyList<Geometry.Point3> Points)>();
         foreach (var layer in drawing.Layers.Where(l => l.Visible))
-            foreach (var e in layer.Entities)
+            foreach (var e in layer.Entities.Where(e => e.Visible))
                 foreach (var p in EntityConvert.ToPolylines(e))
                 {
                     var pts = p.Flatten(0.01);

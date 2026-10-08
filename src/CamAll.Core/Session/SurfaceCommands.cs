@@ -23,5 +23,5 @@ public static class SurfaceCommands
     }
 
     public static IReadOnlyList<SurfaceEntity> Visible(Drawing d) =>
-        d.Layers.Where(l => l.Visible).SelectMany(l => l.Entities).OfType<SurfaceEntity>().ToList();
+        d.VisibleEntities.OfType<SurfaceEntity>().ToList();
 }

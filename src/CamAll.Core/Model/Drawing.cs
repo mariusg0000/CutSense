@@ -136,8 +136,11 @@ public sealed class Drawing
         target.Entities.Add(entity);
     }
 
-    /// <summary>Extents of the visible layers' entities (Zoom To Fit, extremas).</summary>
+    /// <summary>Visible entities of the visible layers.</summary>
+    public IEnumerable<Entity> VisibleEntities => Layers.Where(l => l.Visible).SelectMany(l => l.Entities).Where(e => e.Visible);
+
+    /// <summary>Extents of the visible entities (Zoom To Fit, extremas).</summary>
     public Box3 VisibleExtents(double tolerance = 0.01) =>
-        Layers.Where(l => l.Visible).SelectMany(l => l.Entities)
+        VisibleEntities
             .Aggregate(Box3.Empty, (box, e) => box.Union(e.Extents(tolerance)));
 }

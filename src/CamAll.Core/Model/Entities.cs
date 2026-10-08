@@ -13,6 +13,9 @@ public abstract class Entity
 {
     public int Id { get; internal set; }
     public string Tag { get; set; } = "";
+
+    /// <summary>Display only: a hidden entity is not drawn, picked, printed or exported, but is still machined.</summary>
+    public bool Visible { get; set; } = true;
     public Matrix4 Transform { get; set; } = Matrix4.Identity;
 
     /// <summary>Properties of the file this version does not know; written back unchanged.</summary>

@@ -478,9 +478,9 @@ public sealed class Workspace
     /// <summary>Hides/shows layers and enables/disables Parts and MOPs (Space): all take the opposite of the first one's state.</summary>
     public void ToggleEnabled(IEnumerable<object> nodes)
     {
-        var list = nodes.Where(n => n is Layer or Part or Mop).ToList();
+        var list = nodes.Where(n => n is Layer or Part or Mop or Entity).ToList();
         if (list.Count == 0) return;
-        bool Get(object n) => n switch { Layer l => l.Visible, Part p => p.Enabled, Mop m => m.Enabled, _ => true };
+        bool Get(object n) => n switch { Layer l => l.Visible, Entity e => e.Visible, Part p => p.Enabled, Mop m => m.Enabled, _ => true };
         var target = !Get(list[0]);
         var old = list.Select(Get).ToList();
         void Apply(object n, bool v)
@@ -488,6 +488,7 @@ public sealed class Workspace
             switch (n)
             {
                 case Layer l: l.Visible = v; break;
+                case Entity e: e.Visible = v; break;
                 case Part p: p.Enabled = v; break;
                 case Mop m: m.Enabled = v; break;
             }
@@ -517,7 +518,7 @@ public sealed class Workspace
 
     public void SelectAll(bool activeLayerOnly = false) =>
         Select((activeLayerOnly ? new[] { Drawing.ActiveLayer } : Drawing.Layers.ToArray())
-            .Where(l => l.Visible && !l.Locked).SelectMany(l => l.Entities));
+            .Where(l => l.Visible && !l.Locked).SelectMany(l => l.Entities).Where(e => e.Visible));
 
     // ------------------------------------------------------------------ messages
 

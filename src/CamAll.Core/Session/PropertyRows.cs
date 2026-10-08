@@ -211,6 +211,7 @@ public static class PropertyRows
             },
             _ => Array.Empty<PropertyRow>(),
         });
+        rows.Add(Flag(ws, "General", "Visible", "Hidden entities are neither drawn nor selectable; they are still machined.", () => e.Visible, v => e.Visible = v));
         rows.Add(Info("General", "Transform", "Matrix applied to the geometry.", () => e.Transform.IsIdentity ? "Identity" : "Custom"));
         rows.Add(Str(ws, "General", "Tag", "Free notes stored with the entity.", () => e.Tag, v => e.Tag = v, multi: true));
         return rows;

@@ -23,7 +23,7 @@ public static class Picking
         {
             if (!layer.Visible || layer.Locked) continue;
             for (var i = layer.Entities.Count - 1; i >= 0; i--)
-                if (Distance(layer.Entities[i], p, tolerance) <= tolerance) return layer.Entities[i];
+                if (layer.Entities[i].Visible && Distance(layer.Entities[i], p, tolerance) <= tolerance) return layer.Entities[i];
         }
         return null;
     }
@@ -33,7 +33,7 @@ public static class Picking
     {
         var (x0, x1) = (Math.Min(a.X, b.X), Math.Max(a.X, b.X));
         var (y0, y1) = (Math.Min(a.Y, b.Y), Math.Max(a.Y, b.Y));
-        return drawing.Layers.Where(l => l.Visible && !l.Locked).SelectMany(l => l.Entities).Where(e =>
+        return drawing.Layers.Where(l => l.Visible && !l.Locked).SelectMany(l => l.Entities).Where(e => e.Visible).Where(e =>
         {
             var box = e.Extents();
             return !box.IsEmpty && box.Min.X >= x0 && box.Max.X <= x1 && box.Min.Y >= y0 && box.Max.Y <= y1;
@@ -96,7 +96,7 @@ public static class Picking
             if (d <= bestDistance) (best, bestDistance) = (new SnapResult(q, kind), d);
         }
         var near = new List<List<Polyline>>();
-        foreach (var e in drawing.Layers.Where(l => l.Visible).SelectMany(l => l.Entities))
+        foreach (var e in drawing.VisibleEntities)
         {
             foreach (var (q, kind) in SnapPoints(e)) Consider(q, kind);
             if (e is TextEntity or PointListEntity or SurfaceEntity) continue;

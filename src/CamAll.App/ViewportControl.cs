@@ -163,7 +163,7 @@ public sealed class ViewportControl : Control
     public void ZoomFit()
     {
         var box = Box3.Empty;
-        foreach (var e in _ws.Drawing.Layers.Where(l => l.Visible).SelectMany(l => l.Entities))
+        foreach (var e in _ws.Drawing.VisibleEntities)
         {
             var b = e.Extents();
             if (!b.IsEmpty) box = box.Union(b);
@@ -411,7 +411,7 @@ public sealed class ViewportControl : Control
     // The image is mapped to the screen through three projected corners, so it follows any view orientation.
     private void DrawBitmaps(DrawingContext context)
     {
-        foreach (var e in _ws.Drawing.Layers.Where(l => l.Visible).SelectMany(l => l.Entities).OfType<BitmapEntity>())
+        foreach (var e in _ws.Drawing.VisibleEntities.OfType<BitmapEntity>())
         {
             if (!e.DisplayBitmap) continue;
             var path = e.FullPath;
@@ -472,6 +472,7 @@ public sealed class ViewportControl : Control
             if (!layer.Visible) continue;
             foreach (var e in layer.Entities)
             {
+                if (!e.Visible) continue;
                 var isSel = selected.Contains(e);
                 var colour = isSel ? Col("ViewSelection") : fade > 0 ? Blend(layer.Color, background, fade) : ToColor(layer.Color);
                 var ctx = Ctx((colour, isSel));

@@ -66,6 +66,7 @@ public static class DrawingFile
     private static JsonNode EntityToJson(Entity e)
     {
         var o = new JsonObject { ["id"] = e.Id, ["type"] = e.TypeName, ["tag"] = e.Tag };
+        if (!e.Visible) o["visible"] = false;
         if (!e.Transform.IsIdentity) o["transform"] = new JsonArray(e.Transform.ToArray().Select(v => (JsonNode)v).ToArray());
         switch (e)
         {
@@ -227,6 +228,7 @@ public static class DrawingFile
         }
         e.Id = id;
         e.Tag = Str(o, "tag", "");
+        e.Visible = Bool(o, "visible", true);
         if (Take(o, "transform") is JsonArray t) e.Transform = new Matrix4(t.Select(v => v!.GetValue<double>()).ToArray());
         e.Extra = o;
         return e;

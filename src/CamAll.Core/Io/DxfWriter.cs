@@ -38,7 +38,7 @@ public static class DxfWriter
 
         Pair(w, 0, "SECTION"); Pair(w, 2, "ENTITIES");
         foreach (var layer in layers)
-            foreach (var e in layer.Entities)
+            foreach (var e in layer.Entities.Where(e => e.Visible))
                 WriteEntity(w, LayerName(layer), e, tolerance);
         Pair(w, 0, "ENDSEC");
         Pair(w, 0, "EOF");
