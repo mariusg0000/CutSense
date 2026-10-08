@@ -1,6 +1,6 @@
 # Application UI and configuration
 
-WHAT: The Avalonia main window (menus, toolbar, Drawing and System trees, property grid, viewport, message window) and the options system.
+WHAT: The viewport, drawing/tool behaviour and the options system of the Avalonia app. The window layout (menus, toolbar, trees, grid, messages) was replaced by [ui-shell.md](ui-shell.md).
 HOW: UI is built in code, no MVVM. The viewport is a custom-drawn Avalonia control. A shared `PropertyRow` model feeds the entity, MOP, options, style and tool grids. Options persist as `settings.json` in the system folder, found through a pointer file in the app-data folder.
 
 ## Scope

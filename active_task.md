@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress (user go given 2026-10-08: "continua ce ai inceput si apoi stick to the plan"; U1 done)
+Status: UI redesign completed; P2 backlog next (user go given 2026-10-08: "continua ce ai inceput si apoi stick to the plan"; U1 done)
 
 ## Task
 UI redesign of CamAll: modern, ergonomic shell with three themes (Dark, Warm, Cool). P2/P3 work is paused until it is done (user, 2026-10-08).
@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-Start U7 (acceptance and specify): ergonomics pass (scenario 1 with default window, keyboard-only navigation, Tab order, Esc closes popups, focus returns to view), cleanup, screenshot set per theme at 1280x820 and 1024x700; then specs: Implemented `ui-shell.md` (replaces the layout part of `ui-config-app.md`), Design `[X]` marks in ui-workspace.md/ui-theme.md, decision record (theme tokens, workspaces), index specs/specs.md, project-context. Notes of U1..U6 are in plan.md. After U7: P2 remainder, then P3.
+UI redesign finished (U1..U7 committed). Next: P2 remainder per plan.md backlog (P2-1 Bitmap entity first), then P3. Each task gets its own plan section, commit and compaction.

@@ -195,7 +195,7 @@ Progress:
 | U4 | Panels and Inspector | done (committed) |
 | U5 | View overlays and HUD | done (committed) |
 | U6 | Messages, notifications, dialogs | done (committed) |
-| U7 | Acceptance and specify | not started |
+| U7 | Acceptance and specify | done (committed) |
 
 ### U1 to U2 design notes
 

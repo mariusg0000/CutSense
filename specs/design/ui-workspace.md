@@ -9,13 +9,13 @@ Window layout and generic UI behaviour. The contents of specific dialogs are spe
 
 Approval (document scope): specification approved 2026-10-07; layout redesign approved 2026-10-08 (user: change menus, positions and logic freely, apply current ergonomics standards). Implementation of the redesign is planned in `plan.md` (UI redesign, U1 to U7).
 
-Implemented (pre-redesign layout, superseded by the requirements below): [ui-config-app.md](../implemented/ui-config-app.md)
+Implemented: [ui-shell.md](../implemented/ui-shell.md) (limits listed there); earlier layout: [ui-config-app.md](../implemented/ui-config-app.md)
 
 Rationale: the first layout (menu bar of ten long menus, one row of text buttons, fixed tree and grid on the left, fixed message list) clipped the toolbar at common window widths, buried frequent commands in long menus, and gave the view less room. Task workspaces show only the commands of the current stage of the flow (draw, machine, output), command search makes every command reachable by name, and floating view controls keep the view large.
 
 ## Requirements
 
-### [ ] Main window layout
+### [X] Main window layout
 
 **Description:** (P1) Regions:
 1. **Title bar** (custom, drawn by the application, with native window buttons): application menu button, Undo, Redo, Save, the document name with a modified marker, the command search field, and the theme switch.
@@ -30,7 +30,7 @@ Panel widths, collapsed states, the active rail panel, and the active workspace 
 
 **Acceptance:** at 1280 x 820 and at 1024 x 700 all regions are visible and no command is clipped without an overflow button; panel widths survive a restart.
 
-### [ ] Workspaces
+### [X] Workspaces
 
 **Description:** (P1) Each workspace bar shows command groups as icon buttons with a short label below; groups have a caption. Tool commands (drawing tools) show a checked state while active. Groups (phase as in the command catalogue under Menus):
 - **Design:** Create (Polyline, Line, Arc, Circle, Rectangle, Ellipse, Spline, Points, Text, Bitmap (P2), more drawing helpers in a drop-down), Modify (Join, Explode, Offset, Fillet, Trim, Break, Polyline submenu), Transform (Move, Rotate, Resize, Mirror, Align, Array, Polar array, Center), Combine (Union, Subtract, Intersect), Convert (To Region, To Polylines), Surface (From mesh, Extrude, Fill, Slice, Silhouette, Project, Heightmap, From bitmap), Inspect (Measure, Extremas).
@@ -42,7 +42,7 @@ Switching workspace does not change the selection, the view, or the running comm
 
 Rationale: the three workspaces follow the operating flow (draw or import, create MOPs, produce gcode), so each bar holds only the commands of the current stage.
 
-### [ ] Command search
+### [X] Command search
 
 **Description:** (P1) Ctrl+K (or clicking the search field in the title bar) opens a search popup over the view. Typing filters all commands by title, synonyms, and workspace (case-insensitive, substring and word-prefix match); each result shows icon, title, its workspace path, and its shortcut; disabled commands are shown dimmed and cannot run. Up/Down select, Enter runs, Esc closes. The five most recently run commands are listed first when the field is empty.
 
@@ -50,19 +50,19 @@ Rationale: the three workspaces follow the operating flow (draw or import, creat
 
 Rationale: every command stays reachable by name without a long menu bar, and new users learn shortcuts from the results.
 
-### [ ] Browser panel
+### [X] Browser panel
 
 **Description:** (P1) The document tree of [document-model.md](document-model.md) (Drawing, Layers, entities, Machining, Parts, MOPs), with a type icon per node, the layer colour swatch, a visibility eye toggle on layers, Parts and MOPs, and dimmed text for hidden or disabled items. A filter field at the top narrows the tree by name. Selecting items shows them in the Inspector and selects entities in the view. MOPs can be reordered by drag and drop. Double-click renames (also F2).
 
 **Acceptance:** typing a MOP name in the filter shows only matching nodes and their parents; clicking the eye on a layer hides its entities.
 
-### [ ] Libraries panel
+### [X] Libraries panel
 
 **Description:** (P1) System-wide data, replacing the former System tab: sections **Configuration** (same content as the options dialog), **CAM Styles**, **Tool Libraries**, **Post Processors**, **Materials** and **Machine Definitions** (reserved, empty sections in P1, no functionality). Selecting an item shows it in the Inspector. Each library supports the commands of [cam-styles-libraries.md](cam-styles-libraries.md) and [gcode-postprocessor.md](gcode-postprocessor.md) through its context menu.
 
 **Acceptance:** selecting Configuration shows the options in the Inspector; the Materials and Machine Definitions sections exist but cannot be edited.
 
-### [ ] Inspector
+### [X] Inspector
 
 **Description:** (P1) Shows the properties of the selection (Browser node, view selection, or Libraries item) with a header naming the object type, icon, and name.
 - A search field filters rows by name; a Basic/Advanced toggle; sort by category or name.
@@ -74,13 +74,13 @@ Rationale: every command stays reachable by name without a long menu bar, and ne
 
 **Acceptance:** every property of every object shows a description in the help area; resetting a MOP Value row returns it to the style value; a collection editor opens from its row.
 
-### [ ] Status bar
+### [X] Status bar
 
 **Description:** (P1) Segments separated by dividers: current mode or command name and its prompt; toggles for Snap to grid and Snap to object; drawing units (switches units on click, with confirmation); cursor coordinates X, Y (and Z in 3D views); zoom percentage; a background-work indicator while toolpaths or gcode are generated.
 
 **Acceptance:** clicking the Snap to grid segment toggles snapping and its state; coordinates update while the mouse moves over the view.
 
-### [ ] Menus
+### [X] Menus
 
 **Description:** The command catalogue below lists every command with phase; each command is reachable from its workspace bar or a drop-down inside it, the command search, and where relevant the context menu. The application menu (title bar) holds File commands and application items. Phases:
 - **File (application menu):** New, New from template, Open, Recent files, Save, Save As, Import (DXF, mesh files, Gerber (P2)), Print (P2), Options, Help, About, Check for new version, Exit.
@@ -94,7 +94,7 @@ The view context menu shows, by selection: Edit (Cut, Copy, Paste, Delete), the 
 
 **Acceptance:** every command in the catalogue is found by the command search; commands that do not apply to the selection are disabled everywhere they appear.
 
-### [ ] Command interaction model
+### [X] Command interaction model
 
 **Description:** (P1)
 - A running command shows the command HUD at the bottom centre of the view: command name, the prompt for the current step, a coordinate field (typed values x, y or @dx, dy are accepted directly by typing while the view has focus), and buttons Finish and Cancel. The HUD disappears when the command ends.
@@ -106,7 +106,7 @@ The view context menu shows, by selection: Edit (Cut, Copy, Paste, Delete), the 
 
 **Acceptance:** a polyline can be closed by C, by clicking its first point, or confirmed open with Enter; Esc during rotate leaves entities unchanged; the HUD is visible only while a command runs.
 
-### [ ] Messages and notifications
+### [X] Messages and notifications
 
 **Description:** (P1) The Messages panel lists timestamped messages with a severity icon (error, warning, info), a severity filter, Copy and Clear. Errors and warnings also appear as a notification at the lower right of the view that closes after 6 s (errors stay until dismissed); clicking it opens the Messages panel at that message. The rail badge counts unread errors and warnings. A Diagnostic Level setting (0 to 4) controls verbosity; at level 2 or higher, after toolpath or gcode generation, each MOP reports toolpath length (in drawing units), machining time, rapid time, and total. The estimate is approximate: rapids at a fixed speed of about 600 mm/min, vertical rapids ignored, and drill operations and plugin-based MOPs are excluded; for nested Parts the time is for one instance. Selecting a message that names a MOP selects that MOP.
 
@@ -114,7 +114,7 @@ The view context menu shows, by selection: Edit (Cut, Copy, Paste, Delete), the 
 
 Rationale: a fixed message strip took view height while mostly empty; notifications surface problems when they occur and the panel keeps the history.
 
-### [ ] Keyboard shortcuts
+### [~] Keyboard shortcuts
 
 **Description:** (P1) Defaults (all user-remappable in P3). Shortcuts are shown in tooltips, menus, and command search results.
 

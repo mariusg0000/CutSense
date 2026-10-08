@@ -79,7 +79,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
-- [ ] [ui-theme.md](design/ui-theme.md) — Themes Dark, Warm and Cool, semantic colour tokens, control styling, icons, dialogs, and ergonomics rules.
+- [X] [ui-theme.md](design/ui-theme.md) — Themes Dark, Warm and Cool, semantic colour tokens, control styling, icons, dialogs, and ergonomics rules.
   Keywords: theme, dark, warm, cool, tokens, contrast, styling, icons, dialogs, ergonomics
 - [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
   Keywords: viewport, rotate, pan, zoom, planes, selection, snapping, toolpaths, filter, printing
@@ -115,8 +115,10 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
-- [ui-config-app.md](implemented/ui-config-app.md) — Avalonia main window, trees, property grid, viewport, options, and packaging.
-  Keywords: ui, avalonia, viewport, property-grid, options, settings, system-folder, menus, packaging, tree
+- [ui-config-app.md](implemented/ui-config-app.md) — Viewport behaviour, drawing tools, options, and packaging of the Avalonia app (layout superseded by ui-shell).
+  Keywords: ui, avalonia, viewport, drawing, tools, options, settings, system-folder, packaging, tree
+- [ui-shell.md](implemented/ui-shell.md) — Delivered main window: header, workspaces, command search, panels, Inspector, overlays, messages, dialogs, themes.
+  Keywords: shell, workspaces, search, panels, inspector, overlays, toasts, dialogs, themes, tokens
 
 
 ## Decisions
