@@ -74,18 +74,22 @@ public partial class MainWindow
         b.Classes.Add("subtle");
         ToolTip.SetTip(b, "All tools");
         var flyout = new MenuFlyout();
-        foreach (var (_, title, groups) in Workspaces)
-        {
-            var isLast = title == Workspaces[^1].Title && _pluginIds.Count > 0;
-            var subs = groups.Select(g => (object)new Sub(g.Caption, g.Items));
-            if (isLast) subs = subs.Append(new Sub("Plugins", _pluginIds.Cast<object>().ToArray()));
-            flyout.Items.Add(ToMenuItem(new Sub(title, subs.ToArray())));
-        }
-        flyout.Items.Add(new Separator());
-        foreach (var sub in AppMenuSpec().OfType<Sub>().Where(s => s.Title != "Recent Files")) flyout.Items.Add(ToMenuItem(sub));
-        flyout.Opening += (_, _) => RefreshMenu(flyout.Items);
+        flyout.Opening += (_, _) => FillAllTools(flyout);
         b.Flyout = flyout;
         return b;
+    }
+
+    /// <summary>All tools content: the current workspace's groups (plus Plugins on the last), then the application menus.</summary>
+    private void FillAllTools(MenuFlyout flyout)
+    {
+        flyout.Items.Clear();
+        var groups = Workspaces[_workspace].Groups;
+        var subs = groups.Select(g => (object)new Sub(g.Caption, g.Items));
+        if (_workspace == Workspaces.Length - 1 && _pluginIds.Count > 0) subs = subs.Append(new Sub("Plugins", _pluginIds.Cast<object>().ToArray()));
+        foreach (var s in subs) flyout.Items.Add(ToMenuItem((Sub)s));
+        flyout.Items.Add(new Separator());
+        foreach (var sub in AppMenuSpec().OfType<Sub>().Where(s => s.Title != "Recent Files")) flyout.Items.Add(ToMenuItem(sub));
+        RefreshMenu(flyout.Items);
     }
 
     private Control Floating(string[] ids, Orientation orientation, HorizontalAlignment h, VerticalAlignment v, Thickness margin)

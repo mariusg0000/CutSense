@@ -54,7 +54,7 @@ Status: APPROVED 2026-10-08 (go; decisions 1..12 and assumptions A..D agreed). O
 |---|------|--------|
 | T0 | Design | done |
 | T1 | Core: toolbox per workspace, undo scope | done |
-| T2 | UI: three toolboxes, filtered picker and All tools | pending |
+| T2 | UI: three toolboxes, filtered picker and All tools | done |
 | T3 | Tab strip and Active Tool | pending |
 | T4 | CAD lock and undo rule in Machining | pending |
 | T5 | Regeneration on entering Machining or Output | pending |

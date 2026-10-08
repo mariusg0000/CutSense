@@ -298,6 +298,7 @@ public partial class MainWindow
     {
         _workspace = index;
         _barHost.Child = _bars[index];
+        RebuildToolbox();
         for (var i = 0; i < _tabs.Count; i++) _tabs[i].IsChecked = i == index;
         _view.Focus();
     }
@@ -361,6 +362,15 @@ public partial class MainWindow
             foreach (var g in groups)
                 if (g.Items.Any(e => e is string s ? s == id : ((Sub)e).Items.Contains(id))) return $"{title} > {g.Caption}";
         return id.Split('.')[0] switch { "file" => "File", "edit" => "Edit", "view" => "View", "tools" => "Tools", "plugin" => "Output > Plugins", "help" => "Help", _ => "Application" };
+    }
+
+    /// <summary>The workspace id whose bar holds the command (plugins: the last workspace), null for neutral commands.</summary>
+    private static string? WorkspaceOf(string id)
+    {
+        foreach (var (wid, _, groups) in Workspaces)
+            foreach (var g in groups)
+                if (g.Items.Any(e => e is string s ? s == id : ((Sub)e).Items.Contains(id))) return wid;
+        return id.StartsWith("plugin.") ? Workspaces[^1].Id : null;
     }
 
     private void UpdateSearchResults()

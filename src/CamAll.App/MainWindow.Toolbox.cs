@@ -63,7 +63,8 @@ public partial class MainWindow
         var flyout = new Flyout { Content = new StackPanel { Spacing = 4, Children = { box, list } } };
         flyout.Opening += (_, _) =>
         {
-            all = _cmds.Select(kv => new CommandEntry(kv.Key, kv.Value.Title, PathOf(kv.Key), null, true)).ToList();
+            var ws = Workspaces[_workspace].Id;
+            all = _cmds.Where(kv => WorkspaceOf(kv.Key) is not { } w || w == ws).Select(kv => new CommandEntry(kv.Key, kv.Value.Title, PathOf(kv.Key), null, true)).ToList();
             box.Text = "";
             Update();
         };
