@@ -14,7 +14,7 @@ Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Project Status development
 - `ViewportControl`: cut width of the `FollowUp` moves uses the Flat Clearing Tool diameter (separate width batch).
 - Check in the app (screenshots): Untitled.camall copy with Flat Clearing Tool 3 mm: levels, widths, inspector row visibility. Window origin: use absolute coordinates (see previous runs).
 
-## T3 Specs  [ ]
+## T3 Specs  [X]
 - `cam-p1-operations.md`, `cam-operations-vcarve.md`, `cam-parameters-presets.md` (mark `[X]`), `specs.md` if needed, decision record only if a significant choice emerges.
 
 ## Dependencies

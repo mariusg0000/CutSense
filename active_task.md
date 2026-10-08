@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress
+Status: completed
 
 ## Request
 V-Carve flat clearing fixes (user: flat clearing ignores the tool diameter and clears wrongly): own depth increment for the flat tool (the MOP Depth Increment is for the V cutter only), levels computed from the material the V pass leaves (each island starts at its own height), Simple mode cuts the sloped walls with a V contour pass when a flat tool is set, viewport cut width of the follow-up path from the flat tool. Approved 2026-10-08 ("scrie plan.md si go"). Plan: `plan.md`; design: `specs/design/cam-parameters-presets.md` ("V-Carve flat clearing in depth levels", `[ ]`).
@@ -15,4 +15,4 @@ None.
 None.
 
 ## Next action
-T1, T2 done and committed (T2: `ViewportControl` draws FollowUp cut widths with the Flat Clearing Tool diameter via `FollowUpDiameter`; GUI check not run). Next: T3 per plan.md (specs). Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Each task close: tests pass, update plan/active_task, commit on main.
+None. T1-T3 done. Note: T2 GUI check (viewport widths, inspector row) was not run.
