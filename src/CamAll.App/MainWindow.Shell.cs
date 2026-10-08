@@ -93,7 +93,7 @@ public partial class MainWindow
         }),
         ("ws.machining", "Machining", new[]
         {
-            new Group("Operations", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.NcFile"),
+            new Group("Operations", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.Lathe", "mop.NcFile"),
             new Group("Holding tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
             new Group("Toolpaths", "mach.generate", "view.toolpaths", "view.cutwidths", "view.rapids", "view.stock", "view.filter"),
         }),

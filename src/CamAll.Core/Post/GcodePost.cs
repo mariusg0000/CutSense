@@ -146,6 +146,7 @@ public sealed partial class GcodePost
             case "stop": return _post.Value("M Codes", "Stop", "");
             case "units": return _post.Value("G Codes", _drawing.Units == Units.Mm ? "Units Metric" : "Units Inches", "");
             case "velocitymode": return VelocityMode(job);
+            case "xmode": return job?.Mop.Type == MopType.Lathe ? _post.Value("G Codes", LatheXScale == 2 ? "X Mode Diameter" : "X Mode Radius", "") : "";
             case "workplane": return _post.Value("G Codes", "Workplane " + (job is null ? "XY" : job.Context.GetString(MopProp.WorkPlane).ToUpperInvariant()), "");
             case "s": return job is null || job.Context.GetDouble(MopProp.SpindleSpeed) <= 0 ? "" : "S" + Fmt(job.Context.GetDouble(MopProp.SpindleSpeed));
             case "set": Set(list); return "";
@@ -216,6 +217,22 @@ public sealed partial class GcodePost
     private Stock StockOf(MopJob? job) => job?.Context.Stock ?? (_drawing.Machining.Stock);
 
     private double OriginX(MopJob job) => (job.Part.MachiningOrigin ?? _drawing.Machining.MachiningOrigin).X;
+    /// <summary>
+    /// Machine coordinates of a toolpath point. A Lathe MOP is written as X = turning radius (times 2 with
+    /// Lathe X Mode Diameter) and Z = distance along the axis, with no Y; Lathe Tool Radius Offset moves
+    /// the point from the nose centre to the virtual tool point.
+    /// </summary>
+    private Point3 ToMachine(MopJob job, Point3 p)
+    {
+        var (ox, oy) = (OriginX(job), OriginY(job));
+        if (job.Mop.Type != MopType.Lathe) return new Point3(p.X - ox, p.Y - oy, p.Z);
+        var shift = _post.Bool("Options", "Lathe Tool Radius Offset", false) ? job.Tool.Diameter / 2 : 0;
+        var rightHand = job.Context.GetEnum<LatheCutDirection>(MopProp.LatheCutDirection) == LatheCutDirection.RightHand;
+        return new Point3((oy - p.Y - shift) * LatheXScale, double.NaN, p.X - ox + (rightHand ? -shift : shift));
+    }
+
+    private double LatheXScale => _post.Value("Options", "Lathe X Mode", "Radius") == "Diameter" ? 2 : 1;
+
     private double OriginY(MopJob job) => (job.Part.MachiningOrigin ?? _drawing.Machining.MachiningOrigin).Y;
 
     // ------------------------------------------------------- registers and codes
@@ -388,7 +405,7 @@ public sealed partial class GcodePost
             if (s.Length > 0) lines.Add(s);
         }
         var (ox, oy) = (OriginX(job), OriginY(job));
-        Point3 Machine(Point3 p) => new(p.X - ox, p.Y - oy, p.Z);
+        Point3 Machine(Point3 p) => ToMachine(job, p);
         var hasCutSections = _post.Text("Start Cut").Length > 0 || _post.Text("End Cut").Length > 0;
         var surface = job.Context.GetDouble(MopProp.StockSurface);
         var moves = job.Path.Moves;
@@ -561,6 +578,8 @@ public sealed partial class GcodePost
     {
         if (_job is null) return "";
         var z = _job.Context.GetDouble(MopProp.ClearancePlane);
+        if (_job.Mop.Type == MopType.Lathe)
+            return !double.IsNaN(_pos[0]) && _pos[0] > z * LatheXScale ? "" : WriteMove("Rapid", z * LatheXScale, double.NaN, double.NaN, double.NaN);
         if (!double.IsNaN(_pos[2]) && _pos[2] > z && !_post.Bool("Options", "Rapid Down To Clearance", true)) return "";
         return WriteMove("Rapid", double.NaN, double.NaN, z, double.NaN);
     }

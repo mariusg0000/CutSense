@@ -1,5 +1,5 @@
 // WHAT: The post processors shipped with CamAll (gcode-postprocessor.md, Scope): Generic (the default),
-// Mach3, LinuxCNC, Fanuc-style and Mach3 with simulator stock macros, as `.campp` text.
+// Mach3, LinuxCNC, Fanuc-style, Lathe and Mach3 with simulator stock macros, as `.campp` text.
 // HOW: Every post is assembled from the same section texts; a variant replaces only the parts in which it
 // differs (header, footer, tool change, codes, options). The text is parsed with PostDefinition.Parse,
 // the same path as a post file loaded from the system folder.
@@ -154,6 +154,9 @@ public static class DefaultPosts
             Line Number Space After=true
             Line Number Start=10
             """, "[Post Processor Macros]\n$o=1"),
+        Make("Lathe", GenericHeader.Replace("{$arccentermode}\n", ""), GenericFooter,
+            GenericOptions + "\nLathe X Mode=Diameter\nLathe Tool Radius Offset=false", NoNumbers,
+            "[Moves]\nRapid={$_g0} {$_x} {$_z}\nFeed Move={$_g1} {$_x} {$_z} {$_f}\n\n[MOP]\n{$comment}{$mop.name}{$endcomment}\n{$toolchange}\n{$workplane}\n{$xmode}\n{$mop.header}\n{$spindle} {$s}\n{$blocks}\n{$mop.footer}\n\n[G Codes]\nX Mode Diameter=G7\nX Mode Radius=G8"),
         Make("Mach3-Simulator", GenericHeader.Replace("{$cbfile.header}", "{$comment}STOCK/BLOCK,{$stock.width},{$stock.length},{$stock.height},{$stock_x},{$stock_y},{$stock_z}{$endcomment}\n{$cbfile.header}")
             .Replace("{$distancemode}", "{$distancemode}\nG54"), GenericFooter, GenericOptions, NoNumbers),
     };

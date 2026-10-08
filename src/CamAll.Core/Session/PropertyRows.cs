@@ -309,7 +309,7 @@ public static class PropertyRows
         [MopProp.FlatBottomClearing] = typeof(FlatBottomClearing), [MopProp.InlayMode] = typeof(InlayMode),
         [MopProp.ToolProfile] = typeof(ToolProfile),
         [MopProp.Profile3DMethod] = typeof(Profile3DMethod), [MopProp.StartCorner] = typeof(StartCorner),
-        [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod), [MopProp.FlipAxis] = typeof(FlipAxis), [MopProp.ArcCenterMode] = typeof(NcArcCenterMode), [MopProp.DistanceMode] = typeof(NcDistanceMode),
+        [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod), [MopProp.FlipAxis] = typeof(FlipAxis), [MopProp.ArcCenterMode] = typeof(NcArcCenterMode), [MopProp.DistanceMode] = typeof(NcDistanceMode), [MopProp.LatheCutDirection] = typeof(LatheCutDirection),
     };
 
     internal static readonly Dictionary<string, string[]> TextChoices = new()
@@ -345,6 +345,7 @@ public static class PropertyRows
         MopProp.SideProfileMethod or MopProp.SideProfileValue or MopProp.AdjustCutWidth => "Side profile",
         MopProp.BoundaryMethod or MopProp.BoundaryMargin or MopProp.ClipMinX or MopProp.ClipMinY or MopProp.ClipMaxX or MopProp.ClipMaxY => "Boundary",
         MopProp.SourceFile or MopProp.ArcCenterMode or MopProp.DistanceMode => "NC File",
+        MopProp.LatheCutDirection or MopProp.LatheLeadInLength or MopProp.LatheLeadOutLength => "Lathe",
         MopProp.Mold or MopProp.BackFace or MopProp.BackFaceZeroZ or MopProp.FlipAxis => "3D Profile",
         _ => "Cutting",
     };

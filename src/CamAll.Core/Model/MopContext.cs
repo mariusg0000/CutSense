@@ -55,6 +55,7 @@ public sealed class MopContext
 
     private object? Auto(string name) => name switch
     {
+        MopProp.StockSurface when Stock.IsDefined && Mop.Type == MopType.Lathe => Stock.SizeY / 2,
         MopProp.StockSurface when Stock.IsDefined => Stock.Surface,
         MopProp.TargetDepth when Stock.IsDefined => Stock.Surface - Stock.SizeZ,
         _ => null,

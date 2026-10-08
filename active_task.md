@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P3-2 committed. Next: P3-3 Lathe turning MOP (plan.md P3 list, specs/design/). One commit per task, compact between tasks.
+P3-3 committed (447 tests pass). Next: P3-4 Rotary post wrapping (plan.md P3 list, gcode-postprocessor.md design). One commit per task, compact between tasks.

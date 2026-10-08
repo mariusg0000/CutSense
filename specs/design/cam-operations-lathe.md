@@ -7,11 +7,11 @@ HOW: The user draws a profile line in the XY plane laid out as seen from the fro
 
 All P3, delivered as a built-in feature that may use the plugin mechanism ([cad-scripting.md](cad-scripting.md)). Only profile turning (roughing and finishing). Out of scope: facing, boring, threading, a full lathe tool shape (only the tool nose radius). Lathe gcode must be simulated or air-cut before use; this is stated in the manual and in the operation's help text.
 
-Approval (document scope): specification approved 2026-10-07; implementation not approved.
+Approval (document scope): specification approved 2026-10-07; implementation approved by the user (continue until complete); delivered in [implemented/cam-operations-lathe.md](../implemented/cam-operations-lathe.md); remaining gaps are listed there.
 
 ## Requirements
 
-### [ ] Drawing a lathe profile
+### [X] Drawing a lathe profile
 
 **Description:** (P3)
 - Draw only the line to be cut, as an open polyline or line. Do not draw closed shapes, a mirrored copy about the turning axis, or lines along the turning axis; they would be cut.
@@ -22,13 +22,13 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** a profile line drawn along +X at Y=-5 produces lathe moves with Z increasing along the profile and X=5 (radius).
 
-### [ ] Menu entry and required settings
+### [X] Menu entry and required settings
 
 **Description:** (P3) Machining - Lathe inserts the operation for the selected profile line; there is no toolbar or context menu button. The operation expects: Work Plane XZ; Stock Surface equal to the stock radius; Clearance Plane greater than the stock radius; Machining Origin on the rotation axis; Tool Diameter equal to twice the tool nose radius; Tool Profile Lathe; Roughing / Finishing chosen; a small Roughing Clearance when roughing; suitable Depth Increment and feedrates; the stock object if needed; and a lathe post processor (Mach3-Turn, Mach3-Turn-CV, EMC2-Turn shipped as samples). The MOP warns when Work Plane is not XZ.
 
 **Acceptance:** inserting the operation sets Work Plane XZ and Tool Profile Lathe by default (style defaults); a warning appears for a non-XZ work plane.
 
-### [ ] Lathe properties
+### [X] Lathe properties
 
 **Description:** (P3) Properties and meaning:
 - **Clearance Plane:** the safe X lathe coordinate to avoid stock, always expressed as a radius.
@@ -45,13 +45,13 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** Roughing with Depth Increment 1 on stock radius 5 and profile radius 2, clearance 0.2: passes at X=4, 3, then a following cut at X profile+0.2; Right Hand direction moves toward decreasing Z.
 
-### [ ] Stock for lathe
+### [X] Stock for lathe
 
 **Description:** (P3) Stock is defined as a rectangular block (cylindrical stock is not supported; it shows as a block). With Stock Surface Auto: the stock X size is the length along the lathe Z axis; its Y and Z sizes are both the diameter; Stock Surface is the radius; the Stock Offset Y is minus the radius. Example: 9 mm diameter and 100 mm long stock.
 
 **Acceptance:** Stock Surface Auto resolves to half the stock Y size.
 
-### [ ] Lathe post processor properties
+### [~] Lathe post processor properties
 
 **Description:** (P3) Post processor properties relevant to the lathe ([gcode-postprocessor.md](gcode-postprocessor.md)):
 - **Clearance Plane Axis:** axis of clearance moves; Z for milling, must be X for turning.
@@ -63,7 +63,7 @@ Approval (document scope): specification approved 2026-10-07; implementation not
 
 **Acceptance:** Lathe X Mode Diameter writes X values twice those with Radius; Invert Arcs swaps G2 and G3.
 
-### [ ] Lathe tool library
+### [~] Lathe tool library
 
 **Description:** (P3) A sample library `Lathe-mm` is shipped. Tool Profile Lathe in the library tells the post processor to take the tool radius from the diameter. A **Comment** property per tool carries text for the `{$tool.comment}` macro of the tool change section, for example a simulator tool-geometry comment line (`TOOL/STANDARD,BA,A,R,IC,ITP` with back angle, angle, radius, inner circle, imaginary tool point 0 tool centre, 3 right-hand, 4 left-hand offset). Libraries are specified in [cam-styles-libraries.md](cam-styles-libraries.md).
 

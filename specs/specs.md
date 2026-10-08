@@ -36,7 +36,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: three-dimensional, waterline, scanline, roughing, finishing, back-face, mold, boundary, tabs, resolution
 - [~] [cam-operations-common.md](design/cam-operations-common.md) — Machining operations in general: types, source assignment, shared properties, and the Part object.
   Keywords: operations, parts, properties, primitive-ids, stock, depths, feedrates, clearance, tool, optimisation
-- [ ] [cam-operations-lathe.md](design/cam-operations-lathe.md) — Turning operation: profile lines, lathe-specific properties, stock and origin conventions, post and tool needs.
+- [~] [cam-operations-lathe.md](design/cam-operations-lathe.md) — Turning operation: profile lines, lathe-specific properties, stock and origin conventions, post and tool needs.
   Keywords: lathe, turning, radius, diameter, facing, roughing, finishing, stock, spindle, post-processor
 - [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, flat areas, depth passes, and inlay.
   Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, female, male, lettering, depth-limit
@@ -104,6 +104,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [cam-3d-profile.md](implemented/cam-3d-profile.md) — 3D Profile MOP: waterline and scanline methods, back face, mold, clip area, with gaps.
   Keywords: three-dimensional, waterline, scanline, heightfield, back-face, mold, clip, roughing, finishing, side-profile
+- [cam-operations-lathe.md](implemented/cam-operations-lathe.md) — Lathe MOP: roughing and following cut, lead moves, Lathe post with radius or diameter X.
+  Keywords: lathe, turning, roughing, finishing, radius, diameter, post, stock, lead, experimental
 - [cam-nesting.md](implemented/cam-nesting.md) — Nesting of a Part's MOPs: grid, iso-grid, manual and point-list copies, gcode order, outlines.
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, outlines, rotary
 - [cam-ncfile-backplot.md](implemented/cam-ncfile-backplot.md) — NC File MOP: gcode interpreter, verbatim output, Toolpath To Geometry, with gaps.

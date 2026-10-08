@@ -409,7 +409,7 @@ public class PostTests
             Assert.Contains("G21", result.Text.ToUpperInvariant());
             Assert.Contains("T1 M6", result.Text.ToUpperInvariant().Replace("N0020 ", "").Replace("N0030 ", ""));
         }
-        Assert.Equal(new[] { "Generic", "Mach3", "LinuxCNC", "Fanuc", "Mach3-Simulator" }, DefaultPosts.Shipped().Select(p => p.Name));
+        Assert.Equal(new[] { "Generic", "Mach3", "LinuxCNC", "Fanuc", "Lathe", "Mach3-Simulator" }, DefaultPosts.Shipped().Select(p => p.Name));
     }
 
     [Fact]
@@ -421,7 +421,7 @@ public class PostTests
             PostFiles.InstallShipped(folder);
             File.WriteAllText(System.IO.Path.Combine(folder, "Own.campp"), "[Post File]\nhi\n");
             var posts = PostFiles.LoadAll(folder);
-            Assert.Equal(6, posts.Count);
+            Assert.Equal(7, posts.Count);
             Assert.Contains(posts, p => p.Name == "Own" && p.Text("Post File") == "hi");
         }
         finally { Directory.Delete(folder, true); }
@@ -589,7 +589,7 @@ public class SystemFolderTests
             var libs = system.LoadLibraries();
             Assert.Equal(new[] { "Standard-in", "Standard-mm" }, libs.Styles.Select(l => l.Name).OrderBy(n => n));
             Assert.Equal(new[] { "Default-in", "Default-mm" }, libs.Tools.Select(l => l.Name).OrderBy(n => n));
-            Assert.Equal(5, libs.Posts.Count);
+            Assert.Equal(6, libs.Posts.Count);
             Assert.NotNull(libs.Tools.First(l => l.Name == "Default-mm").Find(4));
             File.WriteAllText(System.IO.Path.Combine(system.Post, "Generic.campp"), "[Post File]\nedited\n");
             system.EnsureCreated();

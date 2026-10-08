@@ -92,6 +92,9 @@ public static class MopProp
     public const string SourceFile = nameof(SourceFile);
     public const string ArcCenterMode = nameof(ArcCenterMode);
     public const string DistanceMode = nameof(DistanceMode);
+    public const string LatheCutDirection = nameof(LatheCutDirection);
+    public const string LatheLeadInLength = nameof(LatheLeadInLength);
+    public const string LatheLeadOutLength = nameof(LatheLeadOutLength);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -99,15 +102,15 @@ public static class MopProp
 [Flags]
 public enum MopTypes
 {
-    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16, Profile3D = 32, NcFile = 64,
-    All = Profile | Pocket | Drill | Engrave | VCarve | Profile3D | NcFile,
+    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16, Profile3D = 32, NcFile = 64, Lathe = 128,
+    All = Profile | Pocket | Drill | Engrave | VCarve | Profile3D | NcFile | Lathe,
 }
 
 public sealed record PropDef(string Name, object Default, MopTypes Types);
 
 public static class MopSchema
 {
-    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve, S = MopTypes.Profile3D, N = MopTypes.NcFile;
+    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve, S = MopTypes.Profile3D, N = MopTypes.NcFile, L = MopTypes.Lathe;
 
     public static readonly IReadOnlyList<PropDef> All = new PropDef[]
     {
@@ -128,7 +131,7 @@ public static class MopSchema
         new(MopProp.MillingDirection, "Climb", P | K),
         new(MopProp.CollisionDetection, false, P | K),
         new(MopProp.MaxCrossoverDistance, 0.2, MopTypes.All),
-        new(MopProp.RoughingClearance, 0.0, P | K | D | E | S),
+        new(MopProp.RoughingClearance, 0.0, P | K | D | E | S | L),
         new(MopProp.OptimisationMode, "New", MopTypes.All),
         new(MopProp.VelocityMode, "Default", MopTypes.All),
         new(MopProp.SpindleDirection, "CW", MopTypes.All),
@@ -177,7 +180,7 @@ public static class MopSchema
         new(MopProp.Resolution, 0.25, S),
         new(MopProp.StartCorner, "LowerLeft", S),
         new(MopProp.ScanlineGradientThreshold, 90.0, S),
-        new(MopProp.RoughingFinishing, "Roughing", S),
+        new(MopProp.RoughingFinishing, "Roughing", S | L),
         new(MopProp.BoundaryMethod, "BoundingBox", S),
         new(MopProp.BoundaryMargin, 0.0, S),
         new(MopProp.Mold, false, S),
@@ -194,6 +197,9 @@ public static class MopSchema
         new(MopProp.SourceFile, "", N),
         new(MopProp.ArcCenterMode, "Relative", N),
         new(MopProp.DistanceMode, "Absolute", N),
+        new(MopProp.LatheCutDirection, "RightHand", L),
+        new(MopProp.LatheLeadInLength, 0.0, L),
+        new(MopProp.LatheLeadOutLength, 0.0, L),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };
@@ -204,7 +210,7 @@ public static class MopSchema
 
     public static MopTypes Flag(MopType type) => type switch
     {
-        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, MopType.VCarve => V, MopType.Profile3D => S, _ => N,
+        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, MopType.VCarve => V, MopType.Profile3D => S, MopType.NcFile => N, _ => L,
     };
 
     public static IEnumerable<PropDef> For(MopType type) => All.Where(d => (d.Types & Flag(type)) != 0);
