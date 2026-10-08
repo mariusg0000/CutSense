@@ -9,15 +9,15 @@ Project Status: development
 ## Overview
 
 - CamAll is an independent CAD/CAM application that turns 2D/3D geometry into CNC gcode, with its own name, file format, and UI design.
-- Capabilities specified: 2D drawing and editing, 2.5D machining (profile, pocket, drill, engrave, V-carve with inlay), 3D surface machining, lathe turning, tool and style libraries, a macro-based post processor, nesting, gcode back-plotting, import/export (DXF, STL, 3DS, RAW, STEP, Gerber, gcode), scripting and plugins.
+- Capabilities specified: 2D drawing and editing, 2.5D machining (profile, pocket, drill, engrave, V-carve with inlay), 3D surface machining, lathe turning, tool and preset libraries, a macro-based post processor, nesting, gcode back-plotting, import/export (DXF, STL, 3DS, RAW, STEP, Gerber, gcode), scripting and plugins.
 - Current state: P1 (2D core), the redesigned UI shell and P2 (surfaces, bitmap, 3D Profile, STEP, Gerber, print, speeds and feeds calculator) are implemented in C# (`src/`) and tested; NC File back-plot and nesting and the (experimental) lathe MOP are implemented; rotary post wrapping is implemented; a material removal simulator (2.5D heightmap from gcode, OpenGL Sim tab) is implemented; C# scripting (script entity) is implemented; plugins (menu commands from .NET assemblies) are implemented; an optional MCP server (off by default, loopback) lets an external LLM agent edit the open document live (never writes gcode).
 
 ## Operating Model
 
 - Document hierarchy: Drawing -> Layers -> Entities, and Drawing -> Machining -> Parts -> Machining Operations (MOPs). MOPs reference entities by ID.
 - Flow: draw or import geometry -> create MOPs -> generate toolpaths (visual inspection) -> post processor formats gcode.
-- MOP parameters resolve through a chain: explicit Value > CAM Style (operation, then part, then machining, then default style) > Auto (computed). Resolved defaults are cached in the file.
-- System-wide libraries (styles, tools, post processors, templates, settings) live in a system folder, separate from drawing files.
+- MOP parameters resolve through a chain: own Value > the MOP's preset > Auto (computed) > schema default. The tool comes from the library (`ToolNumber`). Resolved defaults are cached in the file.
+- System-wide libraries (presets, tools, post processors, templates, settings) live in a system folder, separate from drawing files.
 - Features are phased: P1 2D core, P2 3D/mesh/bitmap, P3 lathe, scripting, plugins, nesting, rotary.
 
 ## Source Authority

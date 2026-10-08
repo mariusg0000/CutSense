@@ -1,7 +1,7 @@
 # CAM P1 operations
 
-WHAT: Profile, Pocket, Drill, Engrave and V-Carve MOPs with the common parameter model, styles and tool libraries.
-HOW: A MOP's parameters resolve through `MopContext`: explicit Value > CAM Style (operation, part, machining, default) > Auto. Generators in `CamAll.Core/Cam` return a `Toolpath` of moves; the post processor formats them.
+WHAT: Profile, Pocket, Drill, Engrave and V-Carve MOPs with the common parameter model, presets and tool libraries.
+HOW: A MOP's parameters resolve through `MopContext`: own Value > the MOP's preset > Auto (computed) > schema default (`PresetResolver`, `PropState` Inherit/Value). Presets exist on the MOP only (`Mop.Preset`); Part and Machining hold no style or tool defaults. Generators in `CamAll.Core/Cam` return a `Toolpath` of moves; the post processor formats them.
 
 ## Scope
 
@@ -10,8 +10,10 @@ P1 delivered. Not delivered: 3D operations (P2), lathe (P3), nesting, NC file ba
 ## Behavior and Contracts
 
 - Depth levels follow Depth Increment and Final Depth Increment; Auto Target Depth is one Depth Increment below the stock surface (or the stock thickness when a stock is defined).
-- Profile: inside/outside/on, tabs, lead moves, Clearance Plane. Pocket: region fills with islands, Roughing Clearance (negative over-cuts). Drill: canned cycle (one Drill move per point with its bottom), spiral mill, custom script. Engrave: centre line of any source. V-Carve: skeleton-based depth, `VCarveMode` Simple (default; depth R / tan(A/2) limited only by the cutter reach D/2 / tan(A/2), warning when a stroke is wider; Target Depth ignored; Flat Bottom Clearing still applies) or Advanced (V cutter on the outline inset by d*tan(A/2) at Target Depth, skeleton depth for thinner strokes, corner branches rising to the outline; Flat Areas to Geometry returns the inset region for a Pocket with a flat end mill; Flat Bottom Clearing ignored), flat-bottom clearing (None / Same Tool / Flat Areas to Geometry), inlay female/male.
-- Styles and tools are libraries edited on the System tab (`LibraryRows`); style rows show Default/Auto/Value state.
+- Profile: inside/outside/on, tabs, lead moves, Clearance Plane. Pocket: region fills with islands, Roughing Clearance (negative over-cuts). Drill: canned cycle (one Drill move per point with its bottom), spiral mill, custom script. Engrave: centre line of any source. V-Carve: skeleton-based depth, `VCarveMode` Simple (default; depth R / tan(A/2) limited only by the cutter reach D/2 / tan(A/2), warning when a stroke is wider; Target Depth ignored; Flat Clearing Tool still applies) or Advanced (V cutter on the outline inset by d*tan(A/2) at Target Depth, skeleton depth for thinner strokes, corner branches rising to the outline; Flat Areas to Geometry returns the inset region for a Pocket with a flat end mill; Flat Clearing Tool ignored), flat clearing, inlay female/male.
+- Tool comes from the library: `Mop.ToolNumber` references a tool of the Machining's tool library (V-Carve lists V-cutters only, Lathe lathe tools only, others all but lathe tools); diameter, profile and vee angle are read from it. A missing tool or number gives an error and no toolpath. A new MOP takes the first matching tool.
+- V-Carve Flat Clearing Tool (None or a non-V library tool) adds a follow-up toolpath (`Toolpath.FollowUp`/`FollowUpTool`) cleared with that tool; `GcodeProducer` emits it as a second job with a tool change. Simple: flat areas left by the reach clamp; Advanced: the inset interior; Female inlay: the floor. Flat Clearing StepOver is a fraction of the flat tool diameter. With None and Female inlay a warning says the floor is not cleared. Flat Areas to Geometry stays a manual alternative.
+- Presets (`.campresets`) and tools are libraries edited on the System tab (`LibraryRows`). Inspector actions Save as preset (own values to a new preset) and Update preset (own values into the current preset, which become inherited) are `Workspace.SavePreset`/`UpdatePreset`.
 - Toolpath generation is single-threaded.
 
 ## Integration and Constraints
@@ -21,6 +23,6 @@ P1 delivered. Not delivered: 3D operations (P2), lathe (P3), nesting, NC file ba
 
 ## References
 
-- `src/CamAll.Core/Cam/`, `src/CamAll.Core/Model/MopContext.cs`, `MopSchema.cs`, `Styles.cs`, `Tools.cs`, `src/CamAll.Core/Session/LibraryRows.cs`
-- Design: [cam-operations-common.md](../design/cam-operations-common.md), [cam-operations-2d.md](../design/cam-operations-2d.md), [cam-operations-vcarve.md](../design/cam-operations-vcarve.md), [cam-styles-libraries.md](../design/cam-styles-libraries.md)
+- `src/CamAll.Core/Cam/`, `src/CamAll.Core/Model/MopContext.cs`, `MopSchema.cs`, `Presets.cs`, `Tools.cs`, `src/CamAll.Core/Session/LibraryRows.cs`
+- Design: [cam-operations-common.md](../design/cam-operations-common.md), [cam-operations-2d.md](../design/cam-operations-2d.md), [cam-operations-vcarve.md](../design/cam-operations-vcarve.md), [cam-styles-libraries.md](../design/cam-styles-libraries.md), [cam-parameters-presets.md](../design/cam-parameters-presets.md)
 - Tests: `PocketTests.cs`, `ProfileTests.cs`, `VCarveTests.cs`, `AcceptanceTests.cs`

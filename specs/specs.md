@@ -42,7 +42,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: lathe, turning, radius, diameter, facing, roughing, finishing, stock, spindle, post-processor
 - [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, Simple and Advanced modes, flat areas, depth passes, and inlay.
   Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, simple, advanced, lettering, depth-limit
-- [ ] [cam-parameters-presets.md](design/cam-parameters-presets.md) — Presets instead of styles, two value states, tool chosen from the library, V-Carve flat clearing tool, and the MOP Inspector.
+- [X] [cam-parameters-presets.md](design/cam-parameters-presets.md) — Presets instead of styles, two value states, tool chosen from the library, V-Carve flat clearing tool, and the MOP Inspector.
   Keywords: preset, inherited, own-value, tool-library, inspector, mop, flat-clearing, segmented, placeholder, parameters
 - [~] [cam-styles-libraries.md](design/cam-styles-libraries.md) — CAM styles with inheritance, style and tool libraries, tool properties, naming macros, and management.
   Keywords: styles, libraries, tools, inheritance, defaults, resolution, naming, macros, materials, cache
@@ -118,8 +118,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, outlines, rotary
 - [cam-ncfile-backplot.md](implemented/cam-ncfile-backplot.md) — NC File MOP: gcode interpreter, verbatim output, Toolpath To Geometry, with gaps.
   Keywords: gcode, backplot, interpreter, arcs, verbatim, polyline, bulge, nc-file, toolpath, geometry
-- [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, styles, and tool libraries, with known gaps.
-  Keywords: cam, profile, pocket, drill, engrave, vcarve, styles, tools, depth, toolpath
+- [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, presets, and tool libraries, with known gaps.
+  Keywords: cam, profile, pocket, drill, engrave, vcarve, presets, tools, depth, toolpath
 - [cam-simulator.md](implemented/cam-simulator.md) — Simulate tab: heightmap material removal from gcode, OpenGL view, camera, playback, with gaps.
   Keywords: simulator, heightmap, stock, opengl, camera, playback, gcode, tool, removal, rapids
 

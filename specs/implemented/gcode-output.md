@@ -10,6 +10,7 @@ P1 delivered. Post files are edited externally (Tools - Edit post in text editor
 ## Behavior and Contracts
 
 - Built-in default posts exist; user posts are loaded from the system folder. Number formatting, tool changes, canned cycles and comments follow the post file.
+- A V-Carve MOP with a Flat Clearing Tool produces two jobs (V pass, then the flat tool after a tool change).
 - Gcode destination (file, clipboard, editor) is chosen by option; backups are kept per File Backups.
 
 ## References

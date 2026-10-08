@@ -177,7 +177,7 @@ Make MOP parameters simple, intuitive and ergonomic:
   - Flat Clearing Tool with an end mill.
   - Screenshots, plus the simulator showing both tools.
 
-### T8 Specs  [ ]
+### T8 Specs  [X]
 - `specs/implemented/` (`cam-p1-operations.md`, `document-session.md`, `ui-shell.md`, `gcode-output.md`).
 - Design marks `[X]`.
 - `specs/specs.md`.

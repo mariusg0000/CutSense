@@ -11,7 +11,7 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 ## Requirements
 
-### [ ] Presets replace styles
+### [X] Presets replace styles
 
 **Description:** A **preset** is a named set of MOP values, chosen only on the MOP. Part and Machining style levels, style parents, the default style and the style library search by material are removed. Presets are grouped in preset libraries (files in the system folder). The Inspector offers **Save as preset** (the MOP's own values become a new preset) and **Update preset** (writes them into the current preset).
 
@@ -19,7 +19,7 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Rationale:** the four-level style chain made it unclear where a value came from; one preset per MOP is easy to understand and covers the "same settings for many MOPs" need.
 
-### [ ] Two value states
+### [X] Two value states
 
 **Description:** A property is **Own** (a value is set) or **Inherited**. Inherited resolves to the preset value, else the computed value (Stock Surface and Target Depth from the stock), else the schema default. Default and Auto merge into Inherited. An inherited field is empty and shows the value it will use as placeholder text; typing makes it Own; a marker next to the label shows Own fields, and clicking the marker or clearing the text returns it to Inherited. The resolved-value cache in the file and its conflict prompt are unchanged, so a file opens the same without the system libraries.
 
@@ -27,7 +27,7 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Rationale:** the Default/Auto/Value menu and reset button exposed the internal model on every field.
 
-### [ ] Tool from the library
+### [X] Tool from the library
 
 **Description:** The MOP has a **Tool** choice listing the tools of the Machining's tool library, filtered by operation: V-Carve takes V-cutters only, Lathe lathe tools only, other operations all tools except lathe tools. A read-only info line shows diameter, profile, vee angle and flutes. Tool Diameter, Tool Profile and Tool Vee Angle are no longer properties of the MOP, and Part and Machining no longer hold tool number, diameter or profile defaults; Machining keeps the Tool Library choice. A new MOP takes the preset's tool, else the first matching tool in the library. A MOP with no tool, or a tool missing from the library, gives an error naming the problem and makes no toolpath.
 
@@ -35,7 +35,7 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Rationale:** a typed tool number or diameter cannot be known from a library of many tools, and diameter, profile and angle follow from the tool.
 
-### [ ] V-Carve flat clearing tool
+### [X] V-Carve flat clearing tool
 
 **Description:** **Flat Clearing Tool** (None or a non-V tool from the library) replaces Flat Bottom Clearing; Same Tool is removed. With a tool chosen, the V-Carve MOP emits after the V pass a second toolpath with that tool and a tool change, at the floor depth: in Simple mode the flat areas left by the cutter-reach clamp, in Advanced mode the inset interior, for Female inlay the floor. **Flat Clearing StepOver** is a fraction of the flat tool's diameter and shows only with a tool chosen. With None and Female inlay a warning says the floor is not cleared. Flat Areas to Geometry stays as a manual alternative. Refines [cam-operations-vcarve.md](cam-operations-vcarve.md).
 
@@ -43,11 +43,13 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Rationale:** clearing a floor with a V tip is inefficient and leaves a poor surface; a flat tool chosen from the library is the real workflow, and one MOP keeps the job together.
 
-### [ ] MOP Inspector
+### [X] MOP Inspector
 
 **Description:** MOPs are edited in a dedicated Inspector: header with name and Enabled, a Preset dropdown with the save/update buttons, then sections in working order (Tool, Depth, the operation's own fields, Feeds and speeds) and a collapsed **More** section for the rest. Fields appear only when relevant (V-Carve: Target Depth in Advanced mode; Inlay Margin and Gap when Inlay is not None; Flat Clearing StepOver with a flat tool). Choices of two or three options are segmented buttons. Inputs are narrow, right-aligned and show units. Help is a tooltip. Labels are plain (Inlay: None / Female pocket / Male plug). Multi-selection keeps working on the common rows.
 
 **Acceptance:** the V-Carve Inspector in Simple shows no Target Depth and in Advanced shows it; the Tool dropdown lists only V-cutters; there is no state menu or help box.
+
+**Implemented:** [cam-p1-operations.md](../implemented/cam-p1-operations.md), [ui-shell.md](../implemented/ui-shell.md).
 
 ## Open Questions
 
