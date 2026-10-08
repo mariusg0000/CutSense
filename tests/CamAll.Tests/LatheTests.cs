@@ -32,13 +32,13 @@ public class LatheTests
     private static Toolpath Generate(Drawing d)
     {
         var mop = d.Machining.AllMops.First();
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return MopToolpaths.Generate(d, ctx, null);
     }
 
     private static string Gcode(Drawing d)
     {
-        var libs = new GcodeLibraries(new[] { new StyleLibrary("Standard-mm") }, Array.Empty<ToolLibrary>(), DefaultPosts.Shipped());
+        var libs = new GcodeLibraries(new[] { new PresetLibrary("Standard-mm") }, Array.Empty<ToolLibrary>(), DefaultPosts.Shipped());
         d.Machining.PostProcessor = "Lathe";
         return GcodeProducer.Produce(d, libs, new DateTime(2026, 1, 1)).Text;
     }
@@ -93,12 +93,12 @@ public class LatheTests
     [Fact]
     public void StockSurfaceAutoIsHalfTheStockDiameter()
     {
-        var d = Profile(m => m.Properties.SetAuto(MopProp.StockSurface));
+        var d = Profile(m => m.Properties.SetInherit(MopProp.StockSurface));
         d.Machining.Stock.SizeX = 100;
         d.Machining.Stock.SizeY = 9;
         d.Machining.Stock.SizeZ = 9;
         var mop = d.Machining.AllMops.First();
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         Assert.Equal(4.5, ctx.GetDouble(MopProp.StockSurface));
     }
 
@@ -117,7 +117,7 @@ public class LatheTests
     public void RadiusModeWritesRadii()
     {
         var d = Profile();
-        var libs = new GcodeLibraries(new[] { new StyleLibrary("Standard-mm") }, Array.Empty<ToolLibrary>(),
+        var libs = new GcodeLibraries(new[] { new PresetLibrary("Standard-mm") }, Array.Empty<ToolLibrary>(),
             DefaultPosts.Shipped().Select(p => p.Name == "Lathe" ? PostDefinition.Parse("Lathe", p.Source.Replace("Lathe X Mode=Diameter", "Lathe X Mode=Radius")) : p).ToList());
         d.Machining.PostProcessor = "Lathe";
         var text = GcodeProducer.Produce(d, libs, new DateTime(2026, 1, 1)).Text;

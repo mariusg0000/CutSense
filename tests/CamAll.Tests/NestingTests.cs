@@ -79,7 +79,7 @@ public class NestingTests
 
     private static int ToolChanges(NestGcodeOrder order)
     {
-        var libs = new GcodeLibraries(new[] { new StyleLibrary("Standard-mm") }, new[] { new ToolLibrary("Default-mm") }, DefaultPosts.Shipped());
+        var libs = new GcodeLibraries(new[] { new PresetLibrary("Standard-mm") }, new[] { new ToolLibrary("Default-mm") }, DefaultPosts.Shipped());
         var text = GcodeProducer.Produce(Engraving(order, 2), libs, new DateTime(2026, 1, 1)).Text;
         return text.Split('\n').Count(l => l.Contains("M6"));
     }

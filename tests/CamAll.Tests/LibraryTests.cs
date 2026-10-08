@@ -1,5 +1,5 @@
-// WHAT: Tests of styles, the resolution chain, the property cache, and tool libraries (T5) derived
-// from the acceptance criteria of cam-styles-libraries.md and document-model.md.
+// WHAT: Tests of presets, preset resolution, the property cache, and tool libraries (T5) derived
+// from the acceptance criteria of cam-parameters-presets.md and document-model.md.
 // HOW: Property names are free strings here; the MOP property schema comes with T6.
 using CamAll.Core.Io;
 using CamAll.Core.Model;
@@ -13,119 +13,52 @@ public class LibraryTests : IDisposable
 
     public void Dispose() => Directory.Delete(_dir, true);
 
-    private static StyleLibrary Library()
+    private static PresetLibrary Library()
     {
-        var lib = new StyleLibrary("Standard-mm");
-        lib.DefaultStyle.Properties.SetValue("DepthIncrement", 2.0);
-        lib.DefaultStyle.Properties.SetValue("CutFeedrate", 800.0);
-        lib.DefaultStyle.Properties.SetAuto("TargetDepth");
+        var lib = new PresetLibrary("Standard-mm");
+        lib.Add("Wood").Properties.SetValue("DepthIncrement", 2.0);
+        lib.Find("Wood")!.Properties.SetValue("CutFeedrate", 800.0);
         return lib;
     }
 
     [Fact]
-    public void DefaultStyle_ExistsAndIsProtected()
+    public void Preset_NeedsAUniqueName_AndRenames()
     {
-        var lib = new StyleLibrary("L");
-        Assert.Equal("", lib.DefaultStyle.Name);
-        Assert.Throws<InvalidOperationException>(() => lib.Remove(lib.DefaultStyle));
-        Assert.Throws<InvalidOperationException>(() => lib.Rename(lib.DefaultStyle, "X"));
+        var lib = Library();
         Assert.Throws<ArgumentException>(() => lib.Add(""));
+        Assert.Throws<ArgumentException>(() => lib.Add("Wood"));
+        var other = lib.Add("Brass");
+        lib.Rename(other, "Alu");
+        Assert.Equal("Alu", other.Name);
+        Assert.Throws<ArgumentException>(() => lib.Rename(other, "Wood"));
+        lib.Remove(other);
+        Assert.Null(lib.Find("Alu"));
     }
 
     [Fact]
-    public void ChildStyle_OnlyOverridesWhatItSets_ParentChangeFlowsDown()
+    public void PresetResolver_FindsAcrossLibraries_FirstLibraryWins()
     {
-        var lib = Library();
-        var parent = lib.Add("Wood");
-        parent.Properties.SetValue("DepthIncrement", 3.0);
-        var child = lib.AddVariant(parent, "Wood fast");
-        child.Properties.SetValue("CutFeedrate", 1500.0);
-        var r = new StyleResolver(new[] { lib });
-
-        var feed = r.Resolve("CutFeedrate", "Wood fast", "", "");
-        Assert.Equal(1500.0, feed.Value);
-        Assert.Equal("Wood fast", feed.StyleName);
-        var depth = r.Resolve("DepthIncrement", "Wood fast", "", "");
-        Assert.Equal(3.0, depth.Value);
-        Assert.Equal("Wood", depth.StyleName); // inherited from the parent, named exactly
-        Assert.Equal("MOP", depth.Level);
-
-        parent.Properties.SetValue("DepthIncrement", 4.0);
-        Assert.Equal(4.0, r.Resolve("DepthIncrement", "Wood fast", "", "").Value);
+        var wood = new PresetLibrary("Wood-mm");
+        wood.Add("S").Properties.SetValue("CutFeedrate", 1.0);
+        var std = new PresetLibrary("Standard-mm");
+        std.Add("S").Properties.SetValue("CutFeedrate", 2.0);
+        std.Add("T").Properties.SetValue("CutFeedrate", 3.0);
+        var r = new PresetResolver(new[] { wood, std });
+        Assert.Equal(1.0, r.Value("S", "CutFeedrate"));
+        Assert.Equal(3.0, r.Value("T", "CutFeedrate"));
+        Assert.Null(r.Value("S", "Unknown"));
     }
 
     [Fact]
-    public void Chain_MopThenPartThenMachiningThenDefault()
+    public void MissingPreset_IsFlagged_AndCachedValuesStay()
     {
-        var lib = Library();
-        lib.Add("M").Properties.SetValue("CutFeedrate", 100.0);
-        lib.Add("P").Properties.SetValue("CutFeedrate", 200.0);
-        lib.Add("Q").Properties.SetValue("CutFeedrate", 300.0);
-        var r = new StyleResolver(new[] { lib });
-
-        Assert.Equal(200.0, r.Resolve("CutFeedrate", "", "P", "Q").Value); // blank MOP style: Part style
-        Assert.Equal(100.0, r.Resolve("CutFeedrate", "M", "P", "Q").Value);
-        Assert.Equal(300.0, r.Resolve("CutFeedrate", "", "", "Q").Value);
-        var fromDefault = r.Resolve("CutFeedrate", "", "", "");
-        Assert.Equal(800.0, fromDefault.Value);
-        Assert.Equal("Default", fromDefault.Level);
-        Assert.Equal("Part", r.Resolve("CutFeedrate", "", "P", "").Level);
-    }
-
-    [Fact]
-    public void Chain_StyleLeavingPropertyDefaultFallsThroughToNextLevel()
-    {
-        var lib = Library();
-        lib.Add("Empty");
-        lib.Add("P").Properties.SetValue("CutFeedrate", 200.0);
-        var r = new StyleResolver(new[] { lib });
-        Assert.Equal(200.0, r.Resolve("CutFeedrate", "Empty", "P", "").Value);
-        Assert.Equal(PropState.Auto, r.Resolve("TargetDepth", "Empty", "P", "").State);
-        Assert.Equal(PropState.Default, r.Resolve("Unknown", "Empty", "P", "").State);
-    }
-
-    [Fact]
-    public void MissingStyle_IsFlagged_AndCachedValuesStay()
-    {
-        var lib = Library();
-        lib.Add("S").Properties.SetValue("CutFeedrate", 250.0);
         var props = new PropertySet();
         props.SetCached("CutFeedrate", 250.0);
-        var without = new StyleResolver(new[] { new StyleLibrary("Other") });
-        Assert.False(without.HasStyle("S"));
-        Assert.True(without.HasStyle(""));
+        var without = new PresetResolver(new[] { new PresetLibrary("Other") });
+        Assert.False(without.Has("S"));
+        Assert.True(without.Has(""));
+        Assert.Null(without.Value("S", "CutFeedrate"));
         Assert.Equal(250.0, props.GetDouble("CutFeedrate"));
-    }
-
-    [Fact]
-    public void StyleInSeveralLibraries_ComesFromTheFirstInSearchOrder()
-    {
-        var wood = new StyleLibrary("Wood-mm");
-        wood.Add("S").Properties.SetValue("CutFeedrate", 1.0);
-        var std = new StyleLibrary("Standard-mm");
-        std.Add("S").Properties.SetValue("CutFeedrate", 2.0);
-        Assert.Equal(1.0, new StyleResolver(new[] { wood, std }).Resolve("CutFeedrate", "S", "", "").Value);
-        Assert.Equal(2.0, new StyleResolver(new[] { std, wood }).Resolve("CutFeedrate", "S", "", "").Value);
-    }
-
-    [Fact]
-    public void LibrarySearch_OrderAndMacros()
-    {
-        Assert.Equal(new[] { "Wood-mm", "Standard-mm" }, LibrarySearch.Names("", "Wood", Units.Mm));
-        Assert.Equal(new[] { "Standard-in" }, LibrarySearch.Names("", "", Units.Inch));
-        Assert.Equal(new[] { "Aluminium-in" }, LibrarySearch.Names("{$Material}-{$Units}", "Aluminium", Units.Inch));
-        Assert.Equal(new[] { "Mine" }, LibrarySearch.Names("Mine", "Wood", Units.Mm));
-    }
-
-    [Fact]
-    public void Rename_UpdatesChildParentLinks()
-    {
-        var lib = Library();
-        var parent = lib.Add("A");
-        var child = lib.AddVariant(parent, "B");
-        lib.Rename(parent, "A2");
-        Assert.Equal("A2", child.ParentName);
-        Assert.Throws<ArgumentException>(() => lib.Rename(child, "A2"));
     }
 
     // ----------------------------------------------------------------- cache
@@ -154,8 +87,8 @@ public class LibraryTests : IDisposable
         var props = Fresh();
         Assert.True(PropertyCache.Update(props, "DepthIncrement", 3.0, "Wood", CacheConflictAction.Unspecified,
             c => { seen = c; return ConflictChoice.UseNew; }));
-        Assert.Equal(("DepthIncrement", "Wood", 2.0, 3.0), (seen!.Property, seen.StyleName, seen.Cached, seen.Fresh));
-        Assert.Equal(PropState.Default, props.Get("DepthIncrement").State);
+        Assert.Equal(("DepthIncrement", "Wood", 2.0, 3.0), (seen!.Property, seen.Source, seen.Cached, seen.Fresh));
+        Assert.Equal(PropState.Inherit, props.Get("DepthIncrement").State);
         Assert.Equal(3.0, props.GetDouble("DepthIncrement"));
 
         props = Fresh();
@@ -165,7 +98,7 @@ public class LibraryTests : IDisposable
 
         props = Fresh();
         Assert.False(PropertyCache.Update(props, "DepthIncrement", 3.0, "Wood", CacheConflictAction.Unspecified, _ => ConflictChoice.Cancel));
-        Assert.Equal(PropState.Default, props.Get("DepthIncrement").State);
+        Assert.Equal(PropState.Inherit, props.Get("DepthIncrement").State);
         Assert.Equal(2.0, props.GetDouble("DepthIncrement"));
 
         props = Fresh();
@@ -209,14 +142,11 @@ public class LibraryTests : IDisposable
     }
 
     [Fact]
-    public void ToolNumberAndLibraryCascade()
+    public void LibraryNameDefaults()
     {
-        Assert.Equal(7, ToolLookup.ToolNumber(7, 2, 1));
-        Assert.Equal(2, ToolLookup.ToolNumber(0, 2, 1));
-        Assert.Equal(1, ToolLookup.ToolNumber(0, 0, 1));
-        Assert.Equal("P", ToolLookup.LibraryName("P", "M", Units.Mm));
-        Assert.Equal("M", ToolLookup.LibraryName("", "M", Units.Mm));
-        Assert.Equal("Default-in", ToolLookup.LibraryName("", "", Units.Inch));
+        Assert.Equal("M", ToolLookup.LibraryName("M", Units.Mm));
+        Assert.Equal("Default-mm", ToolLookup.LibraryName("", Units.Mm));
+        Assert.Equal("Default-in", ToolLookup.LibraryName("", Units.Inch));
     }
 
     [Fact]
@@ -240,25 +170,23 @@ public class LibraryTests : IDisposable
     // ----------------------------------------------------------------- files
 
     [Fact]
-    public void StyleLibrary_SaveLoadIsLosslessDeterministicAndBacksUp()
+    public void PresetLibrary_SaveLoadIsLosslessDeterministicAndBacksUp()
     {
         var lib = Library();
-        var s = lib.Add("Wood");
-        s.ParentName = "";
+        var s = lib.Add("Brass");
         s.Properties.SetValue("Name", "x\ty");
         s.Properties.SetValue("Flag", true);
         s.Properties.SetCached("CutFeedrate", 120.5);
         LibraryFiles.Save(lib, _dir);
-        var path = Path.Combine(_dir, "Standard-mm.camstyles");
+        var path = Path.Combine(_dir, "Standard-mm.campresets");
         var first = File.ReadAllBytes(path);
 
-        var loaded = Assert.Single(LibraryFiles.LoadStyleLibraries(_dir));
+        var loaded = Assert.Single(LibraryFiles.LoadPresetLibraries(_dir));
         Assert.Equal("Standard-mm", loaded.Name);
-        Assert.Equal(2.0, loaded.DefaultStyle.Properties.GetDouble("DepthIncrement"));
-        Assert.Equal(PropState.Auto, loaded.DefaultStyle.Properties.Get("TargetDepth").State);
-        Assert.Equal("x\ty", loaded.Find("Wood")!.Properties.GetString("Name"));
-        Assert.True(loaded.Find("Wood")!.Properties.GetBool("Flag"));
-        Assert.Equal(120.5, loaded.Find("Wood")!.Properties.Get("CutFeedrate").Cached);
+        Assert.Equal(2.0, loaded.Find("Wood")!.Properties.GetDouble("DepthIncrement"));
+        Assert.Equal("x\ty", loaded.Find("Brass")!.Properties.GetString("Name"));
+        Assert.True(loaded.Find("Brass")!.Properties.GetBool("Flag"));
+        Assert.Equal(120.5, loaded.Find("Brass")!.Properties.Get("CutFeedrate").Cached);
 
         LibraryFiles.Save(loaded, _dir);
         Assert.Equal(first, File.ReadAllBytes(path));
@@ -283,7 +211,7 @@ public class LibraryTests : IDisposable
     [Fact]
     public void NewerMajorVersion_IsRejected()
     {
-        Assert.Throws<FileFormatException>(() => LibraryFiles.StylesFromJson("X", "{\"formatVersion\":\"2.0\"}"));
+        Assert.Throws<FileFormatException>(() => LibraryFiles.PresetsFromJson("X", "{\"formatVersion\":\"2.0\"}"));
         Assert.Throws<FileFormatException>(() => LibraryFiles.ToolsFromJson("X", "garbage"));
     }
 }

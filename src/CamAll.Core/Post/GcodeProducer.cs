@@ -3,7 +3,7 @@
 // writing of the output file.
 // HOW: MOPs are walked in tree order. A MOP whose generation reports an error (message starting with
 // "Error:") is skipped and reported; other warnings are collected and the output is produced anyway.
-// Styles and tools come from the given libraries exactly as in the interactive generation.
+// Presets and tools come from the given libraries exactly as in the interactive generation.
 using CamAll.Core.Cam;
 using CamAll.Core.Io;
 using CamAll.Core.Model;
@@ -11,7 +11,7 @@ using CamAll.Core.Model;
 namespace CamAll.Core.Post;
 
 /// <summary>The libraries a production run needs; the default post is used when the Machining names none.</summary>
-public sealed record GcodeLibraries(IReadOnlyList<StyleLibrary> Styles, IReadOnlyList<ToolLibrary> Tools,
+public sealed record GcodeLibraries(IReadOnlyList<PresetLibrary> Presets, IReadOnlyList<ToolLibrary> Tools,
     IReadOnlyList<PostDefinition> Posts, string DefaultPost = DefaultPosts.DefaultName)
 {
     public PostDefinition FindPost(string name) =>
@@ -31,8 +31,8 @@ public static class GcodeProducer
             var first = jobs.Count;
             foreach (var m in p.Mops.Where(m => mop is null ? m.Enabled : m == mop))
             {
-                var styles = ResolveStyles(drawing, p, libraries);
-                var ctx = new MopContext(machining, p, m, styles);
+                var presets = ResolvePresets(libraries);
+                var ctx = new MopContext(machining, p, m, presets);
                 var tools = libraries.Tools.FirstOrDefault(t => t.Name == ctx.ToolLibraryName(drawing.Units));
                 var path = MopToolpaths.Generate(drawing, ctx, tools);
                 warnings.AddRange(path.Warnings);
@@ -59,14 +59,7 @@ public static class GcodeProducer
         jobs.AddRange(NestPlacement.Expand(own, offsets, part.Nesting.GcodeOrder));
     }
 
-    public static StyleResolver ResolveStyles(Drawing drawing, Part part, GcodeLibraries libraries)
-    {
-        var stock = part.Stock.IsDefined ? part.Stock : drawing.Machining.Stock;
-        var named = part.StyleLibrary != "" ? part.StyleLibrary : drawing.Machining.StyleLibrary;
-        var found = LibrarySearch.Names(named, stock.Material, drawing.Units)
-            .Select(n => libraries.Styles.FirstOrDefault(l => l.Name == n)).OfType<StyleLibrary>().ToList();
-        return new StyleResolver(found);
-    }
+    public static PresetResolver ResolvePresets(GcodeLibraries libraries) => new(libraries.Presets);
 
     /// <summary>
     /// Suggested output file name without folder: the drawing name, then the Part and MOP names for

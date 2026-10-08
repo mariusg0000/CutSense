@@ -1,8 +1,8 @@
-// WHAT: Property grid rows and edit commands for the System tab libraries (cam-styles-libraries.md):
-// style libraries and their styles, tool libraries and their tools.
+// WHAT: Property grid rows and edit commands for the System tab libraries (cam-parameters-presets.md):
+// preset libraries and their presets, tool libraries and their tools.
 // HOW: Libraries are system-wide, so edits are applied directly (not undoable) and mark the library as
-// modified on the Workspace; Tools - Save settings writes the modified ones. Style property rows reuse
-// the MOP row conventions (Default / Auto / Value state, Basic / Advanced) over the style's PropertySet.
+// modified on the Workspace; Tools - Save settings writes the modified ones. Preset property rows reuse
+// the MOP row conventions (Inherit / Value state, Basic / Advanced) over the preset's PropertySet.
 using CamAll.Core.Model;
 
 namespace CamAll.Core.Session;
@@ -11,36 +11,29 @@ public static class LibraryRows
 {
     public static List<PropertyRow> For(Workspace ws, object node) => node switch
     {
-        StyleLibrary => new List<PropertyRow>(),
-        Style s when OwnerOf(ws, s) is { } lib => StyleRows(ws, lib, s),
+        PresetLibrary => new List<PropertyRow>(),
+        Preset p when OwnerOf(ws, p) is { } lib => PresetRows(ws, lib, p),
         ToolLibrary t => ToolLibraryRows(ws, t),
         Tool t when OwnerOf(ws, t) is { } lib => ToolRows(ws, lib, t),
         _ => new List<PropertyRow>(),
     };
 
-    public static StyleLibrary? OwnerOf(Workspace ws, Style style) => ws.Libraries.Styles.FirstOrDefault(l => l.Styles.Contains(style));
+    public static PresetLibrary? OwnerOf(Workspace ws, Preset preset) => ws.Libraries.Presets.FirstOrDefault(l => l.Presets.Contains(preset));
 
     public static ToolLibrary? OwnerOf(Workspace ws, Tool tool) => ws.Libraries.Tools.FirstOrDefault(l => l.Tools.Contains(tool));
 
     // ---------------------------------------------------------------- commands
 
-    public static Style AddStyle(Workspace ws, StyleLibrary lib, string name)
+    public static Preset AddPreset(Workspace ws, PresetLibrary lib, string name)
     {
-        var style = lib.Add(name);
+        var preset = lib.Add(name);
         ws.MarkLibraryModified(lib);
-        return style;
+        return preset;
     }
 
-    public static Style AddVariant(Workspace ws, StyleLibrary lib, Style parent, string name)
+    public static void RemovePreset(Workspace ws, PresetLibrary lib, Preset preset)
     {
-        var style = lib.AddVariant(parent, name);
-        ws.MarkLibraryModified(lib);
-        return style;
-    }
-
-    public static void RemoveStyle(Workspace ws, StyleLibrary lib, Style style)
-    {
-        lib.Remove(style);
+        lib.Remove(preset);
         ws.MarkLibraryModified(lib);
     }
 
@@ -58,34 +51,27 @@ public static class LibraryRows
         ws.MarkLibraryModified(lib);
     }
 
-    // ---------------------------------------------------------------- styles
+    // -------------------------------------------------------------- presets
 
-    private static readonly List<PropDef> AllStyleProps = Enum.GetValues<MopType>()
+    private static readonly List<PropDef> AllPresetProps = Enum.GetValues<MopType>()
         .SelectMany(MopSchema.For).DistinctBy(d => d.Name).ToList();
 
-    private static List<PropertyRow> StyleRows(Workspace ws, StyleLibrary lib, Style style)
+    private static List<PropertyRow> PresetRows(Workspace ws, PresetLibrary lib, Preset preset)
     {
         var rows = new List<PropertyRow>
         {
             new()
             {
-                Category = "General", Name = "Name", Description = "Name of the style; the default style cannot be renamed.",
-                Get = () => style.Name == "" ? "(default)" : style.Name,
-                Set = style.Name == "" ? null : t => { lib.Rename(style, t.Trim()); ws.MarkLibraryModified(lib); },
-            },
-            new()
-            {
-                Category = "General", Name = "Parent", Description = "Style this one inherits unset properties from; blank means the default style.",
-                Kind = RowKind.Choice, Choices = lib.Styles.Where(s => s != style).Select(s => s.Name).ToList(),
-                Get = () => style.ParentName,
-                Set = style.Name == "" ? null : t => { style.ParentName = t; ws.MarkLibraryModified(lib); },
+                Category = "General", Name = "Name", Description = "Name of the preset.",
+                Get = () => preset.Name,
+                Set = t => { lib.Rename(preset, t.Trim()); ws.MarkLibraryModified(lib); },
             },
         };
-        foreach (var def in AllStyleProps) rows.Add(StylePropertyRow(ws, lib, style, def));
+        foreach (var def in AllPresetProps) rows.Add(PresetPropertyRow(ws, lib, preset, def));
         return rows;
     }
 
-    private static PropertyRow StylePropertyRow(Workspace ws, StyleLibrary lib, Style style, PropDef def)
+    private static PropertyRow PresetPropertyRow(Workspace ws, PresetLibrary lib, Preset preset, PropDef def)
     {
         var name = def.Name;
         var kind = def.Default switch
@@ -105,14 +91,13 @@ public static class LibraryRows
             Kind = kind,
             Choices = choices,
             Advanced = PropertyRows.AdvancedMop.Contains(name),
-            Get = () => style.Properties.Get(name) is { State: PropState.Value, Value: { } v } ? PropertyRows.Format(v) : PropertyRows.Format(def.Default),
-            Set = text => { style.Properties.SetValue(name, PropertyRows.Parse(def.Default, text)); ws.MarkLibraryModified(lib); },
-            GetState = () => style.Properties.Get(name).State,
+            Get = () => preset.Properties.Get(name) is { State: PropState.Value, Value: { } v } ? PropertyRows.Format(v) : PropertyRows.Format(def.Default),
+            Set = text => { preset.Properties.SetValue(name, PropertyRows.Parse(def.Default, text)); ws.MarkLibraryModified(lib); },
+            GetState = () => preset.Properties.Get(name).State,
             SetState = state =>
             {
-                if (state == PropState.Default) style.Properties.SetDefault(name);
-                else if (state == PropState.Auto) style.Properties.SetAuto(name);
-                else throw new ArgumentException("A Value needs a value.");
+                if (state != PropState.Inherit) throw new ArgumentException("A Value needs a value.");
+                preset.Properties.SetInherit(name);
                 ws.MarkLibraryModified(lib);
             },
         };

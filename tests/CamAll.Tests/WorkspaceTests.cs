@@ -109,17 +109,58 @@ public class WorkspaceTests
     }
 
     [Fact]
+    public void SavePreset_CopiesOnlyOwnValues_AndTheMopInheritsThemAfter()
+    {
+        var ws = NewWorkspace();
+        var mop = ws.AddMop(MopType.Profile, new[] { AddCircle(ws) });
+        mop.Properties.SetValue(MopProp.CutFeedrate, 640.0);
+        var lib = ws.Libraries.Presets.First(l => l.Name == "Standard-mm");
+
+        var preset = ws.SavePreset(mop, lib, "Fast");
+        Assert.Equal("Fast", mop.Preset);
+        Assert.Equal(640.0, preset.Properties.GetDouble(MopProp.CutFeedrate));
+        Assert.Null(preset.Properties.GetDouble(MopProp.PlungeFeedrate)); // never set on the MOP
+        Assert.Equal(PropState.Inherit, mop.Properties.Get(MopProp.CutFeedrate).State);
+        Assert.Equal("Preset:Fast", ws.ContextFor(ws.Drawing.Machining.Parts[0], mop).ResolveWithSource(MopProp.CutFeedrate).Source);
+        Assert.True(ws.LibrariesModified);
+
+        ws.UndoLast();
+        Assert.Null(lib.Find("Fast"));
+        Assert.Equal("", mop.Preset);
+        Assert.Equal(PropState.Value, mop.Properties.Get(MopProp.CutFeedrate).State);
+        Assert.Throws<ArgumentException>(() => ws.SavePreset(mop, lib, "Basic"));
+    }
+
+    [Fact]
+    public void UpdatePreset_WritesOwnValuesIntoTheCurrentPreset()
+    {
+        var ws = NewWorkspace();
+        var mop = ws.AddMop(MopType.Profile, new[] { AddCircle(ws) });
+        Assert.Throws<InvalidOperationException>(() => ws.UpdatePreset(mop)); // no preset chosen
+        mop.Preset = "Basic";
+        var basic = ws.Libraries.Presets.SelectMany(l => l.Presets).First(p => p.Name == "Basic");
+        mop.Properties.SetValue(MopProp.DepthIncrement, 0.5);
+
+        ws.UpdatePreset(mop);
+        Assert.Equal(0.5, basic.Properties.GetDouble(MopProp.DepthIncrement));
+        Assert.Equal(PropState.Inherit, mop.Properties.Get(MopProp.DepthIncrement).State);
+        ws.UndoLast();
+        Assert.Equal(1.0, basic.Properties.GetDouble(MopProp.DepthIncrement));
+        Assert.Equal(0.5, mop.Properties.GetDouble(MopProp.DepthIncrement));
+    }
+
+    [Fact]
     public void MopRowsShowResolvedValueAndStates()
     {
         var ws = NewWorkspace();
         var mop = ws.AddMop(MopType.Profile, new[] { AddCircle(ws) });
         var depth = Row(ws, mop, "Target Depth");
-        Assert.Equal(PropState.Default, depth.GetState!());
+        Assert.Equal(PropState.Inherit, depth.GetState!());
         depth.Set!("-5");
         Assert.Equal("-5", depth.Get());
         Assert.Equal(PropState.Value, depth.GetState!());
-        depth.SetState!(PropState.Default);
-        Assert.Equal(PropState.Default, depth.GetState!());
+        depth.SetState!(PropState.Inherit);
+        Assert.Equal(PropState.Inherit, depth.GetState!());
         ws.UndoLast();
         Assert.Equal(PropState.Value, depth.GetState!());
         Assert.Equal("Schema", Row(ws, mop, "Cut Feedrate").Inherited!());

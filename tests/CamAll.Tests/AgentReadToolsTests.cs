@@ -152,7 +152,7 @@ public class AgentReadToolsTests
         var full = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\",\"detail\":\"full\"}}"));
         var feed = full["properties"]![MopProp.CutFeedrate]!;
         Assert.Equal(750, (double)feed["value"]!);
-        Assert.Equal("Value", (string?)feed["origin"]);
+        Assert.Equal("Own", (string?)feed["origin"]);
         Assert.NotNull(full["properties"]![MopProp.TargetDepth]!["origin"]);
     }
 
@@ -187,11 +187,11 @@ public class AgentReadToolsTests
         var toolRef = (string)first["ref"]!;
         var full = await Call(s, "get_object", new JsonObject { ["ref"] = toolRef, ["detail"] = "full" });
         Assert.NotNull(full["flutes"]);
-        var styles = await Call(s, "list_library", Args("{\"kind\":\"style\"}"));
-        var styleLib = (string)styles["libraries"]![0]!["name"]!;
-        var styleItems = await Call(s, "list_library", Args($"{{\"kind\":\"style\",\"library\":\"{styleLib}\",\"detail\":\"full\"}}"));
-        Assert.NotNull(styleItems["styles"]![0]!["properties"]);
-        Assert.Equal(ws.Libraries.Styles.First().Name, styleLib);
+        var presets = await Call(s, "list_library", Args("{\"kind\":\"preset\"}"));
+        var presetLib = (string)presets["libraries"]![0]!["name"]!;
+        var presetItems = await Call(s, "list_library", Args($"{{\"kind\":\"preset\",\"library\":\"{presetLib}\",\"detail\":\"full\"}}"));
+        Assert.NotNull(presetItems["presets"]![0]!["properties"]);
+        Assert.Equal(ws.Libraries.Presets.First().Name, presetLib);
     }
 
     [Theory]

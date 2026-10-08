@@ -93,7 +93,7 @@ public sealed class Workspace
 
     private GcodeLibraries LoadLibraries() => System is not null
         ? System.LoadLibraries()
-        : new GcodeLibraries(ShippedLibraries.Styles(), ShippedLibraries.Tools(), DefaultPosts.Shipped());
+        : new GcodeLibraries(ShippedLibraries.Presets(), ShippedLibraries.Tools(), DefaultPosts.Shipped());
 
     /// <summary>Re-reads every library and post processor from disk; unsaved library edits are dropped.</summary>
     public void ReloadLibraries()
@@ -112,27 +112,82 @@ public sealed class Workspace
         LibrariesChanged?.Invoke();
     }
 
-    /// <summary>Raised when a library, style or tool was added, removed or edited.</summary>
+    /// <summary>Raised when a library, preset or tool was added, removed or edited.</summary>
     public event Action? LibrariesChanged;
 
     private readonly HashSet<object> _modifiedLibraries = new();
 
     public bool LibrariesModified => _modifiedLibraries.Count > 0;
 
-    /// <summary>Remembers that a style or tool library has unsaved edits (libraries are not undoable).</summary>
+    /// <summary>Remembers that a preset or tool library has unsaved edits (libraries are not undoable).</summary>
     public void MarkLibraryModified(object library)
     {
         _modifiedLibraries.Add(library);
         LibrariesChanged?.Invoke();
     }
 
-    public StyleLibrary AddStyleLibrary(string name)
+    public PresetLibrary AddPresetLibrary(string name)
     {
-        if (Libraries.Styles.Any(l => l.Name == name)) throw new ArgumentException($"Style library '{name}' exists.");
-        var lib = new StyleLibrary(name);
-        Libraries = Libraries with { Styles = Libraries.Styles.Append(lib).ToList() };
+        if (Libraries.Presets.Any(l => l.Name == name)) throw new ArgumentException($"Preset library '{name}' exists.");
+        var lib = new PresetLibrary(name);
+        Libraries = Libraries with { Presets = Libraries.Presets.Append(lib).ToList() };
         MarkLibraryModified(lib);
         return lib;
+    }
+
+    /// <summary>
+    /// Save as preset: a new preset in `library` takes the MOP's own values and the MOP uses it; those values are
+    /// then inherited from it. Undoable; the library is marked modified.
+    /// </summary>
+    public Preset SavePreset(Mop mop, PresetLibrary library, string name)
+    {
+        var preset = library.Add(name);
+        library.Remove(preset);
+        var oldPreset = mop.Preset;
+        var oldProps = mop.Properties.Clone();
+        Do($"Save preset {name}", () =>
+        {
+            library.Presets.Add(preset);
+            MoveOwnToPreset(mop, preset);
+            mop.Preset = name;
+            MarkLibraryModified(library);
+        }, () =>
+        {
+            library.Remove(preset);
+            mop.Preset = oldPreset;
+            mop.Properties = oldProps.Clone();
+            MarkLibraryModified(library);
+        });
+        return preset;
+    }
+
+    /// <summary>Update preset: the MOP's own values are written into its preset and become inherited. Undoable.</summary>
+    public void UpdatePreset(Mop mop)
+    {
+        var preset = Libraries.Presets.SelectMany(l => l.Presets.Select(p => (Library: l, Preset: p))).FirstOrDefault(x => x.Preset.Name == mop.Preset);
+        if (preset.Preset is null) throw new InvalidOperationException(mop.Preset == "" ? "The MOP uses no preset." : $"Preset '{mop.Preset}' is not in a loaded library.");
+        var oldPreset = preset.Preset.Properties.Clone();
+        var oldProps = mop.Properties.Clone();
+        Do($"Update preset {mop.Preset}", () =>
+        {
+            MoveOwnToPreset(mop, preset.Preset);
+            MarkLibraryModified(preset.Library);
+        }, () =>
+        {
+            preset.Preset.Properties = oldPreset.Clone();
+            mop.Properties = oldProps.Clone();
+            MarkLibraryModified(preset.Library);
+        });
+    }
+
+    private static void MoveOwnToPreset(Mop mop, Preset preset)
+    {
+        foreach (var (name, slot) in mop.Properties.Slots.Where(s => s.Value.State == PropState.Value).ToList())
+        {
+            preset.Properties.SetValue(name, slot.Value!);
+            mop.Properties.SetInherit(name);
+            mop.Properties.SetCached(name, slot.Value);
+        }
     }
 
     public ToolLibrary AddToolLibrary(string name)
@@ -151,7 +206,7 @@ public sealed class Workspace
         var count = 0;
         foreach (var lib in _modifiedLibraries)
         {
-            if (lib is StyleLibrary s) LibraryFiles.Save(s, System.Styles, Backups);
+            if (lib is PresetLibrary s) LibraryFiles.Save(s, System.Presets, Backups);
             else if (lib is ToolLibrary t) LibraryFiles.Save(t, System.Tools, Backups);
             else continue;
             count++;
@@ -559,7 +614,7 @@ public sealed class Workspace
     // ------------------------------------------------------------------ toolpaths and gcode
 
     public MopContext ContextFor(Part part, Mop mop) =>
-        new(Drawing.Machining, part, mop, GcodeProducer.ResolveStyles(Drawing, part, Libraries));
+        new(Drawing.Machining, part, mop, GcodeProducer.ResolvePresets(Libraries));
 
     public ToolLibrary? ToolsFor(MopContext ctx) => Libraries.Tools.FirstOrDefault(t => t.Name == ctx.ToolLibraryName(Drawing.Units));
 
@@ -613,7 +668,7 @@ public sealed class Workspace
     {
         Libraries = library switch
         {
-            StyleLibrary s => Libraries with { Styles = Libraries.Styles.Where(l => l != s).ToList() },
+            PresetLibrary s => Libraries with { Presets = Libraries.Presets.Where(l => l != s).ToList() },
             ToolLibrary t => Libraries with { Tools = Libraries.Tools.Where(l => l != t).ToList() },
             _ => Libraries,
         };

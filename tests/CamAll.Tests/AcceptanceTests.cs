@@ -176,7 +176,6 @@ public class AcceptanceTests
         var mop = ws.AddMop(MopType.Engrave, new Entity[] { rect });
         mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.3);
-        mop.Properties.SetAuto(MopProp.TargetDepth);
         ws.Drawing.Machining.Stock.SizeZ = 0.3;
         ws.GenerateToolpaths();
         var path = ws.Toolpaths[mop];

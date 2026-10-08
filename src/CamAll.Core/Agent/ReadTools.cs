@@ -4,7 +4,7 @@
 // LibraryFiles), so the agent sees the names it can later write. Detail levels: summary (identity and
 // extents), medium (all properties, long arrays replaced by their item count), full (everything; in lists
 // an array longer than MaxItems is cut and named under "truncated" with its total; get_object never cuts).
-// MOP full detail adds every applicable property resolved, with its origin (Value, style, Auto, Schema).
+// MOP full detail adds every applicable property resolved, with its origin (Own, Preset, Auto, Schema).
 using System.Text.Json.Nodes;
 using CamAll.Core.Io;
 using CamAll.Core.Model;
@@ -29,9 +29,9 @@ public static class ReadTools
         session.Register(Read("list_entities", "Lists entities, paged. scope: document (default), layer:N, group:N, part:N, mop:N or entity:N. " +
             "filters: {type, layer, group, visible, bbox [minX,minY,maxX,maxY], ids}. detail: summary, medium or full (long geometry is truncated; get_object returns it whole).",
             Schema(("scope", "string"), ("filters", "object"), ("detail", "string"), ("page", "integer"), ("page_size", "integer")), ListEntities));
-        session.Register(Read("get_object", "One object by reference (entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, style_library:Name, style:Lib/Name) at detail summary, medium or full.",
+        session.Register(Read("get_object", "One object by reference (entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, preset_library:Name, preset:Lib/Name) at detail summary, medium or full.",
             Schema(("ref", "string"), ("detail", "string")), GetObject));
-        session.Register(Read("list_library", "Tool and style libraries. kind: tool or style. Without library: the libraries with item counts; with library: its items at detail summary or full.",
+        session.Register(Read("list_library", "Tool and preset libraries. kind: tool or preset. Without library: the libraries with item counts; with library: its items at detail summary or full.",
             Schema(("kind", "string"), ("library", "string"), ("detail", "string")), ListLibrary));
     }
 
@@ -209,17 +209,17 @@ public static class ReadTools
                 var tj = JsonNode.Parse(LibraryFiles.ToJson(tl))!.AsObject();
                 tj["tools"] = new JsonArray(tl.Tools.Select(t => (JsonNode)$"tool:{tl.Name}/{t.Index}").ToArray());
                 return Shape(reference, tj, detail, "tools");
-            case "style_library":
-                var sl = ws.Libraries.Styles.FirstOrDefault(l => l.Name == name) ?? throw Missing(reference);
+            case "preset_library":
+                var sl = ws.Libraries.Presets.FirstOrDefault(l => l.Name == name) ?? throw Missing(reference);
                 var sj = JsonNode.Parse(LibraryFiles.ToJson(sl))!.AsObject();
-                sj["styles"] = new JsonArray(sl.Styles.Select(s => (JsonNode)$"style:{sl.Name}/{s.Name}").ToArray());
-                return Shape(reference, sj, detail, "styles");
+                sj["presets"] = new JsonArray(sl.Presets.Select(s => (JsonNode)$"preset:{sl.Name}/{s.Name}").ToArray());
+                return Shape(reference, sj, detail, "presets");
             case "tool":
                 var (tlib, tool) = FindItem(ws.Libraries.Tools, reference, name, l => l.Name, (l, n) => l.Tools.FirstOrDefault(t => t.Index.ToString() == n));
                 return Shape(reference, ItemJson(LibraryFiles.ToJson(tlib), "tools", "index", tool.Index.ToString()), detail, "index", "name", "diameter", "profile");
-            case "style":
-                var (slib, style) = FindItem(ws.Libraries.Styles, reference, name, l => l.Name, (l, n) => l.Styles.FirstOrDefault(s => s.Name == n));
-                return Shape(reference, ItemJson(LibraryFiles.ToJson(slib), "styles", "name", style.Name), detail, "name", "parent");
+            case "preset":
+                var (slib, preset) = FindItem(ws.Libraries.Presets, reference, name, l => l.Name, (l, n) => l.Presets.FirstOrDefault(s => s.Name == n));
+                return Shape(reference, ItemJson(LibraryFiles.ToJson(slib), "presets", "name", preset.Name), detail, "name");
             default: throw new ArgumentException($"Unknown reference '{reference}'.");
         }
     }
@@ -297,7 +297,7 @@ public static class ReadTools
         if (detail == "summary") return o;
         var d = ws.Drawing;
         var ctx = ws.ContextFor(part, mop);
-        o["style"] = mop.Style;
+        o["preset"] = mop.Preset;
         o["sources"] = new JsonArray(mop.PrimitiveIds.Select(i => (JsonNode)$"entity:{i}").ToArray());
         if (mop.GroupIds.Count > 0) o["source_groups"] = new JsonArray(mop.GroupIds.Select(i => (JsonNode)$"group:{i}").ToArray());
         var library = ctx.ToolLibraryName(d.Units);
@@ -320,8 +320,8 @@ public static class ReadTools
         return o;
     }
 
-    /// <summary>"Value" / "Auto" / "Schema" stay; a style source such as "Mop:Name" becomes "style".</summary>
-    private static string Origin(string source) => source is "Value" or "Auto" or "Schema" ? source : "style " + source;
+    /// <summary>"Own" / "Auto" / "Schema" stay; a preset source such as "Preset:Name" becomes "preset Name".</summary>
+    private static string Origin(string source) => source.StartsWith("Preset:", StringComparison.Ordinal) ? "preset " + source[7..] : source;
 
     private static JsonNode? Value(object v) => v switch
     {
@@ -335,26 +335,26 @@ public static class ReadTools
 
     private static JsonObject ListLibrary(Workspace ws, JsonObject args)
     {
-        var kind = args["kind"]?.GetValue<string>() ?? throw new ArgumentException("kind is required (tool or style).");
+        var kind = args["kind"]?.GetValue<string>() ?? throw new ArgumentException("kind is required (tool or preset).");
         var detail = Detail(args);
         var library = args["library"]?.GetValue<string>();
-        var tools = kind switch { "tool" => true, "style" => false, _ => throw new ArgumentException("kind must be tool or style.") };
+        var tools = kind switch { "tool" => true, "preset" => false, _ => throw new ArgumentException("kind must be tool or preset.") };
         if (library is null)
         {
             var libs = tools
                 ? ws.Libraries.Tools.Select(l => (JsonNode)new JsonObject { ["ref"] = $"tool_library:{l.Name}", ["name"] = l.Name, ["items"] = l.Tools.Count })
-                : ws.Libraries.Styles.Select(l => (JsonNode)new JsonObject { ["ref"] = $"style_library:{l.Name}", ["name"] = l.Name, ["items"] = l.Styles.Count });
+                : ws.Libraries.Presets.Select(l => (JsonNode)new JsonObject { ["ref"] = $"preset_library:{l.Name}", ["name"] = l.Name, ["items"] = l.Presets.Count });
             return new JsonObject { ["libraries"] = new JsonArray(libs.ToArray()) };
         }
         string json;
         if (tools) json = LibraryFiles.ToJson(ws.Libraries.Tools.FirstOrDefault(l => l.Name == library) ?? throw Missing($"tool_library:{library}"));
-        else json = LibraryFiles.ToJson(ws.Libraries.Styles.FirstOrDefault(l => l.Name == library) ?? throw Missing($"style_library:{library}"));
-        var items = (JsonArray)JsonNode.Parse(json)![tools ? "tools" : "styles"]!;
+        else json = LibraryFiles.ToJson(ws.Libraries.Presets.FirstOrDefault(l => l.Name == library) ?? throw Missing($"preset_library:{library}"));
+        var items = (JsonArray)JsonNode.Parse(json)![tools ? "tools" : "presets"]!;
         var list = new JsonArray();
         foreach (var item in items)
         {
             var o = (JsonObject)item!;
-            o["ref"] = tools ? $"tool:{library}/{o["index"]}" : $"style:{library}/{o["name"]}";
+            o["ref"] = tools ? $"tool:{library}/{o["index"]}" : $"preset:{library}/{o["name"]}";
             if (detail == "summary")
             {
                 var s = new JsonObject { ["ref"] = o["ref"]!.ToString() };
@@ -364,7 +364,7 @@ public static class ReadTools
             }
             else list.Add(o.DeepClone());
         }
-        return new JsonObject { ["library"] = library, [tools ? "tools" : "styles"] = list };
+        return new JsonObject { ["library"] = library, [tools ? "tools" : "presets"] = list };
     }
 
     // -------------------------------------------------------------------- helpers

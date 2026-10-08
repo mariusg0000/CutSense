@@ -121,7 +121,7 @@ public class TreeCommandTests
         Assert.Equal(new[] { b.Id }, target.PrimitiveIds);
         Assert.Equal(0.5, target.Properties.GetDouble(MopProp.DepthIncrement));
         ws.UndoLast();
-        Assert.Equal(PropState.Default, target.Properties.Get(MopProp.DepthIncrement).State);
+        Assert.Equal(PropState.Inherit, target.Properties.Get(MopProp.DepthIncrement).State);
         Assert.False(TreeCommands.PasteMops(ws, "not json", part));
     }
 
@@ -217,6 +217,6 @@ public class TabCommandTests
         ws.UndoLast();
         ws.UndoLast();
         Assert.Empty(mop.TabPoints);
-        Assert.Equal(PropState.Default, mop.Properties.Get(MopProp.TabMethod).State);
+        Assert.Equal(PropState.Inherit, mop.Properties.Get(MopProp.TabMethod).State);
     }
 }

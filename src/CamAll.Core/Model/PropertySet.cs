@@ -1,12 +1,12 @@
-// WHAT: A bag of named property slots with the Default / Auto / Value state and the cached
-// resolved value (document-model.md, "Property value states" and "Property cache"). MOPs, Parts,
-// Machining and CAM Styles all hold their properties in one, so a style can set any MOP property.
-// HOW: A missing slot is Default with no cache. Values are normalised to double, bool or string
+// WHAT: A bag of named property slots with the Inherit / Value state and the cached resolved value
+// (cam-parameters-presets.md, "Two value states"; document-model.md, "Property cache"). MOPs and
+// presets hold their properties in one, so a preset can set any MOP property.
+// HOW: A missing slot is Inherit with no cache. Values are normalised to double, bool or string
 // (numbers to double, enums to their name) so equality and JSON round trips are exact. State Value
-// uses Value; Default and Auto use Cached, the last resolved or computed value.
+// uses Value; Inherit uses Cached, the last resolved value.
 namespace CamAll.Core.Model;
 
-public enum PropState { Default, Auto, Value }
+public enum PropState { Inherit, Value }
 
 public sealed record PropSlot(PropState State, object? Value, object? Cached);
 
@@ -16,14 +16,12 @@ public sealed class PropertySet
 
     public IEnumerable<KeyValuePair<string, PropSlot>> Slots => _slots;
 
-    public PropSlot Get(string name) => _slots.TryGetValue(name, out var s) ? s : new PropSlot(PropState.Default, null, null);
+    public PropSlot Get(string name) => _slots.TryGetValue(name, out var s) ? s : new PropSlot(PropState.Inherit, null, null);
 
     public void SetValue(string name, object value) =>
         _slots[name] = new PropSlot(PropState.Value, Normalize(value), null);
 
-    public void SetDefault(string name) => _slots[name] = Get(name) with { State = PropState.Default, Value = null };
-
-    public void SetAuto(string name) => _slots[name] = Get(name) with { State = PropState.Auto, Value = null };
+    public void SetInherit(string name) => _slots[name] = Get(name) with { State = PropState.Inherit, Value = null };
 
     public void SetCached(string name, object? cached) => _slots[name] = Get(name) with { Cached = Normalize(cached) };
 
@@ -40,6 +38,13 @@ public sealed class PropertySet
 
     public T? GetEnum<T>(string name) where T : struct, Enum =>
         Effective(name) is string s && Enum.TryParse<T>(s, out var v) ? v : null;
+
+    public PropertySet Clone()
+    {
+        var copy = new PropertySet();
+        foreach (var (name, slot) in _slots) copy._slots[name] = slot;
+        return copy;
+    }
 
     /// <summary>Adds a slot read from a file without touching its content.</summary>
     internal void Put(string name, PropSlot slot) => _slots[name] = slot with { Value = Normalize(slot.Value), Cached = Normalize(slot.Cached) };

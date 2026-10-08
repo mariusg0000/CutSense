@@ -40,8 +40,7 @@ public static class TabCommands
             mop.TabPoints.Clear();
             mop.TabPoints.AddRange(oldTabs);
             if (oldSlot.State == PropState.Value) mop.Properties.SetValue(MopProp.TabMethod, oldSlot.Value!);
-            else if (oldSlot.State == PropState.Auto) mop.Properties.SetAuto(MopProp.TabMethod);
-            else mop.Properties.SetDefault(MopProp.TabMethod);
+            else mop.Properties.SetInherit(MopProp.TabMethod);
         });
     }
 }

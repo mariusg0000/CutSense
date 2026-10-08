@@ -237,7 +237,7 @@ public static class PropertyRows
 
     private static List<PropertyRow> StockRows(Workspace ws, Func<Stock> stock) => new()
     {
-        Str(ws, "Stock", "Stock Material", "Material name; it selects the style libraries to search.", () => stock().Material, v => stock().Material = v),
+        Str(ws, "Stock", "Stock Material", "Material name; material name stored with the stock.", () => stock().Material, v => stock().Material = v),
         Num(ws, "Stock", "Stock Surface", "Z of the top of the stock.", () => stock().Surface, v => stock().Surface = v),
         Num(ws, "Stock", "Stock Size X", "Stock size along X; all three sizes 0 means no stock defined.", () => stock().SizeX, v => stock().SizeX = v),
         Num(ws, "Stock", "Stock Size Y", "Stock size along Y.", () => stock().SizeY, v => stock().SizeY = v),
@@ -247,20 +247,15 @@ public static class PropertyRows
         Str(ws, "Stock", "Stock Colour", "Display colour of the stock, #RRGGBB.", () => RowText.Color(stock().Color), v => stock().Color = RowText.ParseColor(v), adv: true),
     };
 
-    private static List<string> StyleNames(Workspace ws) =>
-        new[] { "" }.Concat(ws.Libraries.Styles.SelectMany(l => l.Styles.Select(s => s.Name)).Where(n => n != "")).Distinct().ToList();
+    private static List<string> PresetNames(Workspace ws) =>
+        new[] { "" }.Concat(ws.Libraries.Presets.SelectMany(l => l.Presets.Select(p => p.Name))).Distinct().ToList();
 
     private static List<PropertyRow> MachiningRows(Workspace ws, Machining m)
     {
         var rows = new List<PropertyRow>
         {
             Spot(ws, "Machining", "Machining Origin", "Drawing point that becomes X=0, Y=0 in the gcode.", () => m.MachiningOrigin, v => m.MachiningOrigin = v),
-            Choice(ws, "Defaults", "Style", "CAM style used by all MOPs unless a Part or MOP names another.", StyleNames(ws), () => m.Style, v => m.Style = v),
-            Str(ws, "Defaults", "Style Library", "Style library to search; blank uses the one matching material and units.", () => m.StyleLibrary, v => m.StyleLibrary = v, adv: true),
             Str(ws, "Defaults", "Tool Library", "Tool library; blank uses Default-mm or Default-in.", () => m.ToolLibrary, v => m.ToolLibrary = v, adv: true),
-            Num(ws, "Defaults", "Tool Number", "Tool used by MOPs that name none; 0 means no tool change.", () => m.ToolNumber, v => m.ToolNumber = (int)v),
-            Num(ws, "Defaults", "Tool Diameter", "Tool diameter used by MOPs that name none; 0 takes it from the library.", () => m.ToolDiameter, v => m.ToolDiameter = v),
-            Pick<ToolProfile>(ws, "Defaults", "Tool Profile", "Tool shape used by MOPs that name none.", () => m.ToolProfile, v => m.ToolProfile = v, adv: true),
         };
         rows.AddRange(StockRows(ws, () => m.Stock));
         rows.AddRange(new[]
@@ -290,12 +285,6 @@ public static class PropertyRows
             Str(ws, "Gcode", "Out File", "File the Part's gcode is written to; blank uses the Machining one.", () => p.OutFile, v => p.OutFile = v, adv: true),
             Str(ws, "Gcode", "Machining Origin", "Drawing point used as X=0, Y=0 for this Part; blank uses the Machining origin.",
                 () => p.MachiningOrigin is { } o ? RowText.Point(o) : "", v => p.MachiningOrigin = string.IsNullOrWhiteSpace(v) ? null : RowText.ParsePoint(v), adv: true),
-            Choice(ws, "Defaults", "Style", "CAM style for the MOPs of this Part.", StyleNames(ws), () => p.Style, v => p.Style = v),
-            Str(ws, "Defaults", "Style Library", "Style library to search for this Part.", () => p.StyleLibrary, v => p.StyleLibrary = v, adv: true),
-            Str(ws, "Defaults", "Tool Library", "Tool library for this Part.", () => p.ToolLibrary, v => p.ToolLibrary = v, adv: true),
-            Num(ws, "Defaults", "Tool Number", "Tool used by MOPs of this Part that name none.", () => p.ToolNumber, v => p.ToolNumber = (int)v),
-            Num(ws, "Defaults", "Tool Diameter", "Tool diameter for MOPs of this Part that name none.", () => p.ToolDiameter, v => p.ToolDiameter = v),
-            Pick<ToolProfile>(ws, "Defaults", "Tool Profile", "Tool shape for MOPs of this Part that name none.", () => p.ToolProfile, v => p.ToolProfile = v, adv: true),
         };
         rows.AddRange(StockRows(ws, () => p.Stock));
         rows.AddRange(NestingRows(ws, p.Nesting));
@@ -377,7 +366,7 @@ public static class PropertyRows
         {
             Str(ws, "General", "Name", "Name of the MOP; it appears in the tree and in gcode comments.", () => mop.Name, v => mop.Name = v),
             Flag(ws, "General", "Enabled", "Disabled MOPs produce no toolpath and no gcode.", () => mop.Enabled, v => mop.Enabled = v),
-            Choice(ws, "General", "Style", "CAM style that supplies the properties left at Default.", StyleNames(ws), () => mop.Style, v => mop.Style = v),
+            Choice(ws, "General", "Preset", "Preset that supplies the properties left inherited.", PresetNames(ws), () => mop.Preset, v => mop.Preset = v),
             Str(ws, "General", "Primitive IDs", "IDs of the source entities, comma separated.", () => string.Join(", ", mop.PrimitiveIds),
                 v => SetIds(mop.PrimitiveIds, v), adv: true),
             Str(ws, "General", "Group IDs", "IDs of the source groups, comma separated; members are machined and membership changes are followed.", () => string.Join(", ", mop.GroupIds),
@@ -434,8 +423,7 @@ public static class PropertyRows
         void Apply()
         {
             if (change is PropSlotValue v) mop.Properties.SetValue(name, v.Value);
-            else if ((PropState)change == PropState.Default) mop.Properties.SetDefault(name);
-            else if ((PropState)change == PropState.Auto) mop.Properties.SetAuto(name);
+            else if ((PropState)change == PropState.Inherit) mop.Properties.SetInherit(name);
             else throw new ArgumentException("A Value needs a value.");
         }
         ws.Do($"Set {label}", Apply, () => mop.Properties.Put(name, old));

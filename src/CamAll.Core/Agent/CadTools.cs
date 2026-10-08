@@ -27,8 +27,8 @@ public static class CadTools
             ReadTools.Schema(("entities", "array"), ("layer", "string")), CreateEntities));
         session.Register(AgentTool.Sync("set_properties",
             "Sets properties with the property grid's setter and validation. ref: entity:N, layer:N, group:N, part:N, mop:N, machining, document, " +
-            "tool:Lib/Index, style:Lib/Name, tool_library:Name, style_library:Name (a string or an array of them). properties: {name: value}; names as in the grid, spaces ignored " +
-            "(\"LineWidth\", \"Cut Depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its style default; {\"auto\":true} sets Auto. " +
+            "tool:Lib/Index, preset:Lib/Name, tool_library:Name, preset_library:Name (a string or an array of them). properties: {name: value}; names as in the grid, spaces ignored " +
+            "(\"LineWidth\", \"Cut Depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to inherited (preset, auto or schema value). " +
             "Gcode text properties and scripts are blocked. The result lists the previous values.",
             ReadTools.Schema(("ref", "string"), ("properties", "object")), SetProperties));
         session.Register(AgentTool.Sync("edit_entities",
@@ -99,7 +99,7 @@ public static class CadTools
         foreach (var r in refs)
         {
             var node = Node(ws, r);
-            var rows = node is StyleLibrary or ToolLibrary or Style or Tool ? LibraryRows.For(ws, node) : PropertyRows.For(ws, node);
+            var rows = node is PresetLibrary or ToolLibrary or Preset or Tool ? LibraryRows.For(ws, node) : PropertyRows.For(ws, node);
             foreach (var (key, value) in props)
             {
                 if (AgentPolicy.IsBlocked(Norm(key))) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
@@ -113,8 +113,7 @@ public static class CadTools
         foreach (var (r, key, row, value) in plan)
         {
             var previous = row.Get();
-            if (value is null) row.SetState!(PropState.Default);
-            else if (value is JsonObject o && o["auto"]?.GetValue<bool>() == true && row.HasState) row.SetState!(PropState.Auto);
+            if (value is null) row.SetState!(PropState.Inherit);
             else row.Set!(Text(value));
             changed.Add(new JsonObject { ["ref"] = r, ["property"] = key, ["previous"] = previous, ["value"] = row.Get() });
         }
@@ -325,9 +324,9 @@ public static class CadTools
             "machining" => d.Machining,
             "document" => d,
             "tool_library" => ws.Libraries.Tools.FirstOrDefault(l => l.Name == name),
-            "style_library" => ws.Libraries.Styles.FirstOrDefault(l => l.Name == name),
+            "preset_library" => ws.Libraries.Presets.FirstOrDefault(l => l.Name == name),
             "tool" => Item(ws.Libraries.Tools, name, l => l.Name, (l, n) => l.Tools.FirstOrDefault(t => t.Index.ToString() == n)),
-            "style" => Item(ws.Libraries.Styles, name, l => l.Name, (l, n) => l.Styles.FirstOrDefault(s => s.Name == n)),
+            "preset" => Item(ws.Libraries.Presets, name, l => l.Name, (l, n) => l.Presets.FirstOrDefault(s => s.Name == n)),
             _ => throw new ArgumentException($"Unknown reference '{reference}'."),
         };
         return found ?? throw ReadTools.Missing(reference);

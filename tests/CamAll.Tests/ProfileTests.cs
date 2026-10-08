@@ -23,7 +23,7 @@ public class ProfileTests
 
     private static Toolpath Run(Drawing d, Mop mop)
     {
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return ProfileGenerator.Generate(d, ctx, null);
     }
 
@@ -221,7 +221,7 @@ public class LeadMoveTests
 
     private static Toolpath Run(Drawing d, Mop mop)
     {
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return ProfileGenerator.Generate(d, ctx, null);
     }
 
@@ -342,7 +342,7 @@ public class TabTests
 
     private static Toolpath Run(Drawing d, Mop mop)
     {
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return ProfileGenerator.Generate(d, ctx, null);
     }
 
@@ -511,7 +511,7 @@ public class CornerOvercutTests
         mop.Properties.SetValue(MopProp.ToolDiameter, 4.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
         mop.Properties.SetValue(MopProp.InsideOutside, "Inside");
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         var plain = ProfileGenerator.Generate(d, ctx, null);
         Assert.DoesNotContain(plain.Moves, m => Math.Abs(m.End.X) < 1e-6 && Math.Abs(m.End.Y) < 1e-6);
         mop.Properties.SetValue(MopProp.CornerOvercut, true);

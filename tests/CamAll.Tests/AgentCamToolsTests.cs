@@ -107,7 +107,7 @@ public class AgentCamToolsTests
     {
         var ws = Doc();
         var s = Session(ws);
-        await Call(s, "create_mop", """{"type":"Profile","sources":[1]}""");
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"Tool Diameter":6}}""");
         var undo = ws.Undo.NextUndoName;
         var r = await Call(s, "generate_toolpaths", "{}");
         var mop = ws.Drawing.Machining.AllMops.Single();
@@ -181,13 +181,13 @@ public class AgentCamToolsTests
         Assert.Equal(2, ws.Libraries.Tools.Single(l => l.Name == "Agent").Tools.Count);
         var del = await Call(s, "manage_library", $$$"""{"op":"delete","params":{"ref":"{{{dup["ref"]}}}"}}""");
         Assert.Equal(6.0, (double)del["previous"]!["diameter"]!);
-        await Call(s, "manage_library", """{"op":"create_library","params":{"kind":"style","name":"S"}}""");
-        await Call(s, "manage_library", """{"op":"add_item","params":{"kind":"style","library":"S","name":"Rough"}}""");
-        var copy = await Call(s, "manage_library", """{"op":"duplicate","params":{"ref":"style_library:S"}}""");
-        Assert.Equal(2, ws.Libraries.Styles.Single(l => l.Name == "S copy").Styles.Count);
+        await Call(s, "manage_library", """{"op":"create_library","params":{"kind":"preset","name":"S"}}""");
+        await Call(s, "manage_library", """{"op":"add_item","params":{"kind":"preset","library":"S","name":"Rough"}}""");
+        var copy = await Call(s, "manage_library", """{"op":"duplicate","params":{"ref":"preset_library:S"}}""");
+        Assert.Single(ws.Libraries.Presets.Single(l => l.Name == "S copy").Presets);
         await Call(s, "manage_library", $$$"""{"op":"delete","params":{"ref":"{{{copy["ref"]}}}"}}""");
-        Assert.DoesNotContain(ws.Libraries.Styles, l => l.Name == "S copy");
-        await Call(s, "manage_library", """{"op":"delete","params":{"ref":"style:S/"}}""", "error");
+        Assert.DoesNotContain(ws.Libraries.Presets, l => l.Name == "S copy");
+        await Call(s, "manage_library", """{"op":"delete","params":{"ref":"preset:S/"}}""", "error");
     }
 
     [Fact]

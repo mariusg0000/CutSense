@@ -1,5 +1,5 @@
 // WHAT: The system folder (config-system.md, "System folder and path macros"): the root that holds the
-// style and tool libraries, post processors, templates and other shared content; creation on first
+// preset and tool libraries, post processors, templates and other shared content; creation on first
 // start with the shipped content, and loading of the libraries a gcode run needs.
 // HOW: The root accepts the macros {$user}, {$common} and {$home}. Shipped files are written only when
 // missing, so edited copies are never overwritten. Libraries are read with the LibraryFiles/PostFiles loaders.
@@ -10,12 +10,12 @@ namespace CamAll.Core.Io;
 
 public sealed class SystemFolder
 {
-    public static readonly string[] SubFolders = { "styles", "tools", "post", "templates", "samples", "scripts", "plugins", "materials", "machines" };
+    public static readonly string[] SubFolders = { "presets", "tools", "post", "templates", "samples", "scripts", "plugins", "materials", "machines" };
 
     public SystemFolder(string root) => Root = root;
 
     public string Root { get; }
-    public string Styles => Path.Combine(Root, "styles");
+    public string Presets => Path.Combine(Root, "presets");
     public string Tools => Path.Combine(Root, "tools");
     public string Post => Path.Combine(Root, "post");
 
@@ -31,32 +31,31 @@ public sealed class SystemFolder
     public void EnsureCreated()
     {
         foreach (var sub in SubFolders) Directory.CreateDirectory(Path.Combine(Root, sub));
-        foreach (var lib in ShippedLibraries.Styles())
-            if (!File.Exists(Path.Combine(Styles, lib.Name + LibraryFiles.StyleExtension))) LibraryFiles.Save(lib, Styles);
+        foreach (var lib in ShippedLibraries.Presets())
+            if (!File.Exists(Path.Combine(Presets, lib.Name + LibraryFiles.PresetExtension))) LibraryFiles.Save(lib, Presets);
         foreach (var lib in ShippedLibraries.Tools())
             if (!File.Exists(Path.Combine(Tools, lib.Name + LibraryFiles.ToolExtension))) LibraryFiles.Save(lib, Tools);
         PostFiles.InstallShipped(Post);
     }
 
     public GcodeLibraries LoadLibraries() => new(
-        LibraryFiles.LoadStyleLibraries(Styles), LibraryFiles.LoadToolLibraries(Tools), PostFiles.LoadAll(Post));
+        LibraryFiles.LoadPresetLibraries(Presets), LibraryFiles.LoadToolLibraries(Tools), PostFiles.LoadAll(Post));
 }
 
 public static class ShippedLibraries
 {
-    /// <summary>The default styles hold the usual tool and depth values so a new MOP produces a toolpath at once.</summary>
-    public static List<StyleLibrary> Styles()
+    /// <summary>One preset per library with the usual depth values, so a new MOP produces a toolpath at once.</summary>
+    public static List<PresetLibrary> Presets()
     {
-        StyleLibrary Make(string name, double tool, double target, double increment)
+        PresetLibrary Make(string name, double target, double increment)
         {
-            var lib = new StyleLibrary(name);
-            var props = lib.DefaultStyle.Properties;
-            props.SetValue(MopProp.ToolDiameter, tool);
+            var lib = new PresetLibrary(name);
+            var props = lib.Add("Basic").Properties;
             props.SetValue(MopProp.TargetDepth, target);
             props.SetValue(MopProp.DepthIncrement, increment);
             return lib;
         }
-        return new() { Make("Standard-mm", 6, -1, 1), Make("Standard-in", 0.25, -0.04, 0.04) };
+        return new() { Make("Standard-mm", -1, 1), Make("Standard-in", -0.04, 0.04) };
     }
 
     public static List<ToolLibrary> Tools()

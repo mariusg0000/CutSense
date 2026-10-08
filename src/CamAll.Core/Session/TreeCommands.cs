@@ -3,7 +3,7 @@
 // clipboard and Paste format.
 // HOW: Every command is one undo step through Workspace.Do. MOPs travel as the MOP JSON of the drawing
 // file wrapped in {"camallMops": [...]} so pasting works across drawings and running instances; source
-// entity IDs are kept as they are. Paste format copies the property values and style of the first
+// entity IDs are kept as they are. Paste format copies the property values and preset of the first
 // copied MOP to the targets, but never their name, source IDs or start point.
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -172,13 +172,13 @@ public static class TreeCommands
         return true;
     }
 
-    /// <summary>Copies property values and style of the first clipboard MOP to `targets` (only properties each target type has).</summary>
+    /// <summary>Copies property values and preset of the first clipboard MOP to `targets` (only properties each target type has).</summary>
     public static bool PasteFormat(Workspace ws, string text, IEnumerable<Mop> targets)
     {
         var source = ParseMops(text).FirstOrDefault();
         var list = targets.ToList();
         if (source is null || list.Count == 0) return false;
-        var old = list.Select(m => (m.Properties, m.Style)).ToList();
+        var old = list.Select(m => (m.Properties, m.Preset)).ToList();
         ws.Do("Paste format", () =>
         {
             foreach (var m in list)
@@ -187,11 +187,11 @@ public static class TreeCommands
                 var copy = new PropertySet();
                 foreach (var (name, slot) in source.Properties.Slots.Where(s => names.Contains(s.Key))) copy.Put(name, slot);
                 m.Properties = copy;
-                m.Style = source.Style;
+                m.Preset = source.Preset;
             }
         }, () =>
         {
-            for (var i = 0; i < list.Count; i++) (list[i].Properties, list[i].Style) = old[i];
+            for (var i = 0; i < list.Count; i++) (list[i].Properties, list[i].Preset) = old[i];
         });
         return true;
     }

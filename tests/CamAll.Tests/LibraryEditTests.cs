@@ -19,23 +19,23 @@ public class LibraryEditTests
     }
 
     [Fact]
-    public void StyleEdit_SavesOnlyModifiedLibraryAndReloads()
+    public void PresetEdit_SavesOnlyModifiedLibraryAndReloads()
     {
         var (ws, folder, root) = Make();
         try
         {
-            var lib = ws.Libraries.Styles.First(l => l.Name == "Standard-mm");
-            var style = LibraryRows.AddStyle(ws, lib, "Brass");
-            var row = LibraryRows.For(ws, style).First(r => r.Name == "Cut Feedrate");
+            var lib = ws.Libraries.Presets.First(l => l.Name == "Standard-mm");
+            var preset = LibraryRows.AddPreset(ws, lib, "Brass");
+            var row = LibraryRows.For(ws, preset).First(r => r.Name == "Cut Feedrate");
             row.Set!("333");
             Assert.True(ws.LibrariesModified);
             Assert.Equal(1, ws.SaveLibraries());
             Assert.False(ws.LibrariesModified);
             Assert.Equal(0, ws.SaveLibraries());
             ws.ReloadLibraries();
-            var back = ws.Libraries.Styles.First(l => l.Name == "Standard-mm").Find("Brass")!;
+            var back = ws.Libraries.Presets.First(l => l.Name == "Standard-mm").Find("Brass")!;
             Assert.Equal(333.0, back.Properties.GetDouble(MopProp.CutFeedrate));
-            Assert.Equal(PropState.Default, back.Properties.Get(MopProp.DepthIncrement).State);
+            Assert.Equal(PropState.Inherit, back.Properties.Get(MopProp.DepthIncrement).State);
         }
         finally { Directory.Delete(root, true); }
     }
@@ -66,10 +66,10 @@ public class LibraryEditTests
         var (ws, folder, root) = Make();
         try
         {
-            ws.AddStyleLibrary("Wood-mm");
-            Assert.Throws<ArgumentException>(() => ws.AddStyleLibrary("Wood-mm"));
+            ws.AddPresetLibrary("Wood-mm");
+            Assert.Throws<ArgumentException>(() => ws.AddPresetLibrary("Wood-mm"));
             ws.SaveLibraries();
-            Assert.True(File.Exists(Path.Combine(folder.Styles, "Wood-mm" + LibraryFiles.StyleExtension)));
+            Assert.True(File.Exists(Path.Combine(folder.Presets, "Wood-mm" + LibraryFiles.PresetExtension)));
         }
         finally { Directory.Delete(root, true); }
     }
@@ -80,8 +80,8 @@ public class LibraryEditTests
         var (ws, folder, root) = Make();
         try
         {
-            var lib = ws.Libraries.Styles[0];
-            LibraryRows.AddStyle(ws, lib, "Keep");
+            var lib = ws.Libraries.Presets[0];
+            LibraryRows.AddPreset(ws, lib, "Keep");
             File.WriteAllText(Path.Combine(folder.Post, "Generic.campp"), "[Post File]\nedited\n");
             ws.ReloadPosts();
             Assert.Equal("edited", ws.Libraries.Posts.First(p => p.Name == "Generic").Text("Post File"));

@@ -41,7 +41,7 @@ public class EntityVisibilityTests
         var mop = d.Machining.AddMop(MopType.Profile, new[] { far.Id });
         mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         Assert.Contains(ProfileGenerator.Generate(d, ctx, null).Moves, m => m.Feed == FeedKind.Cut);
     }
 

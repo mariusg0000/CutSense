@@ -87,7 +87,7 @@ public partial class MainWindow
         var mopTools = new Dictionary<int, SimTool>();
         foreach (var mop in machining.AllMops)
         {
-            var ctx = new MopContext(machining, machining.PartOf(mop)!, mop, new StyleResolver(libs.Styles));
+            var ctx = new MopContext(machining, machining.PartOf(mop)!, mop, new PresetResolver(libs.Presets));
             var rt = ctx.ResolveTool(libs.Tools.FirstOrDefault());
             if (rt.Diameter > 0) mopTools.TryAdd(ctx.ToolNumber, new SimTool(rt.Diameter, rt.Profile, rt.Entry?.VeeAngle ?? 0));
         }

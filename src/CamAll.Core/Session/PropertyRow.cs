@@ -33,7 +33,7 @@ public sealed class PropertyRow
 
     public bool IsReadonly => Set is null || Kind == RowKind.Readonly;
     public bool HasState => GetState is not null;
-    public bool IsExplicit => GetState is { } state && state() != PropState.Default;
+    public bool IsExplicit => GetState is { } state && state() != PropState.Inherit;
 }
 
 /// <summary>Text forms of values used by the grid.</summary>

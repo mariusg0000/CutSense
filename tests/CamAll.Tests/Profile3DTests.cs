@@ -37,7 +37,7 @@ public class Profile3DTests
         var mop = d.Machining.AddMop(MopType.Profile3D, new[] { d.AddEntity(surface).Id });
         mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
         set(mop);
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return Profile3DGenerator.Generate(d, ctx, null);
     }
 
@@ -128,7 +128,7 @@ public class Profile3DTests
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile3D, new[] { d.AddEntity(new CircleEntity { Diameter = 5 }).Id });
         mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         var path = Profile3DGenerator.Generate(d, ctx, null);
         Assert.Empty(path.Moves);
         Assert.NotEmpty(path.Warnings);

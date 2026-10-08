@@ -63,7 +63,7 @@ Make MOP parameters simple, intuitive and ergonomic:
   - `specs/design/gcode-output.md`: second tool inside one MOP.
 - Progress `[ ]`, approval 2026-10-08, rationale for each.
 
-### T1 Core: presets and two-state properties  [ ]
+### T1 Core: presets and two-state properties  [X]
 - `Model/PropertySet.cs`: `enum PropState { Inherit, Value }`.
 - `Model/Styles.cs` becomes `Model/Presets.cs`: `Preset { Name, Properties }`, `PresetLibrary { Name, Presets }` and `PresetResolver.Find(name)`. No parent, no default preset, no search order.
 - `Model/MopContext.cs`: `ResolveWithSource` returns Own value, else preset value (`Preset:<name>`), else Auto, else Schema.

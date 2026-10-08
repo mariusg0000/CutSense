@@ -18,7 +18,7 @@ namespace CamAll.App;
 public partial class MainWindow
 {
     private TreeView _systemTree = new();
-    private readonly HashSet<object> _systemOpen = new() { "CAM Styles", "Tool Libraries" };
+    private readonly HashSet<object> _systemOpen = new() { "Presets", "Tool Libraries" };
 
     private void DefineToolsCommands()
     {
@@ -88,7 +88,7 @@ public partial class MainWindow
         {
             var tag = (_systemTree.SelectedItem as TreeViewItem)?.Tag;
             if (tag is "Configuration") _systemGrid.Show(() => _options.Rows(ApplyOptions), "Configuration", "", "node.config");
-            else if (tag is StyleLibrary or Style or ToolLibrary or Tool) _systemGrid.Show(() => LibraryRows.For(_ws, tag), tag.GetType().Name.Replace("Library", " library"), LabelOf(tag), tag is Tool or ToolLibrary ? "node.tools" : "node.styles");
+            else if (tag is PresetLibrary or Preset or ToolLibrary or Tool) _systemGrid.Show(() => LibraryRows.For(_ws, tag), tag.GetType().Name.Replace("Library", " library"), LabelOf(tag), tag is Tool or ToolLibrary ? "node.tools" : "node.styles");
             else _systemGrid.Show(null);
         };
         _ws.LibrariesChanged += () => Dispatcher.UIThread.Post(() =>
@@ -117,7 +117,7 @@ public partial class MainWindow
         }
 
         _systemTree.Items.Add(Node("Configuration"));
-        _systemTree.Items.Add(Node("CAM Styles", _ws.Libraries.Styles.Select(l => Node(l, l.Styles.Select(s => Node(s))))));
+        _systemTree.Items.Add(Node("Presets", _ws.Libraries.Presets.Select(l => Node(l, l.Presets.Select(s => Node(s))))));
         _systemTree.Items.Add(Node("Tool Libraries", _ws.Libraries.Tools.Select(l => Node(l, l.Tools.Select(t => Node(t))))));
         _systemTree.Items.Add(Node("Post Processors", _ws.Libraries.Posts.Select(p => Node(p))));
         _systemTree.Items.Add(Node("Materials"));
@@ -129,8 +129,8 @@ public partial class MainWindow
     private static string LabelOf(object tag) => tag switch
     {
         string s => s,
-        StyleLibrary l => l.Name,
-        Style s => s.Name == "" ? "(default)" : s.Name,
+        PresetLibrary l => l.Name,
+        Preset s => s.Name,
         ToolLibrary l => l.Name,
         Tool t => $"{t.Index}: {t.Name}",
         PostDefinition p => p.Name,
@@ -165,10 +165,10 @@ public partial class MainWindow
 
         switch ((_systemTree.SelectedItem as TreeViewItem)?.Tag)
         {
-            case "CAM Styles":
-                Add("New style library...", async () =>
+            case "Presets":
+                Add("New preset library...", async () =>
                 {
-                    if (await Dialogs.Ask(this, "New style library", "Name (for example Wood-mm):") is { } n && n.Trim() != "") { _ws.AddStyleLibrary(n.Trim()); RebuildSystemTree(); }
+                    if (await Dialogs.Ask(this, "New preset library", "Name (for example Wood-mm):") is { } n && n.Trim() != "") { _ws.AddPresetLibrary(n.Trim()); RebuildSystemTree(); }
                 });
                 break;
             case "Tool Libraries":
@@ -177,18 +177,14 @@ public partial class MainWindow
                     if (await Dialogs.Ask(this, "New tool library", "Name (for example Router-mm):") is { } n && n.Trim() != "") { _ws.AddToolLibrary(n.Trim()); RebuildSystemTree(); }
                 });
                 break;
-            case StyleLibrary lib:
-                Add("New style...", async () =>
+            case PresetLibrary lib:
+                Add("New preset...", async () =>
                 {
-                    if (await Dialogs.Ask(this, "New style", "Style name:") is { } n && n.Trim() != "") { LibraryRows.AddStyle(_ws, lib, n.Trim()); RebuildSystemTree(); }
+                    if (await Dialogs.Ask(this, "New preset", "Preset name:") is { } n && n.Trim() != "") { LibraryRows.AddPreset(_ws, lib, n.Trim()); RebuildSystemTree(); }
                 });
                 break;
-            case Style style when LibraryRows.OwnerOf(_ws, style) is { } owner:
-                Add("New variant...", async () =>
-                {
-                    if (await Dialogs.Ask(this, "New style variant", $"Name of the variant of '{LabelOf(style)}':") is { } n && n.Trim() != "") { LibraryRows.AddVariant(_ws, owner, style, n.Trim()); RebuildSystemTree(); }
-                });
-                if (style.Name != "") Add("Delete", () => { LibraryRows.RemoveStyle(_ws, owner, style); RebuildSystemTree(); return Task.CompletedTask; });
+            case Preset preset when LibraryRows.OwnerOf(_ws, preset) is { } owner:
+                Add("Delete", () => { LibraryRows.RemovePreset(_ws, owner, preset); RebuildSystemTree(); return Task.CompletedTask; });
                 break;
             case ToolLibrary lib:
                 Add("New tool", () => { LibraryRows.AddTool(_ws, lib); RebuildSystemTree(); return Task.CompletedTask; });

@@ -101,12 +101,9 @@ public readonly record struct ResolvedTool(double Diameter, ToolProfile Profile,
 
 public static class ToolLookup
 {
-    /// <summary>Tool number in force: the MOP's if not 0, else the Part's, else the Machining's.</summary>
-    public static int ToolNumber(int mop, int part, int machining) => mop != 0 ? mop : part != 0 ? part : machining;
-
-    /// <summary>Library name in force: the Part's, else the Machining's, else `Default-mm` or `Default-in`.</summary>
-    public static string LibraryName(string part, string machining, Units units) =>
-        part != "" ? part : machining != "" ? machining : units == Units.Mm ? "Default-mm" : "Default-in";
+    /// <summary>Library name in force: the Machining's, else `Default-mm` or `Default-in`.</summary>
+    public static string LibraryName(string machining, Units units) =>
+        machining != "" ? machining : units == Units.Mm ? "Default-mm" : "Default-in";
 
     public static ResolvedTool Resolve(ToolLibrary? library, int number, double diameter, ToolProfile profile)
     {

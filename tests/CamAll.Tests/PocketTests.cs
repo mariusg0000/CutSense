@@ -23,7 +23,7 @@ public class PocketTests
 
     private static Toolpath Run(Drawing d, Mop mop)
     {
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return PocketGenerator.Generate(d, ctx, null);
     }
 
@@ -250,7 +250,7 @@ public class PocketTests
 public class DrillEngraveTests
 {
     private static MopContext Ctx(Drawing d, Mop mop) =>
-        new(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        new(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
 
     private static (Drawing, Mop) Setup(MopType type, params Entity[] entities)
     {

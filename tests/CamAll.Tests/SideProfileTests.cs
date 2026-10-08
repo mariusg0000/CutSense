@@ -20,7 +20,7 @@ public class SideProfileTests
         mop.Properties.SetValue(MopProp.InsideOutside, inside);
         mop.Properties.SetValue(MopProp.SideProfileMethod, method);
         mop.Properties.SetValue(MopProp.SideProfileValue, value);
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         return ProfileGenerator.Generate(d, ctx, null);
     }
 

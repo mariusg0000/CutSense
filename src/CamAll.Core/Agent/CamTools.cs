@@ -24,8 +24,8 @@ public static class CamTools
     {
         session.Register(AgentTool.Sync("create_mop",
             "Adds a machining operation to a Part (default: the active Part) from source entities. type: Profile, Pocket, Drill, Engrave, VCarve, Profile3D, Lathe " +
-            "(NC File is not allowed). sources: entity IDs. style: CAM style name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Diameter\":6}). Returns the mop reference.",
-            ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("style", "string"), ("properties", "object")), CreateMop));
+            "(NC File is not allowed). sources: entity IDs. preset: preset name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Diameter\":6}). Returns the mop reference.",
+            ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("preset", "string"), ("properties", "object")), CreateMop));
         session.Register(AgentTool.Sync("tabs",
             "Holding tabs of a Profile MOP. op: add{point} (manual tab at a point [x,y,z]), remove{point} (the nearest tab), clear, autocalc (automatic tabs).",
             ReadTools.Schema(("op", "string"), ("mop", "string"), ("point", "array")), Tabs));
@@ -38,8 +38,8 @@ public static class CamTools
             "An unsaved document first opens the Save dialog for the user; if cancelled the result kind is not_saved. The agent does not choose the path.",
             ReadTools.Schema(("part", "string")), (ctx, args) => Post(ctx, args, chooseSavePath)));
         session.Register(AgentTool.Sync("manage_library",
-            "Tool and style libraries (not undoable; results return the previous content; the agent does not save libraries). op: create_library{kind:tool|style,name}; " +
-            "add_item{kind,library,name?(style),parent?(style)}; duplicate{ref}; delete{ref}. ref: tool_library:Name, style_library:Name, tool:Lib/Index, style:Lib/Name. " +
+            "Tool and preset libraries (not undoable; results return the previous content; the agent does not save libraries). op: create_library{kind:tool|preset,name}; " +
+            "add_item{kind,library,name?(preset)}; duplicate{ref}; delete{ref}. ref: tool_library:Name, preset_library:Name, tool:Lib/Index, preset:Lib/Name. " +
             "Edit item values with set_properties.",
             ReadTools.Schema(("op", "string"), ("params", "object")), ManageLibrary));
         session.Register(new AgentTool("undo_agent_step",
@@ -64,7 +64,7 @@ public static class CamTools
         if (type == MopType.NcFile) throw new BlockedException("NC File MOPs cannot be created through the agent server.");
         var sources = CadTools.Entities(ws, args, "sources");
         var props = args["properties"]?.DeepClone() as JsonObject ?? new JsonObject();
-        if (args["style"] is { } style) props["Style"] = style.DeepClone();
+        if (args["preset"] is { } preset) props["Preset"] = preset.DeepClone();
         // Blocked properties are rejected before anything changes.
         foreach (var key in props.Select(p => p.Key))
             if (AgentPolicy.IsBlocked(key.Replace(" ", ""))) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
@@ -166,8 +166,8 @@ public static class CamTools
                 result["ref"] = Str("kind") switch
                 {
                     "tool" => $"tool_library:{ws.AddToolLibrary(Str("name")).Name}",
-                    "style" => $"style_library:{ws.AddStyleLibrary(Str("name")).Name}",
-                    _ => throw new ArgumentException("kind must be tool or style."),
+                    "preset" => $"preset_library:{ws.AddPresetLibrary(Str("name")).Name}",
+                    _ => throw new ArgumentException("kind must be tool or preset."),
                 };
                 break;
             case "add_item":
@@ -179,11 +179,8 @@ public static class CamTools
                 }
                 else
                 {
-                    var lib = (StyleLibrary)CadTools.Node(ws, $"style_library:{library}");
-                    var style = p["parent"]?.GetValue<string>() is { } parent
-                        ? LibraryRows.AddVariant(ws, lib, lib.Find(parent) ?? throw ReadTools.Missing($"style:{library}/{parent}"), Str("name"))
-                        : LibraryRows.AddStyle(ws, lib, Str("name"));
-                    result["ref"] = $"style:{library}/{style.Name}";
+                    var lib = (PresetLibrary)CadTools.Node(ws, $"preset_library:{library}");
+                    result["ref"] = $"preset:{library}/{LibraryRows.AddPreset(ws, lib, Str("name")).Name}";
                 }
                 break;
             case "duplicate": result["ref"] = Duplicate(ws, CadTools.Node(ws, Str("ref"))); break;
@@ -203,14 +200,14 @@ public static class CamTools
         switch (node)
         {
             case ToolLibrary t: return JsonNode.Parse(LibraryFiles.ToJson(t))!;
-            case StyleLibrary s: return JsonNode.Parse(LibraryFiles.ToJson(s))!;
+            case PresetLibrary s: return JsonNode.Parse(LibraryFiles.ToJson(s))!;
             case Tool tool:
                 var tl = LibraryRows.OwnerOf(ws, tool)!;
                 return ((JsonArray)JsonNode.Parse(LibraryFiles.ToJson(tl))!["tools"]!).First(i => i!["index"]!.GetValue<int>() == tool.Index)!.DeepClone();
-            case Style style:
-                var sl = LibraryRows.OwnerOf(ws, style)!;
-                return ((JsonArray)JsonNode.Parse(LibraryFiles.ToJson(sl))!["styles"]!).First(i => i!["name"]!.ToString() == style.Name)!.DeepClone();
-            default: throw new ArgumentException("ref must be a tool or style library, tool or style.");
+            case Preset preset:
+                var sl = LibraryRows.OwnerOf(ws, preset)!;
+                return ((JsonArray)JsonNode.Parse(LibraryFiles.ToJson(sl))!["presets"]!).First(i => i!["name"]!.ToString() == preset.Name)!.DeepClone();
+            default: throw new ArgumentException("ref must be a tool or preset library, tool or preset.");
         }
     }
 
@@ -218,10 +215,9 @@ public static class CamTools
     {
         switch (node)
         {
-            case ToolLibrary or StyleLibrary: ws.RemoveLibrary(node); break;
+            case ToolLibrary or PresetLibrary: ws.RemoveLibrary(node); break;
             case Tool tool: LibraryRows.RemoveTool(ws, LibraryRows.OwnerOf(ws, tool)!, tool); break;
-            case Style { Name: "" }: throw new ArgumentException("The default style cannot be deleted.");
-            case Style style: LibraryRows.RemoveStyle(ws, LibraryRows.OwnerOf(ws, style)!, style); break;
+            case Preset preset: LibraryRows.RemovePreset(ws, LibraryRows.OwnerOf(ws, preset)!, preset); break;
         }
     }
 
@@ -239,14 +235,13 @@ public static class CamTools
                 lib.Tools.AddRange(copy.Tools);
                 return $"tool_library:{name}";
             }
-            case StyleLibrary s:
+            case PresetLibrary s:
             {
-                var name = Unique(s.Name, n => ws.Libraries.Styles.Any(l => l.Name == n));
-                var copy = LibraryFiles.StylesFromJson(name, LibraryFiles.ToJson(s));
-                var lib = ws.AddStyleLibrary(name);
-                lib.Styles.Clear();
-                lib.Styles.AddRange(copy.Styles);
-                return $"style_library:{name}";
+                var name = Unique(s.Name, n => ws.Libraries.Presets.Any(l => l.Name == n));
+                var copy = LibraryFiles.PresetsFromJson(name, LibraryFiles.ToJson(s));
+                var lib = ws.AddPresetLibrary(name);
+                lib.Presets.AddRange(copy.Presets);
+                return $"preset_library:{name}";
             }
             case Tool tool:
             {
@@ -257,17 +252,16 @@ public static class CamTools
                 ws.MarkLibraryModified(lib);
                 return $"tool:{lib.Name}/{copy.Index}";
             }
-            case Style { Name: "" }: throw new ArgumentException("The default style cannot be duplicated.");
-            case Style style:
+            case Preset preset:
             {
-                var lib = LibraryRows.OwnerOf(ws, style)!;
-                var copy = LibraryFiles.StylesFromJson(lib.Name, LibraryFiles.ToJson(lib)).Find(style.Name)!;
-                copy.Name = Unique(style.Name, n => lib.Find(n) is not null);
-                lib.Styles.Add(copy);
+                var lib = LibraryRows.OwnerOf(ws, preset)!;
+                var copy = LibraryFiles.PresetsFromJson(lib.Name, LibraryFiles.ToJson(lib)).Find(preset.Name)!;
+                copy.Name = Unique(preset.Name, n => lib.Find(n) is not null);
+                lib.Presets.Add(copy);
                 ws.MarkLibraryModified(lib);
-                return $"style:{lib.Name}/{copy.Name}";
+                return $"preset:{lib.Name}/{copy.Name}";
             }
-            default: throw new ArgumentException("ref must be a tool or style library, tool or style.");
+            default: throw new ArgumentException("ref must be a tool or preset library, tool or preset.");
         }
     }
 

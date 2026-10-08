@@ -1,6 +1,6 @@
 // WHAT: The properties an agent may not write (platform-agent-mcp.md, "Gcode exclusion"): the free
 // text that reaches the gcode output or runs. The CAD and CAM tools reject a write to them as `blocked`.
-// HOW: Matched by property name (spaces ignored), unique across MOPs, styles and the machining folder; "Script" is the C# text of the drawing and its layers; "ToolChange" is the tool library's tool change text.
+// HOW: Matched by property name (spaces ignored), unique across MOPs, presets and the machining folder; "Script" is the C# text of the drawing and its layers; "ToolChange" is the tool library's tool change text.
 using CamAll.Core.Model;
 
 namespace CamAll.Core.Agent;

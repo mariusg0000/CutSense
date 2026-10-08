@@ -23,7 +23,7 @@ public class VCarveTests
 
     private static Toolpath Run(Drawing d, Mop mop) =>
         VCarveGenerator.Generate(d, new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop,
-            new StyleResolver(new[] { new StyleLibrary("Standard-mm") })), null);
+            new PresetResolver(new[] { new PresetLibrary("Standard-mm") })), null);
 
     private static RectangleEntity Rect(double w, double h, double x = 0, double y = 0) =>
         new() { LowerLeft = new Point3(x, y, 0), Width = w, Height = h };
@@ -80,14 +80,14 @@ public class VCarveTests
     public void FlatAreasToGeometry_IsTheRegionInsetByTheLimitRadius()
     {
         var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         var flat = VCarveGenerator.FlatAreas(d, ctx, null);
         var box = Box3.FromPoints(flat.SelectMany(p => p.Flatten(0.01)));
         Assert.Equal(14, box.Max.X - box.Min.X, 3);
         Assert.Equal(34, box.Max.Y - box.Min.Y, 3);
 
         var (d2, mop2) = Setup(90, 6, -3, Rect(6, 40));
-        var ctx2 = new MopContext(d2.Machining, d2.Machining.PartOf(mop2)!, mop2, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx2 = new MopContext(d2.Machining, d2.Machining.PartOf(mop2)!, mop2, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         Assert.Empty(VCarveGenerator.FlatAreas(d2, ctx2, null));
     }
 
@@ -98,7 +98,7 @@ public class VCarveTests
         var t = Run(d, mop);
         Assert.Equal(-6, Cuts(t).Min(m => m.End.Z), 6);
         Assert.Empty(t.Warnings);
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         Assert.Empty(VCarveGenerator.FlatAreas(d, ctx, null));
         // Every cut tip touches both sides: depth equals the distance to the nearest edge.
         Assert.All(Cuts(t), m => Assert.Equal(Math.Min(Math.Min(m.End.X, 12 - m.End.X), Math.Min(m.End.Y, 40 - m.End.Y)), -m.End.Z, 2));
@@ -235,7 +235,7 @@ public class VCarveTests
     {
         var (d, mop) = Setup(90, 12, -3, Rect(30, 30));
         mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
-        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
         var flat = Assert.Single(VCarveGenerator.FlatAreas(d, ctx, null));
         Assert.Equal(3, flat.Points.Min(q => q.Position.X), 6);
         Assert.Equal(27, flat.Points.Max(q => q.Position.X), 6);

@@ -21,9 +21,9 @@ public sealed class DocumentSnapshot
 {
     private readonly Dictionary<string, Dictionary<string, JsonNode?>> _objects = new();
 
-    public static DocumentSnapshot Take(Workspace ws) => Take(ws.Drawing, ws.Libraries.Styles, ws.Libraries.Tools);
+    public static DocumentSnapshot Take(Workspace ws) => Take(ws.Drawing, ws.Libraries.Presets, ws.Libraries.Tools);
 
-    public static DocumentSnapshot Take(Drawing d, IEnumerable<StyleLibrary> styles, IEnumerable<ToolLibrary> tools)
+    public static DocumentSnapshot Take(Drawing d, IEnumerable<PresetLibrary> presets, IEnumerable<ToolLibrary> tools)
     {
         var s = new DocumentSnapshot();
         var root = JsonNode.Parse(DrawingFile.ToJson(d))!.AsObject();
@@ -71,12 +71,12 @@ public sealed class DocumentSnapshot
             o.Remove("tools");
             s.Add($"tool_library:{lib.Name}", o);
         }
-        foreach (var lib in styles)
+        foreach (var lib in presets)
         {
             var o = JsonNode.Parse(LibraryFiles.ToJson(lib))!.AsObject();
-            foreach (var st in (JsonArray)o["styles"]!) s.Add($"style:{lib.Name}/{st!["name"]}", (JsonObject)st!);
-            o.Remove("styles");
-            s.Add($"style_library:{lib.Name}", o);
+            foreach (var st in (JsonArray)o["presets"]!) s.Add($"preset:{lib.Name}/{st!["name"]}", (JsonObject)st!);
+            o.Remove("presets");
+            s.Add($"preset_library:{lib.Name}", o);
         }
         return s;
     }
@@ -115,8 +115,8 @@ public sealed class DocumentSnapshot
 
     private static void Flatten(string prefix, JsonObject o, Dictionary<string, JsonNode?> into)
     {
-        // A Default slot with no explicit value is the same as a missing slot: only its cache would differ.
-        if (o["state"]?.GetValue<string>() == nameof(PropState.Default) && !o.ContainsKey("value")) return;
+        // An Inherit slot with no explicit value is the same as a missing slot: only its cache would differ.
+        if (o["state"]?.GetValue<string>() == nameof(PropState.Inherit) && !o.ContainsKey("value")) return;
         foreach (var (name, value) in o)
         {
             if (name == "cached" || (prefix == "" && name.StartsWith("last", StringComparison.Ordinal) && name.EndsWith("Id", StringComparison.Ordinal))) continue;

@@ -1,9 +1,9 @@
 // WHAT: The machining side of the document: the Machining folder, its Parts and their MOPs
 // (cam-operations-common.md, gcode-output.md), plus the Stock block of material.
-// HOW: Machining and Part hold the defaults the spec lists for them as plain typed fields; blank,
-// 0, Unspecified or an undefined Stock mean "not set here, use the level above". A MOP keeps its
-// style name, source entity IDs and start point as fields and every other property in a
-// PropertySet (Default / Auto / Value). Gcode options of the Machining folder join with the post processor.
+// HOW: Machining and Part hold the defaults the spec lists for them as plain typed fields; blank
+// or an undefined Stock mean "not set here, use the level above". A MOP keeps its
+// preset name, source entity IDs and start point as fields and every other property in a
+// PropertySet (Inherit / Value). Gcode options of the Machining folder join with the post processor.
 using CamAll.Core.Geometry;
 
 namespace CamAll.Core.Model;
@@ -54,7 +54,7 @@ public sealed class Mop
     /// <summary>IDs of source groups; members are resolved at generation, so membership changes are followed.</summary>
     public List<int> GroupIds { get; } = new();
 
-    public string Style { get; set; } = "";
+    public string Preset { get; set; } = "";
     public string Tag { get; set; } = "";
 
     /// <summary>Requested start of the operation; null means not set.</summary>
@@ -77,7 +77,7 @@ public sealed class Mop
         .Concat(GroupIds.Select(d.FindGroup).OfType<EntityGroup>().SelectMany(g => d.GroupMembers(g).Select(e => e.Id)))
         .Distinct().ToList();
 
-    /// <summary>Reset to defaults: every property goes back to the Default state.</summary>
+    /// <summary>Reset to defaults: every property goes back to Inherit.</summary>
     public void ResetToDefaults() => Properties = new PropertySet();
 }
 
@@ -97,12 +97,6 @@ public sealed class Part
 
     public Stock Stock { get; set; } = new();
     public Nesting Nesting { get; set; } = new();
-    public string Style { get; set; } = "";
-    public string StyleLibrary { get; set; } = "";
-    public string ToolLibrary { get; set; } = "";
-    public int ToolNumber { get; set; }
-    public double ToolDiameter { get; set; }
-    public ToolProfile ToolProfile { get; set; } = ToolProfile.Unspecified;
     public List<Mop> Mops { get; } = new();
     public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
 }
@@ -111,12 +105,7 @@ public sealed class Machining
 {
     public Point3 MachiningOrigin { get; set; } = Point3.Origin;
     public Stock Stock { get; set; } = new();
-    public string Style { get; set; } = "";
-    public string StyleLibrary { get; set; } = "";
     public string ToolLibrary { get; set; } = "";
-    public int ToolNumber { get; set; }
-    public double ToolDiameter { get; set; }
-    public ToolProfile ToolProfile { get; set; } = ToolProfile.Unspecified;
     public List<Part> Parts { get; } = new();
 
     // Gcode options (gcode-output.md, "Machining folder properties").

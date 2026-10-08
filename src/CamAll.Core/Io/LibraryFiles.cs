@@ -1,6 +1,6 @@
-// WHAT: Reads and writes style libraries and tool libraries as JSON files in the system folder
-// (cam-styles-libraries.md, "Library storage and sharing") and the JSON form of a PropertySet,
-// which MOPs, Parts and Machining reuse inside the drawing file.
+// WHAT: Reads and writes preset libraries and tool libraries as JSON files in the system folder
+// (cam-parameters-presets.md, "Presets replace styles") and the JSON form of a PropertySet,
+// which MOPs reuse inside the drawing file.
 // HOW: The library name is the file name without extension; the file holds the content only.
 // Output is deterministic like the drawing file; saving keeps numbered backups. Unknown
 // properties of libraries and tools are not preserved yet (libraries are written by this program only).
@@ -31,7 +31,7 @@ public static class PropertySetJson
         foreach (var (name, node) in o)
         {
             var s = node as JsonObject ?? throw new FileFormatException($"Invalid property '{name}'.");
-            set.Put(name, new PropSlot(Enum.Parse<PropState>(Str(s, "state", nameof(PropState.Default))), Plain(s["value"]), Plain(s["cached"])));
+            set.Put(name, new PropSlot(Enum.Parse<PropState>(Str(s, "state", nameof(PropState.Inherit))), Plain(s["value"]), Plain(s["cached"])));
         }
         return set;
     }
@@ -56,41 +56,37 @@ public static class PropertySetJson
 public static class LibraryFiles
 {
     public const int MajorVersion = 1;
-    public const string StyleExtension = ".camstyles";
+    public const string PresetExtension = ".campresets";
     public const string ToolExtension = ".camtools";
 
-    // --------------------------------------------------------------- styles
+    // ------------------------------------------------------------- presets
 
-    public static string ToJson(StyleLibrary lib) => Sorted(new JsonObject
+    public static string ToJson(PresetLibrary lib) => Sorted(new JsonObject
     {
         ["formatVersion"] = $"{MajorVersion}.0",
-        ["styles"] = new JsonArray(lib.Styles.Select(s => (JsonNode)new JsonObject
+        ["presets"] = new JsonArray(lib.Presets.Select(p => (JsonNode)new JsonObject
         {
-            ["name"] = s.Name,
-            ["parent"] = s.ParentName,
-            ["properties"] = PropertySetJson.ToJson(s.Properties),
+            ["name"] = p.Name,
+            ["properties"] = PropertySetJson.ToJson(p.Properties),
         }).ToArray()),
     })!.ToJsonString(Options) + "\n";
 
-    public static StyleLibrary StylesFromJson(string name, string json)
+    public static PresetLibrary PresetsFromJson(string name, string json)
     {
         var root = ParseFile(json, MajorVersion);
-        var lib = new StyleLibrary(name);
-        foreach (var node in Take(root, "styles") as JsonArray ?? new JsonArray())
+        var lib = new PresetLibrary(name);
+        foreach (var node in Take(root, "presets") as JsonArray ?? new JsonArray())
         {
-            var o = node as JsonObject ?? throw new FileFormatException("Invalid style.");
-            var styleName = Str(o, "name", "");
-            var style = styleName == "" ? lib.DefaultStyle : lib.Add(styleName);
-            style.ParentName = Str(o, "parent", "");
-            style.Properties = PropertySetJson.FromJson(Take(o, "properties") as JsonObject ?? new JsonObject());
+            var o = node as JsonObject ?? throw new FileFormatException("Invalid preset.");
+            lib.Add(Str(o, "name", "")).Properties = PropertySetJson.FromJson(Take(o, "properties") as JsonObject ?? new JsonObject());
         }
         return lib;
     }
 
-    public static void Save(StyleLibrary lib, string folder, int backups = 2) =>
-        Write(Path.Combine(folder, lib.Name + StyleExtension), ToJson(lib), backups);
+    public static void Save(PresetLibrary lib, string folder, int backups = 2) =>
+        Write(Path.Combine(folder, lib.Name + PresetExtension), ToJson(lib), backups);
 
-    public static List<StyleLibrary> LoadStyleLibraries(string folder) => LoadAll(folder, StyleExtension, StylesFromJson);
+    public static List<PresetLibrary> LoadPresetLibraries(string folder) => LoadAll(folder, PresetExtension, PresetsFromJson);
 
     // ---------------------------------------------------------------- tools
 

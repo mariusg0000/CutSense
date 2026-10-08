@@ -44,7 +44,7 @@ public class PostTests
     }
 
     private static MopContext Ctx(Drawing d, Mop mop) =>
-        new(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        new(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
 
     private static MopJob Job(Drawing d, Mop mop, Toolpath path, int tool = 0)
     {
@@ -456,7 +456,7 @@ public class GcodeOutputTests
     private static readonly DateTime Now = new(2026, 10, 7, 12, 0, 0);
 
     private static GcodeLibraries Libraries(Units units = Units.Inch) => new(
-        new[] { new StyleLibrary(units == Units.Mm ? "Standard-mm" : "Standard-in") },
+        new[] { new PresetLibrary(units == Units.Mm ? "Standard-mm" : "Standard-in") },
         new[] { new ToolLibrary(units == Units.Mm ? "Default-mm" : "Default-in") },
         DefaultPosts.Shipped());
 
@@ -469,9 +469,9 @@ public class GcodeOutputTests
         var points = new PointListEntity();
         points.Points.AddRange(new[] { new Point3(0.928, 0.928, 0), new Point3(0.928, -0.928, 0), new Point3(-0.928, -0.928, 0), new Point3(-0.928, 0.928, 0) });
         var holes = d.AddEntity(points);
-        d.Machining.ToolNumber = 1;
         void Common(Mop m, double surface, double target)
         {
+            m.Properties.SetValue(MopProp.ToolNumber, 1.0);
             m.Properties.SetValue(MopProp.ToolDiameter, 0.125);
             m.Properties.SetValue(MopProp.StockSurface, surface);
             m.Properties.SetValue(MopProp.TargetDepth, target);
@@ -610,7 +610,7 @@ public class SystemFolderTests
             system.EnsureCreated();
             Assert.All(SystemFolder.SubFolders, s => Assert.True(Directory.Exists(System.IO.Path.Combine(root, s))));
             var libs = system.LoadLibraries();
-            Assert.Equal(new[] { "Standard-in", "Standard-mm" }, libs.Styles.Select(l => l.Name).OrderBy(n => n));
+            Assert.Equal(new[] { "Standard-in", "Standard-mm" }, libs.Presets.Select(l => l.Name).OrderBy(n => n));
             Assert.Equal(new[] { "Default-in", "Default-mm" }, libs.Tools.Select(l => l.Name).OrderBy(n => n));
             Assert.Equal(8, libs.Posts.Count);
             Assert.NotNull(libs.Tools.First(l => l.Name == "Default-mm").Find(4));
@@ -639,7 +639,7 @@ public class SystemFolderTests
             DrawingFile.Save(d, path);
             var now = new DateTime(2026, 10, 7);
             var loaded = GcodeProducer.Produce(DrawingFile.Load(path), system.LoadLibraries(), now).Text;
-            var memory = GcodeProducer.Produce(d, new GcodeLibraries(ShippedLibraries.Styles(), ShippedLibraries.Tools(), DefaultPosts.Shipped()), now).Text;
+            var memory = GcodeProducer.Produce(d, new GcodeLibraries(ShippedLibraries.Presets(), ShippedLibraries.Tools(), DefaultPosts.Shipped()), now).Text;
             Assert.Equal(memory, loaded);
             Assert.Contains("G21", loaded);
             Assert.Contains("G1 ", loaded);

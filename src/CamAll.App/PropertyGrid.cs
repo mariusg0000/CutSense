@@ -154,7 +154,7 @@ public sealed class PropertyGrid : DockPanel
             var hint = new TextBlock { FontSize = 11, Margin = new Thickness(114, 0, 4, 1) }.Use(TextBlock.ForegroundProperty, "TextMuted");
             void Hint()
             {
-                hint.Text = row.GetState!() == PropState.Default ? "from " + source().TrimEnd(':', ' ') : "";
+                hint.Text = row.GetState!() == PropState.Inherit ? "from " + source().TrimEnd(':', ' ') : "";
                 hint.IsVisible = hint.Text != "";
             }
             Hint();
@@ -171,7 +171,7 @@ public sealed class PropertyGrid : DockPanel
         button.Classes.Add("subtle");
         Grid.SetColumn(button, 3);
         ToolTip.SetTip(button, "Reset to the inherited value");
-        button.Click += (_, _) => Commit(() => row.SetState!(PropState.Default), error);
+        button.Click += (_, _) => Commit(() => row.SetState!(PropState.Inherit), error);
         return button;
     }
 
@@ -192,7 +192,7 @@ public sealed class PropertyGrid : DockPanel
         }
         button.ContextMenu = menu;
         button.Click += (_, _) => menu.Open(button);
-        ToolTip.SetTip(button, "Default: from the style. Auto: computed. A typed value is stored as Value.");
+        ToolTip.SetTip(button, "Inherit: from the preset or computed. A typed value is stored as Own.");
         return button;
     }
 
@@ -251,7 +251,7 @@ public sealed class PropertyGrid : DockPanel
                 void Read()
                 {
                     if (!box.IsFocused && !error.IsVisible) box.Text = row.Get();
-                    if (row.HasState && row.GetState!() == PropState.Default) box.Use(TextBox.ForegroundProperty, "TextMuted");
+                    if (row.HasState && row.GetState!() == PropState.Inherit) box.Use(TextBox.ForegroundProperty, "TextMuted");
                     else box.ClearValue(TextBox.ForegroundProperty);
                 }
                 Read();

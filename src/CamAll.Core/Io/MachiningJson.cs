@@ -15,12 +15,7 @@ internal static class MachiningJson
     {
         ["origin"] = Pt(m.MachiningOrigin),
         ["stock"] = StockToJson(m.Stock),
-        ["style"] = m.Style,
-        ["styleLibrary"] = m.StyleLibrary,
         ["toolLibrary"] = m.ToolLibrary,
-        ["toolNumber"] = m.ToolNumber,
-        ["toolDiameter"] = m.ToolDiameter,
-        ["toolProfile"] = m.ToolProfile.ToString(),
         ["outFile"] = m.OutFile,
         ["postProcessor"] = m.PostProcessor,
         ["postProcessorMacros"] = m.PostProcessorMacros,
@@ -44,9 +39,7 @@ internal static class MachiningJson
         var o = new JsonObject
         {
             ["id"] = p.Id, ["name"] = p.Name, ["enabled"] = p.Enabled, ["tag"] = p.Tag, ["outFile"] = p.OutFile,
-            ["stock"] = StockToJson(p.Stock), ["style"] = p.Style, ["styleLibrary"] = p.StyleLibrary,
-            ["toolLibrary"] = p.ToolLibrary, ["toolNumber"] = p.ToolNumber, ["toolDiameter"] = p.ToolDiameter,
-            ["toolProfile"] = p.ToolProfile.ToString(),
+            ["stock"] = StockToJson(p.Stock),
             ["mops"] = new JsonArray(p.Mops.Select(MopToJson).ToArray()),
         };
         if (p.MachiningOrigin is { } origin) o["origin"] = Pt(origin);
@@ -79,7 +72,7 @@ internal static class MachiningJson
     {
         var o = new JsonObject
         {
-            ["id"] = m.Id, ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["style"] = m.Style, ["tag"] = m.Tag,
+            ["id"] = m.Id, ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["preset"] = m.Preset, ["tag"] = m.Tag,
             ["primitiveIds"] = new JsonArray(m.PrimitiveIds.Select(i => (JsonNode)i).ToArray()),
             ["properties"] = PropertySetJson.ToJson(m.Properties),
         };
@@ -103,9 +96,7 @@ internal static class MachiningJson
         {
             MachiningOrigin = ReadPt(o, "origin") ?? Point3.Origin,
             Stock = ReadStock(Take(o, "stock") as JsonObject),
-            Style = Str(o, "style", ""), StyleLibrary = Str(o, "styleLibrary", ""), ToolLibrary = Str(o, "toolLibrary", ""),
-            ToolNumber = Int(o, "toolNumber", 0), ToolDiameter = Num(o, "toolDiameter", 0),
-            ToolProfile = Enum.Parse<ToolProfile>(Str(o, "toolProfile", nameof(ToolProfile.Unspecified))),
+            ToolLibrary = Str(o, "toolLibrary", ""),
             OutFile = Str(o, "outFile", ""), PostProcessor = Str(o, "postProcessor", ""),
             PostProcessorMacros = Str(o, "postProcessorMacros", ""),
             CustomFileHeader = Str(o, "customFileHeader", ""), CustomFileFooter = Str(o, "customFileFooter", ""),
@@ -136,9 +127,6 @@ internal static class MachiningJson
             Enabled = Bool(o, "enabled", true), Tag = Str(o, "tag", ""), OutFile = Str(o, "outFile", ""),
             MachiningOrigin = ReadPt(o, "origin"), Stock = ReadStock(Take(o, "stock") as JsonObject),
             Nesting = ReadNesting(Take(o, "nesting") as JsonObject),
-            Style = Str(o, "style", ""), StyleLibrary = Str(o, "styleLibrary", ""), ToolLibrary = Str(o, "toolLibrary", ""),
-            ToolNumber = Int(o, "toolNumber", 0), ToolDiameter = Num(o, "toolDiameter", 0),
-            ToolProfile = Enum.Parse<ToolProfile>(Str(o, "toolProfile", nameof(ToolProfile.Unspecified))),
         };
         foreach (var node in Take(o, "mops") as JsonArray ?? new JsonArray())
             p.Mops.Add(ReadMop(node as JsonObject ?? throw new FileFormatException("Invalid MOP.")));
@@ -151,7 +139,7 @@ internal static class MachiningJson
         var m = new Mop(Enum.Parse<MopType>(Str(o, "type", "")), Str(o, "name", ""))
         {
             Id = Int(o, "id", 0),
-            Enabled = Bool(o, "enabled", true), Style = Str(o, "style", ""), Tag = Str(o, "tag", ""),
+            Enabled = Bool(o, "enabled", true), Preset = Str(o, "preset", ""), Tag = Str(o, "tag", ""),
             StartPoint = ReadPt(o, "startPoint"),
         };
         foreach (var t in Take(o, "tabPoints") as JsonArray ?? new JsonArray())

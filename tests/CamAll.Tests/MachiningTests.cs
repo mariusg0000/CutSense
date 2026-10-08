@@ -1,6 +1,6 @@
 // WHAT: Tests of the MOP base model (T6) derived from the acceptance criteria of
 // cam-operations-common.md, cam-operations-2d.md (matrix), document-model.md (value states, cache).
-// HOW: Style libraries are built in memory; property values are checked through MopContext.
+// HOW: Preset libraries are built in memory; property values are checked through MopContext.
 using System.Text.Json.Nodes;
 using CamAll.Core.Cam;
 using CamAll.Core.Geometry;
@@ -12,8 +12,8 @@ namespace CamAll.Tests;
 
 public class MachiningTests
 {
-    private static MopContext Context(Drawing d, Mop mop, params StyleLibrary[] libs) =>
-        new(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(libs.Length > 0 ? libs : new[] { new StyleLibrary("Standard-mm") }));
+    private static MopContext Context(Drawing d, Mop mop, params PresetLibrary[] libs) =>
+        new(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(libs.Length > 0 ? libs : new[] { new PresetLibrary("Standard-mm") }));
 
     // ------------------------------------------------------------- depth levels
 
@@ -103,39 +103,32 @@ public class MachiningTests
     // -------------------------------------------------------------- resolution
 
     [Fact]
-    public void Resolve_ValueBeatsStyleBeatsSchemaDefault()
+    public void Resolve_OwnBeatsPresetBeatsAutoBeatsSchema()
     {
         var d = new Drawing();
+        d.Machining.Stock = new Stock { Surface = 0, SizeX = 100, SizeY = 100, SizeZ = 10 };
         var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
-        var lib = new StyleLibrary("Standard-mm");
-        lib.DefaultStyle.Properties.SetValue(MopProp.CutFeedrate, 800.0);
+        var lib = new PresetLibrary("Standard-mm");
+        var preset = lib.Add("Wood").Properties;
+        preset.SetValue(MopProp.CutFeedrate, 800.0);
+        preset.SetValue(MopProp.TargetDepth, -2.0);
+        mop.Preset = "Wood";
         var ctx = Context(d, mop, lib);
 
         Assert.Equal(800.0, ctx.GetDouble(MopProp.CutFeedrate));
-        Assert.Equal("Default", ctx.ResolveWithSource(MopProp.CutFeedrate).Source.Split(':')[0]);
+        Assert.Equal("Preset:Wood", ctx.ResolveWithSource(MopProp.CutFeedrate).Source);
         Assert.Equal(200.0, ctx.GetDouble(MopProp.PlungeFeedrate)); // schema default
+        Assert.Equal("Schema", ctx.ResolveWithSource(MopProp.PlungeFeedrate).Source);
         mop.Properties.SetValue(MopProp.CutFeedrate, 150.0);
         Assert.Equal(150.0, ctx.GetDouble(MopProp.CutFeedrate));
-        mop.Properties.SetDefault(MopProp.CutFeedrate);
-        Assert.Equal(800.0, ctx.GetDouble(MopProp.CutFeedrate)); // Default follows the style again
-    }
+        Assert.Equal("Own", ctx.ResolveWithSource(MopProp.CutFeedrate).Source);
+        mop.Properties.SetInherit(MopProp.CutFeedrate);
+        Assert.Equal(800.0, ctx.GetDouble(MopProp.CutFeedrate)); // inherited follows the preset again
 
-    [Fact]
-    public void Resolve_StyleChainMopPartMachining()
-    {
-        var d = new Drawing();
-        var mop = d.Machining.AddMop(MopType.Pocket, new int[0]);
-        var part = d.Machining.Parts[0];
-        var lib = new StyleLibrary("Standard-mm");
-        lib.Add("P").Properties.SetValue(MopProp.DepthIncrement, 2.0);
-        lib.Add("M").Properties.SetValue(MopProp.DepthIncrement, 3.0);
-        part.Style = "P";
-        d.Machining.Style = "M";
-        var ctx = Context(d, mop, lib);
-        Assert.Equal(2.0, ctx.GetDouble(MopProp.DepthIncrement)); // Part before Machining
-        Assert.Equal("Part:P", ctx.ResolveWithSource(MopProp.DepthIncrement).Source);
-        part.Style = "";
-        Assert.Equal(3.0, ctx.GetDouble(MopProp.DepthIncrement));
+        Assert.Equal(-2.0, ctx.GetDouble(MopProp.TargetDepth)); // preset beats Auto
+        mop.Preset = "";
+        Assert.Equal(-10.0, ctx.GetDouble(MopProp.TargetDepth)); // no preset: Auto through the stock
+        Assert.Equal("Auto", ctx.ResolveWithSource(MopProp.TargetDepth).Source);
     }
 
     [Fact]
@@ -147,11 +140,6 @@ public class MachiningTests
         var partB = d.Machining.AddPart();
         var mopB = d.Machining.AddMop(MopType.Profile, new int[0]);
         partB.Stock = new Stock { Surface = 2, SizeX = 50, SizeY = 50, SizeZ = 4 };
-        foreach (var m in new[] { mopA, mopB })
-        {
-            m.Properties.SetAuto(MopProp.StockSurface);
-            m.Properties.SetAuto(MopProp.TargetDepth);
-        }
         var a = Context(d, mopA);
         var b = Context(d, mopB);
         Assert.Equal((0.0, -10.0), (a.GetDouble(MopProp.StockSurface), a.GetDouble(MopProp.TargetDepth)));
@@ -163,63 +151,63 @@ public class MachiningTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
-        mop.Properties.SetAuto(MopProp.TargetDepth);
         Assert.Equal(0.0, Context(d, mop).GetDouble(MopProp.TargetDepth));
     }
 
     [Fact]
-    public void ResetToDefaults_MakesEveryPropertyDefault()
+    public void ResetToDefaults_MakesEveryPropertyInherited()
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
         mop.Properties.SetValue(MopProp.CutFeedrate, 1.0);
-        mop.Properties.SetAuto(MopProp.TargetDepth);
         mop.ResetToDefaults();
-        Assert.All(MopSchema.For(MopType.Profile), def => Assert.Equal(PropState.Default, mop.Properties.Get(def.Name).State));
+        Assert.All(MopSchema.For(MopType.Profile), def => Assert.Equal(PropState.Inherit, mop.Properties.Get(def.Name).State));
     }
 
     // ------------------------------------------------------------------- cache
 
     [Fact]
-    public void Cache_StyleChangeAsksOncePerChangedProperty()
+    public void Cache_PresetChangeAsksOncePerChangedProperty()
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
-        var lib = new StyleLibrary("Standard-mm");
-        lib.DefaultStyle.Properties.SetValue(MopProp.DepthIncrement, 2.0);
+        var lib = new PresetLibrary("Standard-mm");
+        var preset = lib.Add("P").Properties;
+        preset.SetValue(MopProp.DepthIncrement, 2.0);
+        mop.Preset = "P";
         var ctx = Context(d, mop, lib);
         Assert.True(ctx.UpdateCache(CacheConflictAction.Unspecified, _ => throw new Exception("asked on first fill")));
         Assert.Equal(2.0, mop.Properties.Get(MopProp.DepthIncrement).Cached);
 
-        lib.DefaultStyle.Properties.SetValue(MopProp.DepthIncrement, 3.0);
-        lib.DefaultStyle.Properties.SetValue(MopProp.CutFeedrate, 900.0);
+        preset.SetValue(MopProp.DepthIncrement, 3.0);
+        preset.SetValue(MopProp.CutFeedrate, 900.0);
         var asked = new List<string>();
         Assert.True(ctx.UpdateCache(CacheConflictAction.Unspecified, c => { asked.Add(c.Property); return ConflictChoice.UseNew; }));
         Assert.Equal(new[] { MopProp.CutFeedrate, MopProp.DepthIncrement }.Order(), asked.Order());
         Assert.Equal(3.0, mop.Properties.Get(MopProp.DepthIncrement).Cached);
 
-        lib.DefaultStyle.Properties.SetValue(MopProp.DepthIncrement, 4.0);
+        preset.SetValue(MopProp.DepthIncrement, 4.0);
         Assert.True(ctx.UpdateCache(CacheConflictAction.Unspecified, _ => ConflictChoice.UseExisting));
         Assert.Equal(PropState.Value, mop.Properties.Get(MopProp.DepthIncrement).State); // existing value kept as explicit
         Assert.Equal(3.0, ctx.GetDouble(MopProp.DepthIncrement));
     }
 
     [Fact]
-    public void Cache_LetsADrawingWork_WhenTheStyleLibraryIsGone()
+    public void Cache_LetsADrawingWork_WhenThePresetIsGone()
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
-        mop.Style = "Gone";
+        mop.Preset = "Gone";
         mop.Properties.SetCached(MopProp.CutFeedrate, 777.0);
-        var ctx = Context(d, mop); // no such style anywhere
-        Assert.False(ctx.Styles.HasStyle("Gone"));
+        var ctx = Context(d, mop); // no such preset anywhere
+        Assert.False(ctx.Presets.Has("Gone"));
         Assert.Equal(777.0, mop.Properties.GetDouble(MopProp.CutFeedrate)); // the cached value is what a regeneration uses
     }
 
     // -------------------------------------------------------------------- tool
 
     [Fact]
-    public void Tool_DiameterZeroTakesLibrary_NumberCascades()
+    public void Tool_DiameterZeroTakesLibrary_NumberAndLibrary()
     {
         var d = new Drawing();
         var lib = new ToolLibrary("Default-mm");
@@ -235,17 +223,11 @@ public class MachiningTests
 
         mop.Properties.SetValue(MopProp.ToolNumber, 0);
         Assert.Equal(0, ctx.ToolNumber); // no tool change
-        d.Machining.ToolNumber = 5;
-        Assert.Equal(5, ctx.ToolNumber);
-        d.Machining.Parts[0].ToolNumber = 2;
-        Assert.Equal(2, ctx.ToolNumber); // Part overrides Machining
         mop.Properties.SetValue(MopProp.ToolNumber, 5);
-        Assert.Equal(5, ctx.ToolNumber); // MOP overrides both
+        Assert.Equal(5, ctx.ToolNumber);
         Assert.Equal("Default-mm", ctx.ToolLibraryName(Units.Mm));
         d.Machining.ToolLibrary = "Job";
         Assert.Equal("Job", ctx.ToolLibraryName(Units.Mm));
-        d.Machining.Parts[0].ToolLibrary = "PartLib";
-        Assert.Equal("PartLib", ctx.ToolLibraryName(Units.Inch));
     }
 
     // -------------------------------------------------------------------- file
@@ -261,11 +243,10 @@ public class MachiningTests
         part.MachiningOrigin = new Point3(5, 6, 0);
         part.Stock = new Stock { SizeZ = 3 };
         var mop = d.Machining.AddMop(MopType.VCarve, new[] { circle.Id });
-        mop.Style = "Wood";
+        mop.Preset = "Wood";
         mop.StartPoint = new Point3(1, 2, 0);
         mop.Enabled = false;
         mop.Properties.SetValue(MopProp.TargetDepth, -3.0);
-        mop.Properties.SetAuto(MopProp.StockSurface);
         mop.Properties.SetCached(MopProp.CutFeedrate, 450.0);
         mop.Properties.SetValue(MopProp.CustomMopHeader, "( header )");
         d.Machining.AddPart("Back");
@@ -283,11 +264,10 @@ public class MachiningTests
         Assert.True(lp.Stock.IsDefined);
         Assert.Null(loaded.Machining.Parts[1].MachiningOrigin);
         var lm = Assert.Single(lp.Mops);
-        Assert.Equal((MopType.VCarve, false, "Wood"), (lm.Type, lm.Enabled, lm.Style));
+        Assert.Equal((MopType.VCarve, false, "Wood"), (lm.Type, lm.Enabled, lm.Preset));
         Assert.Equal(new[] { circle.Id }, lm.PrimitiveIds);
         Assert.Equal(new Point3(1, 2, 0), lm.StartPoint);
         Assert.Equal(-3.0, lm.Properties.GetDouble(MopProp.TargetDepth));
-        Assert.Equal(PropState.Auto, lm.Properties.Get(MopProp.StockSurface).State);
         Assert.Equal(450.0, lm.Properties.Get(MopProp.CutFeedrate).Cached);
         Assert.Equal("( header )", lm.Properties.GetString(MopProp.CustomMopHeader));
     }
