@@ -58,7 +58,7 @@ public class GerberFilesTests
         var area = (GerberOptions o) => Import(o, Holed).Drawing.AllEntities.OfType<PolylineEntity>().Count();
         Assert.Equal(1, area(Off));
         Assert.Equal(2, area(new GerberOptions(false, true, false, false)));
-        Assert.Equal(1, Import(Off, Holed).Drawing.Layers.Count);
+        Assert.Single(Import(Off, Holed).Drawing.Layers);
     }
 
     [Fact]

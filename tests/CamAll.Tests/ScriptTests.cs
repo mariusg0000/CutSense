@@ -25,7 +25,7 @@ public class ScriptTests
         var s = ws.InsertScript(Seven);
         Assert.Equal(2, s.Entities.Count);
         Assert.Equal(2, EntityConvert.ToPolylines(s).Count);
-        Assert.Empty(ws.Messages.Where(m => m.Severity == Severity.Error));
+        Assert.DoesNotContain(ws.Messages, m => m.Severity == Severity.Error);
     }
 
     [Fact]

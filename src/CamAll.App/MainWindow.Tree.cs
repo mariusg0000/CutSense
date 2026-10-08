@@ -25,21 +25,21 @@ public partial class MainWindow
         Def("edit.pasteFormat", "Paste Format", "Ctrl+Shift+V", () => _ = PasteFormatFromClipboard(), () => SelectedMops().Count > 0);
         Def("edit.rename", "Rename", "F2", () => _ = RenameSelected(), () => _tree.SelectedObjects.Count() == 1 && TreeCommands.NameOf(_tree.SelectedObjects.First()) != "");
 
-        Def("tab.auto", "Autocalc", null, () => TabCommands.Autocalc(_ws, TabMop()), () => TabMop(false) is not null);
+        Def("tab.auto", "Autocalc", null, () => TabCommands.Autocalc(_ws, TabMop()!), () => TabMop(false) is not null);
         Def("tab.add", "Add Tab", null, () =>
         {
-            var mop = TabMop();
+            var mop = TabMop()!;
             StartEdit(() => new PickPointsTool(_ws, "Add tab", new[] { "click on the source shape where the tab goes" }, p => TabCommands.Add(_ws, mop, p[0])));
         }, () => TabMop(false) is not null);
         Def("tab.remove", "Remove Tab", null, () =>
         {
-            var mop = TabMop();
+            var mop = TabMop()!;
             StartEdit(() => new PickPointsTool(_ws, "Remove tab", new[] { "click on the tab to remove" }, p =>
             {
                 if (!TabCommands.Remove(_ws, mop, p[0], 10 / _view.Camera.Scale)) Notice("No tab near that point.");
             }));
         }, () => TabMop(false) is not null);
-        Def("tab.clear", "Clear Tabs", null, () => TabCommands.Clear(_ws, TabMop()), () => TabMop(false) is not null);
+        Def("tab.clear", "Clear Tabs", null, () => TabCommands.Clear(_ws, TabMop()!), () => TabMop(false) is not null);
 
         void Points(string id, string title, string prompt, double initial, Action<double> run) =>
             Def(id, title, null, () => _ = WithNumber(title.TrimEnd('.'), prompt, initial, run), HasSel);

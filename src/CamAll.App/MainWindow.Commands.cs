@@ -218,7 +218,7 @@ public partial class MainWindow
     }
 
     /// <summary>Updates enabled/checked state of menu items and fills the recent files list.</summary>
-    private void RefreshMenu(IEnumerable<object> items)
+    private void RefreshMenu(IEnumerable<object?> items)
     {
         foreach (var item in items.OfType<MenuItem>())
         {
