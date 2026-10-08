@@ -168,7 +168,7 @@ Make MOP parameters simple, intuitive and ergonomic:
   - V-Carve `FlatBottomClearing` is dropped (`SameTool` becomes None, which gives the warning).
 - Verify that the converted files open, then remove the superseded `styles` folder.
 
-### T7 Verify  [ ]
+### T7 Verify  [X]
 - Build; the full suite via test-runner.
 - App: on the "A" document, the V-Carve inspector in Simple and Advanced:
   - Tool dropdown with library V cutters.
