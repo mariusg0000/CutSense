@@ -27,7 +27,7 @@ public partial class MainWindow
     private readonly List<(ToggleButton Button, string ToolName)> _toolButtons = new();
 
     private void Def(string id, string title, string? gesture, Action run, Func<bool>? enabled = null, Func<bool>? check = null) =>
-        _cmds[id] = new Cmd(title, gesture is null ? null : KeyGesture.Parse(gesture), run, enabled, check);
+        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, gesture is null ? null : KeyGesture.Parse(gesture), run, enabled, check);
 
     private void BuildCommands()
     {
@@ -167,7 +167,7 @@ public partial class MainWindow
     private MenuItem CommandItem(string id)
     {
         var cmd = _cmds[id];
-        var item = new MenuItem { Header = cmd.Title, InputGesture = cmd.Gesture };
+        var item = new MenuItem { Header = cmd.Title, InputGesture = cmd.Gesture, Icon = Icons.Of(id) };
         if (cmd.Checked is not null) item.ToggleType = MenuItemToggleType.CheckBox;
         item.Click += (_, _) => Run(id);
         _menuIds[item] = id;

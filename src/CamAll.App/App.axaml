@@ -2,5 +2,6 @@
              x:Class="CamAll.App.App">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="Styles.axaml" />
   </Application.Styles>
 </Application>

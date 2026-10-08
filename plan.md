@@ -190,7 +190,7 @@ Progress:
 | # | Task | Status |
 |---|------|--------|
 | U1 | Theme system | done (committed) |
-| U2 | Control styles and icons | not started |
+| U2 | Control styles and icons | done (committed) |
 | U3 | Shell and command search | not started |
 | U4 | Panels and Inspector | not started |
 | U5 | View overlays and HUD | not started |
