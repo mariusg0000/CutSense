@@ -5,7 +5,7 @@ HOW: Roslyn scripting runs in process. A `ScriptEntity` stores the script text a
 
 ## Scope
 
-Script entity, script composition, Script menu (insert, run, run file), error and print reporting. Not delivered: animation, script modules folders, toolkit generators, the built-in editor and console, the Default Script Entity option, plugins.
+Script entity, script composition, Script menu (insert, run, run file), plugin menu commands, error and print reporting. Not delivered: animation, script modules folders, toolkit generators, the built-in editor and console, the Default Script Entity option. Plugins: only menu commands (below).
 
 ## Behavior and Contracts
 
@@ -18,13 +18,16 @@ Script entity, script composition, Script menu (insert, run, run file), error an
 - **Commands:** Design workspace group Script: Script Object, Run Selected Script (F5), Run Script File (`*.csx`, runs against the drawing with `Self` a throw-away entity). `Workspace.ScriptingEnabled = false` disables running and the commands.
 - **Properties:** Script (multi-line), Execute On Update, Entities (count); Script rows on Drawing and Layer.
 
+- **Plugins:** a plugin is a .NET assembly (`*.dll`) in `<system folder>/plugins` with a public class implementing `IPlugin` (`Name`, `Register(IPluginHost)`). `host.AddCommand(title, run)` adds a command to the Plugins group of the Output workspace (and Ctrl+K search); `host.Workspace` gives the document and CAD API. Plugins load at start; a plugin that fails to load or register is logged as a warning and skipped; a command that throws is logged as an error. Not delivered: plugin MOP types, entity types, importers, a version check, unloading, example plugins; restart needed to pick up changes.
+
 ## Integration and Constraints
 
 - Scripts have full .NET access; there is no sandbox, only the on/off switch. They run synchronously on the UI thread, so a long script blocks the UI.
+- Plugins run in process with full .NET access (no signing or permissions).
 - Each run compiles the script (about a second the first time); no caching.
 - `Doc` is the live drawing: file scripts can change it, with no undo step.
 
 ## References
 
-- `src/CamAll.Core/Scripting/ScriptRunner.cs`, `src/CamAll.Core/Model/Entities.cs` (ScriptEntity), `src/CamAll.Core/Session/Workspace.cs` (RunScript...), `src/CamAll.App/MainWindow.Script.cs`.
-- Design: [cad-scripting.md](../design/cad-scripting.md). Tests: `tests/CamAll.Tests/ScriptTests.cs`.
+- `src/CamAll.Core/Scripting/ScriptRunner.cs`, `src/CamAll.Core/Model/Entities.cs` (ScriptEntity), `src/CamAll.Core/Session/Workspace.cs` (RunScript...), `src/CamAll.App/MainWindow.Script.cs`, `src/CamAll.Core/Plugins/Plugins.cs`, `src/CamAll.App/MainWindow.Plugins.cs`.
+- Design: [cad-scripting.md](../design/cad-scripting.md). Tests: `tests/CamAll.Tests/ScriptTests.cs`, `PluginTests.cs`.

@@ -110,6 +110,7 @@ public partial class MainWindow
         }
         DefineSurfaceCommands();
         DefineScriptCommands();
+        DefinePluginCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
         Def("mach.produce", "Produce Gcode", "Ctrl+W", () => _ = ProduceGcode(null, null));
         Def("mach.editGcode", "Edit Gcode", null, () => _ = EditGcode());

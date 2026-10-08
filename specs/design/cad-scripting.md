@@ -7,7 +7,7 @@ HOW: A script entity stores script text and a list of generated entities; MOPs u
 
 Drawing-time scripting (parametric geometry, copies, animation) and application plugins (new MOP types, tools, importers). Scripts do not generate gcode directly; that is the job of MOPs and the post processor ([gcode-postprocessor.md](gcode-postprocessor.md)). Plugin-provided MOP types follow [cam-operations-common.md](cam-operations-common.md).
 
-Approval (document scope): specification approved 2026-10-07; implementation of the script entity, runtime and composition approved by the user ("continue until the app is complete", 2026-10-08), delivered in C# not Python: see [implemented/cad-scripting.md](../implemented/cad-scripting.md). Modules, animation, toolkit generators, editor and plugins are not delivered.
+Approval (document scope): specification approved 2026-10-07; implementation of the script entity, runtime and composition approved by the user ("continue until the app is complete", 2026-10-08), delivered in C# not Python: see [implemented/cad-scripting.md](../implemented/cad-scripting.md). Modules, animation, toolkit generators and editor are not delivered; plugins deliver menu commands only.
 
 ## Requirements
 
@@ -68,9 +68,11 @@ The implementation may rename these members, as long as the capability set is pr
 
 **Acceptance:** a script file run from the menu writes its print output to the console and its errors to the message window.
 
-### [ ] Plugins
+### [~] Plugins
 
 **Description:** (P3) A plugin is a separately delivered module loaded at start from a plugins folder. A plugin can: add menu items under Plugins; add a new MOP type (with properties, toolpath generation, and optionally its own gcode output); add entity types or importers; use the document and CAD API. Plugin MOPs appear in the tree like built-ins, are saved in the document with their properties, and are excluded from the time estimate of [ui-workspace.md](ui-workspace.md). The Lathe operation of [cam-operations-lathe.md](cam-operations-lathe.md) and the heightmap generator of [cad-surface-bitmap.md](cad-surface-bitmap.md) are specified as built-in features but may be implemented using this mechanism. A plugin that fails to load is reported in the message window without stopping the application. The binary interface and language(s) are decided in [platform-architecture.md](platform-architecture.md). Example plugins and their source ship with the application.
+
+**Implemented (partial):** menu commands from .NET assemblies; see [implemented/cad-scripting.md](../implemented/cad-scripting.md). Plugin MOP types, entity types, importers, version check and example plugins are not delivered.
 
 **Acceptance:** placing an example plugin in the plugins folder adds its menu entry on next start; removing it makes documents using its MOPs open with a clear warning and the MOPs disabled.
 

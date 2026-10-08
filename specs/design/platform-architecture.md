@@ -56,7 +56,7 @@ The engines and the document model form a library with no UI dependency, driven 
 
 **Description:** Scripting ([cad-scripting.md](cad-scripting.md), P3): Python is recommended for its familiarity in the CAD and CNC community; with option A, IronPython or an out-of-process CPython bridge; with option B, an embedded CPython. Alternative: Lua (small, fast, easy to sandbox). Plugins: a documented API in the implementation language, loaded from the plugins folder as shared libraries or assemblies, with a version check at load; a plugin can add menu items, MOP types, and entity types. A crashing plugin must not corrupt the document: plugin code runs only between undoable commands. Sandbox: scripts get file access only through the API and may be disabled in the configuration.
 
-**Decision (2026-10-08):** scripts are C# run by Roslyn in process ([decision](../decisions/2026-10-08-2200-cad-scripting-csharp-roslyn-in-process-entity-composition.md)); the plugin interface is still open.
+**Decision (2026-10-08):** scripts are C# run by Roslyn in process ([decision](../decisions/2026-10-08-2200-cad-scripting-csharp-roslyn-in-process-entity-composition.md)); plugins are .NET assemblies implementing `IPlugin` (menu commands only so far).
 
 **Acceptance:** a sample script and a sample plugin from the P3 acceptance criteria load, run, and appear in menus; disabling scripting removes the Script menu.
 

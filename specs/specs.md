@@ -97,7 +97,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [cad-drawing-editing.md](implemented/cad-drawing-editing.md) — Drawing entities, mouse tools, edit commands, text outlines, and point list generators delivered in P1.
   Keywords: cad, entities, drawing, editing, text, skiasharp, clipper, point-list, offset, transform
-- [cad-scripting.md](implemented/cad-scripting.md) — C# script entity, drawing and layer scripts, composition, Script commands, error reporting.
+- [cad-scripting.md](implemented/cad-scripting.md) — C# script entity, drawing and layer scripts, composition, Script commands, plugin menu commands, error reporting.
   Keywords: scripting, csharp, roslyn, entity, composition, errors, execute, explode, commands, sandbox
 - [cad-surface-bitmap.md](implemented/cad-surface-bitmap.md) — Surface entity, surface commands, bitmap entity with vectorization, shaded surface view.
   Keywords: surface, mesh, bitmap, heightmap, extrude, slice, silhouette, vectorize, shading, culling

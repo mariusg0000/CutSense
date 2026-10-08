@@ -181,7 +181,9 @@ public partial class MainWindow
             tab.Click += (_, _) => SetWorkspace(index);
             _tabs.Add(tab);
             tabs.Children.Add(tab);
-            _bars[i] = BuildWorkspaceBar(Workspaces[i].Groups);
+            _bars[i] = BuildWorkspaceBar(i == Workspaces.Length - 1 && _pluginIds.Count > 0
+                ? Workspaces[i].Groups.Append(new Group("Plugins", _pluginIds.Cast<object>().ToArray())).ToArray()
+                : Workspaces[i].Groups);
         }
         _barHost.BorderThickness = new Thickness(0, 1, 0, 1);
         _barHost.Use(Border.BorderBrushProperty, "Divider").Use(Border.BackgroundProperty, "SurfaceRaised");
@@ -357,7 +359,7 @@ public partial class MainWindow
         foreach (var (_, title, groups) in Workspaces)
             foreach (var g in groups)
                 if (g.Items.Any(e => e is string s ? s == id : ((Sub)e).Items.Contains(id))) return $"{title} > {g.Caption}";
-        return id.Split('.')[0] switch { "file" => "File", "edit" => "Edit", "view" => "View", "tools" => "Tools", "help" => "Help", _ => "Application" };
+        return id.Split('.')[0] switch { "file" => "File", "edit" => "Edit", "view" => "View", "tools" => "Tools", "plugin" => "Output > Plugins", "help" => "Help", _ => "Application" };
     }
 
     private void UpdateSearchResults()
