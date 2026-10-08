@@ -14,6 +14,9 @@ namespace CamAll.Core.Agent;
 /// <summary>Runs `work` on the UI thread.</summary>
 public delegate Task<JsonNode> UiInvoker(Func<Task<JsonNode>> work);
 
+/// <summary>One finished call for the Agent panel; Previous holds the values a change overwrote (library edits are not undoable).</summary>
+public sealed record AgentCall(DateTime Time, string Tool, string Kind, string Arguments, string? Previous);
+
 /// <summary>A tool handler returns the fields of its result; the session adds `kind`.</summary>
 public sealed record AgentTool(string Name, string Description, JsonObject InputSchema, Func<ToolContext, JsonObject, Task<JsonObject>> Run)
 {
@@ -59,6 +62,7 @@ public sealed class AgentSession
     private bool _applying;
     private int _revision;
     private CancellationTokenSource? _running;
+    private readonly List<AgentCall> _history = new();
 
     public AgentSession(Workspace workspace, UiInvoker onUi, Func<bool>? isBusy = null)
     {
@@ -76,6 +80,9 @@ public sealed class AgentSession
 
     /// <summary>Name of the call being executed; null when idle (shown in the Agent panel).</summary>
     public string? Current { get; private set; }
+
+    /// <summary>Calls of this run of the application, oldest first (last 200).</summary>
+    public IReadOnlyList<AgentCall> History => _history;
 
     public event Action? StateChanged;
 
@@ -98,7 +105,16 @@ public sealed class AgentSession
     /// <summary>Cancels the running call like a user edit (Stop button).</summary>
     public void Stop() => _running?.Cancel();
 
-    public Task<JsonNode> CallAsync(string name, JsonObject args) => _onUi(() => Run(name, args));
+    public Task<JsonNode> CallAsync(string name, JsonObject args) => _onUi(async () =>
+    {
+        var shown = args.ToJsonString(); // before the tool runs: tools may consume their arguments
+        var result = (JsonObject)await Run(name, args);
+        var previous = (result["previous"] ?? result["changed"])?.ToJsonString();
+        if (_history.Count == 200) _history.RemoveAt(0);
+        _history.Add(new AgentCall(DateTime.Now, name, result["kind"]?.GetValue<string>() ?? "", shown, previous));
+        StateChanged?.Invoke();
+        return result;
+    });
 
     private void OnChanged()
     {

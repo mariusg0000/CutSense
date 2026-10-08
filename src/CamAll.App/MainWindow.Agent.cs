@@ -41,6 +41,7 @@ public partial class MainWindow
             server.Dispose();
             _ws.Log(Severity.Warning, $"Agent server not started on port {_options.AgentServerPort}: {e.Message}");
         }
+        WatchAgent();
     }
 
     /// <summary>The Save dialog for an unsaved document that the agent wants to post; null when cancelled.</summary>

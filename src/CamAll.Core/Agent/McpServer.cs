@@ -26,6 +26,10 @@ public sealed class McpServer : IDisposable
     }
 
     public int Port { get; }
+
+    /// <summary>True while a client has sent a request in the last minute (the panel's Connected state).</summary>
+    public bool Connected => Environment.TickCount64 - Interlocked.Read(ref _lastRequest) < 60_000;
+    private long _lastRequest = -60_000;
     public bool Listening => _listener.IsListening;
 
     /// <summary>Starts accepting requests; throws HttpListenerException when the port is taken.</summary>
@@ -67,6 +71,7 @@ public sealed class McpServer : IDisposable
                 res.StatusCode = 405;
                 return;
             }
+            Interlocked.Exchange(ref _lastRequest, Environment.TickCount64);
             string body;
             using (var reader = new StreamReader(ctx.Request.InputStream, Encoding.UTF8)) body = await reader.ReadToEndAsync();
             JsonObject? request;

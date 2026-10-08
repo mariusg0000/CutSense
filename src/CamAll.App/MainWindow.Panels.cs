@@ -19,7 +19,7 @@ public partial class MainWindow
 {
     private const double MinView = 480;
     private const double MinSide = 260;
-    private static readonly string[] Panels = { "Browser", "Libraries", "Messages" };
+    private static readonly string[] Panels = { "Browser", "Libraries", "Messages", "Agent" };
 
     private readonly ColumnDefinition _sideCol = new(0, GridUnitType.Pixel);
     private readonly ColumnDefinition _sideSplit = new(GridLength.Auto);
@@ -63,6 +63,7 @@ public partial class MainWindow
         _panelViews[0] = BuildBrowser();
         _panelViews[1] = BuildSystemTree();
         _panelViews[2] = BuildMessagesPanel();
+        _panelViews[3] = BuildAgentPanel();
         foreach (var p in _panelViews) _sideBox.Children.Add(p);
         Place(_sideBox, 1);
         Place(_sideSplitter, 2);

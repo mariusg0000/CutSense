@@ -52,6 +52,23 @@ public class AgentSessionTests
     }
 
     [Fact]
+    public async Task History_ListsCallsWithKindAndPreviousValues()
+    {
+        var (_, s, _) = Setup();
+        var changes = 0;
+        s.StateChanged += () => changes++;
+        s.Register(AgentTool.Sync("lib", "Library edit.", new JsonObject(), (_, _) => new JsonObject { ["previous"] = new JsonObject { ["name"] = "old" } }));
+        await Call(s, "set_diameter", new JsonObject { ["value"] = 12 });
+        await Call(s, "lib", new JsonObject());
+        await Call(s, "nope", new JsonObject());
+        Assert.Equal(new[] { "set_diameter", "lib", "nope" }, s.History.Select(c => c.Tool));
+        Assert.Equal(new[] { "ok", "ok", "error" }, s.History.Select(c => c.Kind));
+        Assert.Equal("""{"value":12}""", s.History[0].Arguments);
+        Assert.Equal("""{"name":"old"}""", s.History[1].Previous);
+        Assert.True(changes >= 3);
+    }
+
+    [Fact]
     public async Task UserEdit_ReturnsDiffAndSkipsTool_ThenNextCallRuns()
     {
         var (ws, s, circle) = Setup();
