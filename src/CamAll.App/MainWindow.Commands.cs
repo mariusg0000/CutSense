@@ -98,6 +98,7 @@ public partial class MainWindow
             var t = type;
             Def("mop." + t, t switch { MopType.VCarve => "V-Carve", MopType.Profile3D => "3D Profile", _ => t.ToString() }, null, () => AddMop(t));
         }
+        DefineSurfaceCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
         Def("mach.produce", "Produce Gcode", "Ctrl+W", () => _ = ProduceGcode(null, null));
         Def("mach.editGcode", "Edit Gcode", null, () => _ = EditGcode());
@@ -135,13 +136,14 @@ public partial class MainWindow
             new Sub("Shape", "sh.explode", "sh.join", "sh.offset", "sh.openOffset", "-", "sh.union", "sh.subtract", "sh.intersect", "-",
                 "sh.trim", "sh.trimInside", "sh.trimOutside", "sh.fillet", "-", "sh.ipoints", "sh.break"),
             new Sub("Convert", "cv.region", "cv.polylines"),
+            new Sub("Surface", "surf.sliceX", "surf.sliceY", "surf.sliceZ", "surf.silhouette", "-", "surf.invert", "surf.edges", "surf.project"),
             new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps"),
             "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
-            new Sub("Surface", "surf.mesh"), new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
+            new Sub("Surface", "surf.mesh", "surf.bitmap", "-", "surf.extrude", "surf.extrudeSolid", "surf.fill"), new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
         yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
             new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"));
-        yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
+        yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
         yield return new Sub("_Help", "help.about");
     }
 

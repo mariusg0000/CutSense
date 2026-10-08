@@ -24,6 +24,14 @@ public sealed class HeightField
         Array.Fill(Z, double.NaN);
     }
 
+    /// <summary>A grid with given sample values (row-major, `nx` per row) for contouring images.</summary>
+    public static HeightField FromGrid(double x0, double y0, double cell, int nx, int ny, double[] values)
+    {
+        var f = new HeightField(x0, y0, cell, nx, ny);
+        Array.Copy(values, f.Z, values.Length);
+        return f;
+    }
+
     public double X(int i) => X0 + (i + 0.5) * Cell;
     public double Y(int j) => Y0 + (j + 0.5) * Cell;
 
