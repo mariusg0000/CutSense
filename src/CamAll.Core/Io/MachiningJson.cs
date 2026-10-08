@@ -48,7 +48,29 @@ internal static class MachiningJson
             ["mops"] = new JsonArray(p.Mops.Select(MopToJson).ToArray()),
         };
         if (p.MachiningOrigin is { } origin) o["origin"] = Pt(origin);
+        if (p.Nesting.Method != NestMethod.None) o["nesting"] = NestingToJson(p.Nesting);
         return Merge(p.Extra, o);
+    }
+
+    private static JsonObject NestingToJson(Nesting n) => new()
+    {
+        ["method"] = n.Method.ToString(), ["rows"] = n.Rows, ["columns"] = n.Columns, ["spacing"] = n.Spacing,
+        ["order"] = n.Order.ToString(), ["alternate"] = n.Alternate, ["pointListId"] = n.PointListId,
+        ["gcodeOrder"] = n.GcodeOrder.ToString(), ["items"] = new JsonArray(n.Items.Select(i => (JsonNode)Pt(i)).ToArray()),
+    };
+
+    private static Nesting ReadNesting(JsonObject? o)
+    {
+        var n = new Nesting();
+        if (o is null) return n;
+        n.Method = Enum.Parse<NestMethod>(Str(o, "method", nameof(NestMethod.None)));
+        n.Rows = Int(o, "rows", 1); n.Columns = Int(o, "columns", 1); n.Spacing = Num(o, "spacing", 0);
+        n.Order = Enum.Parse<GridOrder>(Str(o, "order", nameof(GridOrder.RightUp)));
+        n.Alternate = Bool(o, "alternate", false); n.PointListId = Int(o, "pointListId", 0);
+        n.GcodeOrder = Enum.Parse<NestGcodeOrder>(Str(o, "gcodeOrder", nameof(NestGcodeOrder.Auto)));
+        foreach (var t in Take(o, "items") as JsonArray ?? new JsonArray())
+            n.Items.Add(new Point3(t![0]!.GetValue<double>(), t[1]!.GetValue<double>(), t[2]!.GetValue<double>()));
+        return n;
     }
 
     internal static JsonNode MopToJson(Mop m)
@@ -103,6 +125,7 @@ internal static class MachiningJson
         {
             Enabled = Bool(o, "enabled", true), Tag = Str(o, "tag", ""), OutFile = Str(o, "outFile", ""),
             MachiningOrigin = ReadPt(o, "origin"), Stock = ReadStock(Take(o, "stock") as JsonObject),
+            Nesting = ReadNesting(Take(o, "nesting") as JsonObject),
             Style = Str(o, "style", ""), StyleLibrary = Str(o, "styleLibrary", ""), ToolLibrary = Str(o, "toolLibrary", ""),
             ToolNumber = Int(o, "toolNumber", 0), ToolDiameter = Num(o, "toolDiameter", 0),
             ToolProfile = Enum.Parse<ToolProfile>(Str(o, "toolProfile", nameof(ToolProfile.Unspecified))),

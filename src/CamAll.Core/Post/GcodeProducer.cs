@@ -27,6 +27,8 @@ public static class GcodeProducer
         var warnings = new List<string>();
         var jobs = new List<MopJob>();
         foreach (var p in machining.Parts.Where(p => part is null ? p.Enabled : p == part))
+        {
+            var first = jobs.Count;
             foreach (var m in p.Mops.Where(m => mop is null ? m.Enabled : m == mop))
             {
                 var styles = ResolveStyles(drawing, p, libraries);
@@ -41,9 +43,20 @@ public static class GcodeProducer
                 }
                 jobs.Add(new MopJob(p, m, ctx, path, ctx.ToolNumber, ctx.ResolveTool(tools)));
             }
+            if (mop is null && p.Nesting.Method != NestMethod.None) Nest(drawing, p, jobs, first);
+        }
         var result = GcodePost.Produce(drawing, libraries.FindPost(machining.PostProcessor), jobs, now);
         warnings.AddRange(result.Warnings);
         return result with { Warnings = warnings };
+    }
+
+    /// <summary>Replaces the jobs of `part` from index `first` by their copies at the nest positions.</summary>
+    private static void Nest(Drawing drawing, Part part, List<MopJob> jobs, int first)
+    {
+        var own = jobs.GetRange(first, jobs.Count - first);
+        var offsets = NestPlacement.Offsets(part.Nesting, drawing, NestPlacement.Extent(own.Select(j => j.Path)));
+        jobs.RemoveRange(first, own.Count);
+        jobs.AddRange(NestPlacement.Expand(own, offsets, part.Nesting.GcodeOrder));
     }
 
     public static StyleResolver ResolveStyles(Drawing drawing, Part part, GcodeLibraries libraries)

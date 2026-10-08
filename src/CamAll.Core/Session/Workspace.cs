@@ -476,6 +476,25 @@ public sealed class Workspace
 
     public ToolLibrary? ToolsFor(MopContext ctx) => Libraries.Tools.FirstOrDefault(t => t.Name == ctx.ToolLibraryName(Drawing.Units));
 
+    /// <summary>Extent of the Part's displayed toolpaths and the copy offsets of its Nesting.</summary>
+    public (Box3 Extent, List<Point3> Offsets) NestLayout(Part part)
+    {
+        var extent = NestPlacement.Extent(part.Mops.Where(m => m.Enabled && Toolpaths.ContainsKey(m)).Select(m => Toolpaths[m]));
+        return (extent, NestPlacement.Offsets(part.Nesting, Drawing, extent));
+    }
+
+    /// <summary>Nest To Point List: a new point list holding the current copy offsets of the Part; returns it.</summary>
+    public PointListEntity? NestToPointList(Part part)
+    {
+        var (extent, offsets) = NestLayout(part);
+        if (extent.IsEmpty) return null;
+        var list = new PointListEntity();
+        list.Points.AddRange(offsets);
+        AddEntity(list);
+        Select(new[] { list });
+        return list;
+    }
+
     /// <summary>Generates the toolpaths of all enabled MOPs, or of `only`; replaces the stored ones.</summary>
     public void GenerateToolpaths(Mop? only = null)
     {

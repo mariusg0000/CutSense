@@ -80,6 +80,7 @@ public sealed class Part
     public Point3? MachiningOrigin { get; set; }
 
     public Stock Stock { get; set; } = new();
+    public Nesting Nesting { get; set; } = new();
     public string Style { get; set; } = "";
     public string StyleLibrary { get; set; } = "";
     public string ToolLibrary { get; set; } = "";

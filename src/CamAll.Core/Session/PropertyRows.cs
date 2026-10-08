@@ -279,8 +279,23 @@ public static class PropertyRows
             Pick<ToolProfile>(ws, "Defaults", "Tool Profile", "Tool shape for MOPs of this Part that name none.", () => p.ToolProfile, v => p.ToolProfile = v, adv: true),
         };
         rows.AddRange(StockRows(ws, () => p.Stock));
+        rows.AddRange(NestingRows(ws, p.Nesting));
         return rows;
     }
+
+    private static IEnumerable<PropertyRow> NestingRows(Workspace ws, Nesting n) => new[]
+    {
+        Pick<NestMethod>(ws, "Nesting", "Nest Method", "How the Part's MOPs are repeated on the table.", () => n.Method, v => n.Method = v),
+        Num(ws, "Nesting", "Rows", "Copies in Y (Grid, Iso Grid).", () => n.Rows, v => n.Rows = Math.Max(1, (int)v)),
+        Num(ws, "Nesting", "Columns", "Copies in X (Grid, Iso Grid).", () => n.Columns, v => n.Columns = Math.Max(1, (int)v)),
+        Num(ws, "Nesting", "Nest Spacing", "Gap between the outermost toolpaths of neighbouring copies.", () => n.Spacing, v => n.Spacing = v),
+        Pick<GridOrder>(ws, "Nesting", "Grid Order", "Direction of the layout: first direction, then the second to the next line.", () => n.Order, v => n.Order = v, adv: true),
+        Flag(ws, "Nesting", "Grid Alternate", "Reverse the first direction on every other line.", () => n.Alternate, v => n.Alternate = v, adv: true),
+        Num(ws, "Nesting", "Point List ID", "ID of the point list that gives the copy offsets (Point List).", () => n.PointListId, v => n.PointListId = (int)v),
+        Pick<NestGcodeOrder>(ws, "Nesting", "Nest GCode Order", "Auto groups MOPs with the same tool; Nest Each MOP; All MOPs Per Copy.", () => n.GcodeOrder, v => n.GcodeOrder = v),
+        Str(ws, "Nesting", "Nesting Items", "Copy offsets of the Manual method as x,y; x,y ...", () => RowText.Points(n.Items),
+            v => { n.Items.Clear(); n.Items.AddRange(RowText.ParsePoints(v)); }, adv: true, multi: true),
+    };
 
     // ---------------------------------------------------------------- MOPs
 

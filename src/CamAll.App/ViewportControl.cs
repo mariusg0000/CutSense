@@ -502,6 +502,7 @@ public sealed class ViewportControl : Control
             _scene.Add(new Batch(new Pen(new SolidColorBrush(k.Item1), k.Item2 ? 2 : 1), g));
         }
         if (drawing.ShowToolpaths) AddToolpaths();
+        if (drawing.ShowNests && Camera.IsTopView) AddNests();
     }
 
     private void AddWireframe(SurfaceEntity sf, StreamGeometryContext ctx)
@@ -727,6 +728,37 @@ public sealed class ViewportControl : Control
         _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewToolpathLine")), 1.2), feed));
         _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewToolpathArc")), 1.2), arcs));
         _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewSelection")), 2), current));
+    }
+
+    /// <summary>Dotted outline and a red triangle for every nest copy of the Parts that have nesting.</summary>
+    private void AddNests()
+    {
+        var outlines = new StreamGeometry();
+        var marks = new StreamGeometry();
+        using (var o = outlines.Open())
+        using (var t = marks.Open())
+            foreach (var part in _ws.Drawing.Machining.Parts.Where(p => p.Nesting.Method != NestMethod.None))
+            {
+                var (extent, offsets) = _ws.NestLayout(part);
+                if (extent.IsEmpty) continue;
+                var z = extent.Min.Z;
+                foreach (var at in offsets)
+                {
+                    var (x0, y0, x1, y1) = (extent.Min.X + at.X, extent.Min.Y + at.Y, extent.Max.X + at.X, extent.Max.Y + at.Y);
+                    o.BeginFigure(Screen(new Point3(x0, y0, z)), false);
+                    o.LineTo(Screen(new Point3(x1, y0, z)));
+                    o.LineTo(Screen(new Point3(x1, y1, z)));
+                    o.LineTo(Screen(new Point3(x0, y1, z)));
+                    o.EndFigure(true);
+                    var c = Screen(new Point3((x0 + x1) / 2, (y0 + y1) / 2, z));
+                    t.BeginFigure(new Point(c.X, c.Y - 5), true);
+                    t.LineTo(new Point(c.X + 5, c.Y + 4));
+                    t.LineTo(new Point(c.X - 5, c.Y + 4));
+                    t.EndFigure(true);
+                }
+            }
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewCutWidth", 160)), 1, new DashStyle(new double[] { 1, 3 }, 0)), outlines));
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Colors.Red), 1), marks));
     }
 
     /// <summary>Draws a small arrow head at `from` pointing toward `to` (shows the toolpath direction).</summary>

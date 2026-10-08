@@ -165,6 +165,7 @@ public partial class MainWindow
                 Add("Set active", () => TreeCommands.SetActivePart(_ws, part));
                 Add("Paste MOPs", () => _ = PasteFromClipboard());
                 Add("Produce gcode", () => _ = ProduceGcode(part, null));
+                Add("Nest to point list", () => NestToPointList(part));
                 menu.Items.Add(new Separator());
                 AddAsync("Rename...", RenameSelected);
                 Add("Delete", DeleteSelection);
@@ -209,6 +210,12 @@ public partial class MainWindow
         if (mop.Type == MopType.NcFile)
             add("Edit source file", () => OpenExternal(_ws.ContextFor(part, mop).GetString(MopProp.SourceFile), _options.GcodeEditor), true);
         add("Delete", DeleteSelection, true);
+    }
+
+    private void NestToPointList(Part part)
+    {
+        var list = _ws.NestToPointList(part);
+        _ws.Log(Severity.Info, list is null ? "Generate toolpaths first: the Part has none." : $"Point list with {list.Points.Count} nest positions added.", null, 2);
     }
 
     private async Task SpeedsFeeds(Part part, Mop mop)
