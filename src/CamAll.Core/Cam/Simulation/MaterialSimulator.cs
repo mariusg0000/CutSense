@@ -62,6 +62,9 @@ public sealed class MaterialSimulator
 
     public int ToolNumber { get; private set; }
 
+    /// <summary>Shape of the active tool; null before the first move or when its data is missing.</summary>
+    public SimTool? CurrentTool { get; private set; }
+
     /// <summary>T numbers met on moves that have no tool data; those moves were not cut.</summary>
     public IReadOnlyCollection<int> MissingTools => _missing;
 
@@ -74,6 +77,7 @@ public sealed class MaterialSimulator
         _done = -1;
         _at = new Point3(0, 0, 0);
         ToolNumber = 0;
+        CurrentTool = null;
         _missing.Clear();
         RapidHits.Clear();
         _dirty = true;
@@ -102,7 +106,7 @@ public sealed class MaterialSimulator
         _at = m.End;
         if (m.Tool != 0) ToolNumber = m.Tool;
         if (m.Type is not (MoveType.Rapid or MoveType.Line or MoveType.ArcCw or MoveType.ArcCcw)) return;
-        var tool = _toolFor(ToolNumber);
+        var tool = CurrentTool = _toolFor(ToolNumber);
         if (tool is null)
         {
             _missing.Add(ToolNumber);
