@@ -21,8 +21,9 @@ public sealed record DrillCycle(double Bottom, double Retract, double Peck, doub
 /// <summary>
 /// One tool move. A Drill move starts and ends at clearance height above the hole (End is where the
 /// tool is afterwards); a Script move leaves the tool where it was and carries its text in Script.
+/// Line (1-based source line) and Tool (T word) are set only for moves read from gcode; 0 = unknown.
 /// </summary>
-public readonly record struct Move(MoveType Type, Point3 End, Point3 Center, FeedKind Feed, DrillCycle? Cycle = null, string? Script = null)
+public readonly record struct Move(MoveType Type, Point3 End, Point3 Center, FeedKind Feed, DrillCycle? Cycle = null, string? Script = null, int Line = 0, int Tool = 0)
 {
     public bool IsArc => Type is MoveType.ArcCw or MoveType.ArcCcw;
 }

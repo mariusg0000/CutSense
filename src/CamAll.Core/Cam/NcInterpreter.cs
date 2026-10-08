@@ -3,7 +3,9 @@
 // HOW: Modal state is only motion mode, distance mode (G90/G91) and arc centre mode (G90.1/G91.1), seeded
 // by the MOP options. The tool starts at the origin. Known harmless words (M, T, S, F, units, offsets,
 // G4, G17, G54..G59) are ignored; the first line holding anything else is reported once. Only the XY plane
-// is drawn.
+// is drawn. With expandCycles (simulator), G81/G82/G83 with G98/G99 and G80 become rapid/feed moves
+// (dwell, Q-less G83 and incremental mode are not modelled: G83 without Q acts as G81); moves carry
+// their source line and the active T word.
 using System.Globalization;
 using System.Text.RegularExpressions;
 using CamAll.Core.Geometry;
@@ -21,7 +23,7 @@ public static class NcInterpreter
     private static readonly HashSet<string> Ignored = new() { "4", "17", "20", "21", "40", "41", "42", "43", "49", "54", "55", "56", "57", "58", "59", "61", "64", "94", "95", "98", "99" };
 
     /// <summary>Moves of `text`; the first line that cannot be interpreted is added to `path.Warnings`.</summary>
-    public static Toolpath Parse(string text, NcDistanceMode distance, NcArcCenterMode arcCenter)
+    public static Toolpath Parse(string text, NcDistanceMode distance, NcArcCenterMode arcCenter, bool expandCycles = false)
     {
         var path = new Toolpath();
         var at = new Point3(0, 0, 0);
@@ -29,8 +31,11 @@ public static class NcInterpreter
         var absolute = distance == NcDistanceMode.Absolute;
         var absoluteCentre = arcCenter == NcArcCenterMode.Absolute;
         string? motion = null;
+        var tool = 0;
+        var returnToInitial = true;
         var lineNo = 0;
         var reported = false;
+        double cycleR = 0, cycleZ = 0, cycleQ = 0;
         foreach (var raw in text.Split('\n'))
         {
             lineNo++;
@@ -50,6 +55,8 @@ public static class NcInterpreter
                     {
                         case "0" or "1" or "2" or "3": motion = code; break;
                         case "80": motion = null; break;
+                        case "81" or "82" or "83" when expandCycles: motion = code; break;
+                        case "98" or "99" when expandCycles: returnToInitial = code == "98"; break;
                         case "90": absolute = true; break;
                         case "91": absolute = false; break;
                         case "90.1": absoluteCentre = true; break;
@@ -57,7 +64,8 @@ public static class NcInterpreter
                         default: unknown |= !Ignored.Contains(code); break;
                     }
                 }
-                else if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'R') axes[letter] = value;
+                else if (letter == 'T') tool = (int)value;
+                else if (letter is 'X' or 'Y' or 'Z' or 'I' or 'J' or 'R' or 'Q') axes[letter] = value;
             }
             if (unknown && !reported)
             {
@@ -71,8 +79,22 @@ public static class NcInterpreter
                 axes.TryGetValue('Y', out var y) ? (absolute ? y : from.Y + y) : from.Y,
                 axes.TryGetValue('Z', out var z) ? (absolute ? z : from.Z + z) : from.Z);
             var to = Target(at);
-            if (motion == "0") path.Moves.Add(new Move(MoveType.Rapid, to, to, FeedKind.None));
-            else if (motion == "1") path.Moves.Add(new Move(MoveType.Line, to, to, FeedKind.Cut));
+            if (motion is "81" or "82" or "83")
+            {
+                if (axes.TryGetValue('R', out var r)) cycleR = r;
+                if (axes.TryGetValue('Z', out var z)) cycleZ = z;
+                if (axes.TryGetValue('Q', out var q)) cycleQ = q;
+                var initial = at.Z;
+                var hole = new Point3(to.X, to.Y, 0);
+                path.Moves.Add(new Move(MoveType.Rapid, new Point3(hole.X, hole.Y, at.Z), new Point3(hole.X, hole.Y, at.Z), FeedKind.None, Line: lineNo, Tool: tool));
+                AddCycle(path, hole, cycleR, cycleZ, motion == "83" ? cycleQ : 0, lineNo, tool);
+                var back = returnToInitial ? Math.Max(initial, cycleR) : cycleR;
+                path.Moves.Add(new Move(MoveType.Rapid, new Point3(hole.X, hole.Y, back), new Point3(hole.X, hole.Y, back), FeedKind.None, Line: lineNo, Tool: tool));
+                at = new Point3(hole.X, hole.Y, back);
+                continue;
+            }
+            if (motion == "0") path.Moves.Add(new Move(MoveType.Rapid, to, to, FeedKind.None, Line: lineNo, Tool: tool));
+            else if (motion == "1") path.Moves.Add(new Move(MoveType.Line, to, to, FeedKind.Cut, Line: lineNo, Tool: tool));
             else
             {
                 var ccw = motion == "3";
@@ -84,13 +106,30 @@ public static class NcInterpreter
                         reported = true;
                         path.Warnings.Add($"Line {lineNo} is not interpreted and not drawn: {line}");
                     }
-                    path.Moves.Add(new Move(MoveType.Line, to, to, FeedKind.Cut));
+                    path.Moves.Add(new Move(MoveType.Line, to, to, FeedKind.Cut, Line: lineNo, Tool: tool));
                 }
-                else path.Moves.Add(new Move(ccw ? MoveType.ArcCcw : MoveType.ArcCw, to, new Point3(centre.Value.X, centre.Value.Y, to.Z), FeedKind.Cut));
+                else path.Moves.Add(new Move(ccw ? MoveType.ArcCcw : MoveType.ArcCw, to, new Point3(centre.Value.X, centre.Value.Y, to.Z), FeedKind.Cut, Line: lineNo, Tool: tool));
             }
             at = to;
         }
         return path;
+    }
+
+    /// <summary>Rapid to R, then feed to Z (in pecks of q, each returning to R, when q > 0).</summary>
+    private static void AddCycle(Toolpath path, Point3 hole, double r, double z, double q, int line, int tool)
+    {
+        Point3 P(double zz) => new(hole.X, hole.Y, zz);
+        void Add(MoveType type, double zz) => path.Moves.Add(new Move(type, P(zz), P(zz), type == MoveType.Rapid ? FeedKind.None : FeedKind.Plunge, Line: line, Tool: tool));
+        Add(MoveType.Rapid, r);
+        var depth = r;
+        while (depth > z + 1e-9)
+        {
+            var next = q > 0 ? Math.Max(depth - q, z) : z;
+            if (depth < r) Add(MoveType.Rapid, depth);
+            Add(MoveType.Line, next);
+            if (next > z + 1e-9) Add(MoveType.Rapid, r);
+            depth = next;
+        }
     }
 
     private static (double X, double Y)? ArcCentre(Point3 from, Point3 to, bool ccw, Dictionary<char, double> axes, bool absoluteCentre)

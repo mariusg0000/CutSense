@@ -116,4 +116,48 @@ public class NcFileTests
         var path = MopToolpaths.Generate(d, ctx, null);
         Assert.StartsWith("Error:", path.Warnings[0]);
     }
+
+    [Fact]
+    public void MovesCarryLineAndTool()
+    {
+        var path = Parse("T2 M6\nG0 X1\n\nG1 X2\nT3\nG1 X3\n");
+        Assert.Equal((2, 2), (path.Moves[1].Line, path.Moves[1].Tool));
+        Assert.Equal((4, 2), (path.Moves[2].Line, path.Moves[2].Tool));
+        Assert.Equal((6, 3), (path.Moves[3].Line, path.Moves[3].Tool));
+    }
+
+    private static Toolpath Cycles(string text) => NcInterpreter.Parse(text, NcDistanceMode.Absolute, NcArcCenterMode.Relative, expandCycles: true);
+
+    [Fact]
+    public void G81ExpandsAndRetractsToInitialLevelInG98()
+    {
+        var path = Cycles("G0 Z10\nG98 G81 X5 Y5 Z-3 R2\n");
+        Assert.Empty(path.Warnings);
+        var m = path.Moves.Skip(3).ToList();
+        Assert.Equal((MoveType.Rapid, 2.0), (m[0].Type, m[0].End.Z));
+        Assert.Equal((MoveType.Line, -3.0), (m[1].Type, m[1].End.Z));
+        Assert.Equal((MoveType.Rapid, 10.0), (m[2].Type, m[2].End.Z));
+        Assert.All(m, x => Assert.Equal(2, x.Line));
+        Assert.Equal(3, m.Count);
+    }
+
+    [Fact]
+    public void G99RetractsToRAndG80Cancels()
+    {
+        var path = Cycles("G0 Z10\nG99 G81 X5 Z-3 R2\nX8\nG80\nG0 X0\n");
+        Assert.Equal(2.0, path.Moves[5].End.Z);
+        Assert.Equal(8.0, path.Moves.Where(x => x.Line == 3).First().End.X);
+        Assert.Equal(new Point3(0, 0, 2), path.Moves[^1].End);
+        Assert.Equal(5, path.Moves[^1].Line);
+    }
+
+    [Fact]
+    public void G83PecksReturnToR()
+    {
+        var path = Cycles("G0 Z5\nG83 X0 Y0 Z-6 R1 Q3\n");
+        var feeds = path.Moves.Where(x => x.Type == MoveType.Line).Select(x => x.End.Z).ToList();
+        Assert.Equal(new[] { -2.0, -5.0, -6.0 }.Select(v => v).ToList().Count, feeds.Count);
+        Assert.Equal(-2.0, feeds[0]);
+        Assert.Equal(-6.0, feeds[^1]);
+    }
 }

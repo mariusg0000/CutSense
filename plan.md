@@ -21,7 +21,7 @@ OpenGL in a dedicated Simulate tab, with free and axis-snapped camera rotation a
 
 ## Tasks
 
-### T1 Core: interpreter for simulation  [ ]
+### T1 Core: interpreter for simulation  [X]
 - Extend `src/CamAll.Core/Cam/NcInterpreter.cs`: per-move source line number and active tool number (T word, M6 accepted); canned cycles G81/G82/G83 with G98/G99 and G80 expanded into rapid/feed moves.
 - Existing NC File MOP and back-plot behavior unchanged (existing `NcFileTests` pass).
 - Tests: T and line numbers on moves; G81 at R/Z gives rapid to R, feed to Z, retract per G98/G99; G83 pecks; G80 cancels; unknown words still warn once.
@@ -57,3 +57,6 @@ T1 -> T2 -> T3 -> T4 -> T5. Design spec written before T1.
 ## Process
 
 - Working context: `plan.md`, `active_task.md`; commit on main after each task; context compaction between tasks.
+
+## Notes
+- T1: cycles are opt-in via `expandCycles` because `NcFileTests.FirstUnknownLineIsReportedOnce` expects G81 to warn in the NC File MOP.
