@@ -194,7 +194,7 @@ Progress:
 | U3 | Shell and command search | done (committed) |
 | U4 | Panels and Inspector | done (committed) |
 | U5 | View overlays and HUD | done (committed) |
-| U6 | Messages, notifications, dialogs | not started |
+| U6 | Messages, notifications, dialogs | done (committed) |
 | U7 | Acceptance and specify | not started |
 
 ### U1 to U2 design notes
@@ -239,9 +239,15 @@ P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, local
 - Inspector: Value marker is an accent-coloured row name plus a reset button; inherited-style hint is muted text "from <source>". Multi-selection merge edits each object as its own undo step.
 - Status bar: busy indicator shows while a debounced regeneration is pending (generation itself is synchronous). Zoom percentage is refreshed on cursor move and status updates.
 - Panel layout uses Resized (not SizeChanged); Inspector, then side panel, hide when the view would drop below 480 px (stored state unchanged).
-- Messages panel is still the plain list (filter, copy, clear, toasts are U6); the rail badge counts unread errors/warnings.
+- Messages panel: see U6 notes; the rail badge counts unread errors/warnings.
 
 ### U5 notes (deviations, for the U7 report)
 - Overlays live in MainWindow.Overlays.cs: palette (9 draw tools, left edge), view controls (fit, XY/XZ/YZ, perspective, grid, axis, toolpaths, stock; top right), HUD (prompt text, coordinate field, Finish, Cancel; bottom centre, visible only while a tool runs). Overlay buttons are not focusable so the view keeps focus.
 - The prompt box moved out of the status bar; typing digits/sign/@ while a tool runs focuses the HUD field.
 - view.toolpaths and view.perspective got distinct icons (were duplicates of polyline and stock).
+
+### U6 notes (deviations, for the U7 report)
+- MainWindow.Messages.cs: Messages panel (severity toggles, Copy, Clear, icon + time + wrapped text per message), toasts lower right of the view (warning closes after 6 s, error stays until closed; max 4; click opens the panel at the message and resets a hiding filter). Toasts and badge cover errors and warnings only.
+- Dialogs.Frame/Dialogs.Btn: one frame (optional description, 16 px padding, buttons bottom right, primary rightmost, Enter = primary except in multi-line fields, Esc = cancel). Applied to Choose (first label = primary), Ask, Resize, Align, Transform, Options. Toolpath filter and text dialogs use Ask; gcode editor is not a dialog window in the current UI.
+- Bug fixed on the way: opening an invalid drawing file crashed the app (FileFormatException not caught in OpenPath).
+- Under Xvfb without a window manager the dialog does not get keyboard focus; Enter/Esc verified after `xdotool windowfocus`.

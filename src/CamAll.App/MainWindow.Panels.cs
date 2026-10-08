@@ -77,10 +77,6 @@ public partial class MainWindow
             body.Children.Add(c);
         }
 
-        _messages.SelectionChanged += (_, _) =>
-        {
-            if (_messages.SelectedItem is ListBoxItem { Tag: Message { Mop: { } mop } }) _tree.Select(mop, clear: true);
-        };
         _treeFilter.TextChanged += (_, _) => _tree.Filter = _treeFilter.Text ?? "";
         Resized += (_, e) =>
         {
@@ -134,8 +130,6 @@ public partial class MainWindow
         dock.Children.Add(_tree);
         return dock;
     }
-
-    private Control BuildMessagesPanel() => _messages;
 
     /// <summary>Clicking the active panel's icon collapses the side panel.</summary>
     private void SetPanel(string name)

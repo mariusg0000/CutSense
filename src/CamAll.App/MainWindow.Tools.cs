@@ -47,14 +47,9 @@ public partial class MainWindow
     {
         var grid = new PropertyGrid();
         grid.Show(() => _options.Rows(ApplyOptions), "Configuration", "", "node.config");
-        var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8) };
-        var window = new Window
-        {
-            Title = "Options", Width = 560, Height = 680, WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            Content = new DockPanel { Children = { close, grid } },
-        };
-        DockPanel.SetDock(close, Dock.Bottom);
-        close.Click += (_, _) => window.Close();
+        grid.Height = 560;
+        var window = new Window { Title = "Options", Width = 560, SizeToContent = SizeToContent.Height, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        Dialogs.Frame(window, null, grid, Dialogs.Btn("Close", window.Close, primary: true));
         await window.ShowDialog(this);
     }
 

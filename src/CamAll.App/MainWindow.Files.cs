@@ -55,7 +55,7 @@ public partial class MainWindow
             _view.ResetView();
             if (_ws.Drawing.Machining.AllMops.Any()) RegenerateNow();
         }
-        catch (Exception e) when (e is IOException or FormatException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or FileFormatException or FormatException or System.Text.Json.JsonException or InvalidOperationException or UnauthorizedAccessException)
         {
             _ws.Log(Severity.Error, $"Cannot open {path}: {e.Message}");
         }

@@ -117,24 +117,13 @@ public static class EditDialogs
             grid.Children.Add(Cell(percent[i], i + 1, 3));
         }
         Reload();
-        window.Content = new StackPanel
+        var quick = new StackPanel
         {
-            Margin = new Thickness(16), Spacing = 10,
-            Children =
-            {
-                grid, aspect,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 6,
-                    Children = { Action("100%", () => SetAll(100)), Action("mm to inches", () => SetAll(100 / 25.4)), Action("inches to mm", () => SetAll(2540)) },
-                },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { Action("Apply", Apply), Action("Close", window.Close) },
-                },
-            },
+            Orientation = Orientation.Horizontal, Spacing = 6,
+            Children = { Action("100%", () => SetAll(100)), Action("mm to inches", () => SetAll(100 / 25.4)), Action("inches to mm", () => SetAll(2540)) },
         };
+        Dialogs.Frame(window, null, new StackPanel { Spacing = 10, Children = { grid, aspect, quick } },
+            Dialogs.Btn("Apply", Apply, primary: true), Dialogs.Btn("Close", window.Close));
         await window.ShowDialog(owner);
     }
 
@@ -179,19 +168,7 @@ public static class EditDialogs
             catch (FormatException) { ws.Log(Severity.Error, "Align: target is not a number."); }
         }
 
-        window.Content = new StackPanel
-        {
-            Margin = new Thickness(16), Spacing = 10,
-            Children =
-            {
-                grid,
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { Action("Apply", Apply), Action("Close", window.Close) },
-                },
-            },
-        };
+        Dialogs.Frame(window, null, grid, Dialogs.Btn("Apply", Apply, primary: true), Dialogs.Btn("Close", window.Close));
         await window.ShowDialog(owner);
     }
 
@@ -230,20 +207,9 @@ public static class EditDialogs
         }
 
         Show();
-        window.Content = new StackPanel
-        {
-            Margin = new Thickness(16), Spacing = 10,
-            Children =
-            {
-                grid,
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { operation, axis, amount, Action("Apply", Apply), Action("Identity", () => { current = Matrix4.Identity; Show(); }) } },
-                new StackPanel
-                {
-                    Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right,
-                    Children = { Action("OK", () => { result = current; window.Close(); }), Action("Cancel", window.Close) },
-                },
-            },
-        };
+        var steps = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { operation, axis, amount, Action("Apply", Apply), Action("Identity", () => { current = Matrix4.Identity; Show(); }) } };
+        Dialogs.Frame(window, null, new StackPanel { Spacing = 10, Children = { grid, steps } },
+            Dialogs.Btn("OK", () => { result = current; window.Close(); }, primary: true), Dialogs.Btn("Cancel", window.Close));
         await window.ShowDialog(owner);
         return result;
     }

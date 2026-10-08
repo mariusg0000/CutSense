@@ -32,6 +32,7 @@ public partial class MainWindow
         host.Children.Add(Floating(PaletteTools, Orientation.Vertical, HorizontalAlignment.Left, VerticalAlignment.Center, new Thickness(8, 0, 0, 0)));
         host.Children.Add(Floating(ViewTools, Orientation.Horizontal, HorizontalAlignment.Right, VerticalAlignment.Top, new Thickness(0, 8, 8, 0)));
         host.Children.Add(BuildHud());
+        host.Children.Add(_toasts);
     }
 
     private Control Floating(string[] ids, Orientation orientation, HorizontalAlignment h, VerticalAlignment v, Thickness margin)

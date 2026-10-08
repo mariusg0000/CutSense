@@ -26,7 +26,6 @@ public partial class MainWindow : Window
     private readonly DrawingTree _tree;
     private readonly PropertyGrid _grid = new();
     private readonly PropertyGrid _systemGrid = new();
-    private readonly ListBox _messages = new();
     private readonly TextBlock _mode = new() { Text = "Ready", Margin = new Thickness(8, 0) };
     private readonly TextBlock _notice = new TextBlock { Margin = new Thickness(8, 0) }.Use(TextBlock.ForegroundProperty, "Warning");
     private readonly TextBlock _coords = new() { Margin = new Thickness(8, 0), Text = "" };
@@ -155,29 +154,6 @@ public partial class MainWindow : Window
 
     /// <summary>Shows a short message in the status bar.</summary>
     private void Notice(string text) => _notice.Text = text;
-
-    private void AddMessage(Message m)
-    {
-        _messages.Items.Add(new ListBoxItem
-        {
-            Content = $"{m.Time:HH:mm:ss}  {m.Severity,-7} {m.Text}",
-            Tag = m,
-            FontFamily = new FontFamily("monospace"),
-            Padding = new Thickness(4, 1),
-        }.Use(ListBoxItem.ForegroundProperty, m.Severity switch { Severity.Error => "Error", Severity.Warning => "Warning", _ => "TextMuted" }));
-        _messages.ScrollIntoView(_messages.Items.Count - 1);
-        if (m.Severity != Severity.Info && ActivePanel != "Messages")
-        {
-            _unread++;
-            UpdatePanels();
-        }
-    }
-
-    private void ClearMessages()
-    {
-        _ws.ClearMessages();
-        _messages.Items.Clear();
-    }
 
     private void OnClosing(object? sender, WindowClosingEventArgs e)
     {
