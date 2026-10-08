@@ -19,7 +19,7 @@ P1 delivered. Not delivered: 3DS/RAW/STL/STEP/Gerber/gcode import, bitmap and me
 ## Integration and Constraints
 
 - Libraries are system-wide and not undoable; edits are tracked as modified and written by Tools - Save settings.
-- Machining node shows an empty property grid. Three-point 3D move is P2.
+- Machining node shows its property grid. Three-point 3D move is P2.
 
 ## References
 

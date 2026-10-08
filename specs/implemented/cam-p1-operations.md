@@ -16,7 +16,7 @@ P1 delivered. Not delivered: 3D operations (P2), lathe (P3), nesting, NC file ba
 
 ## Integration and Constraints
 
-- Known gaps: Corner Overcut, Side Profile (P2), Pocket Collision Detection (no effect), Inner/Outer Tab Scale (no effect), tab add/remove/drag commands. Fast plunge -1 uses 0.1 mm / 0.004 in.
+- Corner Overcut (inside profiles, dog-bone at convex corners) and holding-tab commands (autocalc, add, remove, clear) are delivered. Known gaps: Side Profile (P2), Pocket Collision Detection (no effect), Inner/Outer Tab Scale (no effect), tab dragging. Fast plunge -1 uses 0.1 mm / 0.004 in.
 - MOP names with parentheses are sanitised in gcode comments.
 
 ## References

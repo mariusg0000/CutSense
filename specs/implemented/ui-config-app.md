@@ -5,7 +5,7 @@ HOW: UI is built in code, no MVVM. The viewport is a custom-drawn Avalonia contr
 
 ## Scope
 
-P1 delivered: viewport with views, snaps, grid, selection; tool-based drawing and editing; Drawing tab tree with context menu, F2 rename and MOP clipboard; System tab with libraries; Options window; units switch with a default prompt; gcode editing. Not delivered: toolpath view filter extras, direction/tab/start-point markers, drag reordering of MOPs (Move up/down in the context menu instead), check for new version, WorkerThreads.
+P1 delivered: viewport with views, snaps, grid, selection; tool-based drawing and editing; Drawing tab tree with context menu, F2 rename and MOP clipboard; System tab with libraries; Options window; units switch with a default prompt; gcode editing. Also delivered: toolpath direction arrows, current-toolpath highlight, start-point, origin and tab markers, MOP drag reordering, Shift+drag freehand move; shipped default styles carry tool diameter and depths. Not delivered: toolpath view filter extras (Z index, colours), check for new version, WorkerThreads.
 
 ## References
 
