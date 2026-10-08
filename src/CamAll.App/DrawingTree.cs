@@ -5,6 +5,8 @@
 // other node types raises NodeSelected for the property grid. Each node's Tag is the model object.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.VisualTree;
 using Avalonia.Layout;
 using Avalonia.Media;
 using CamAll.Core.Model;
@@ -28,7 +30,55 @@ public sealed class DrawingTree : TreeView
         _ws.Changed += Rebuild;
         _ws.SelectionChanged += SyncFromWorkspace;
         SelectionChanged += OnSelectionChanged;
+        AddHandler(PointerPressedEvent, OnPressed, handledEventsToo: true);
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = _dragMop is not null && DropTarget(e.Source) is not null ? DragDropEffects.Move : DragDropEffects.None);
+        AddHandler(DragDrop.DropEvent, OnDrop);
         Rebuild();
+    }
+
+    /// <summary>A MOP was dragged onto another MOP (placed at its index) or a Part (appended).</summary>
+    public event Action<Mop, Part, int>? MopDropped;
+
+    private Mop? _dragMop;
+    private PointerPressedEventArgs? _press;
+
+    private void OnPressed(object? sender, PointerPressedEventArgs e)
+    {
+        _press = e.GetCurrentPoint(this).Properties.IsLeftButtonPressed ? e : null;
+        _dragMop = _press is null ? null : (TagOf(e.Source) as Mop);
+    }
+
+    protected override async void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (_dragMop is not { } mop || _press is not { } press || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (Math.Abs(e.GetPosition(this).Y - press.GetPosition(this).Y) < 6) return;
+        _press = null;
+        var data = new DataTransfer();
+        data.Add(DataTransferItem.CreateText(mop.Name));
+        await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Move);
+        _dragMop = null;
+    }
+
+    private static object? TagOf(object? source) =>
+        (source as Visual)?.FindAncestorOfType<TreeViewItem>(includeSelf: true)?.Tag;
+
+    private object? DropTarget(object? source) => TagOf(source) is Mop or Part ? TagOf(source) : null;
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        var mop = _dragMop;
+        _dragMop = null;
+        if (mop is null) return;
+        switch (DropTarget(e.Source))
+        {
+            case Part part: MopDropped?.Invoke(mop, part, part.Mops.Count); break;
+            case Mop over:
+                var owner = _ws.Drawing.Machining.PartOf(over);
+                if (owner is not null) MopDropped?.Invoke(mop, owner, owner.Mops.IndexOf(over));
+                break;
+        }
     }
 
     /// <summary>The single selected non-entity node, or the single selected entity; null otherwise.</summary>

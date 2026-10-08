@@ -544,10 +544,12 @@ public sealed class ViewportControl : Control
         var feed = new StreamGeometry();
         var arcs = new StreamGeometry();
         var rapids = new StreamGeometry();
+        var current = new StreamGeometry();
         var widthBatches = new List<Batch>();
         using (var feedCtx = feed.Open())
         using (var arcCtx = arcs.Open())
         using (var rapidCtx = rapids.Open())
+        using (var currentCtx = current.Open())
         {
             var index = 0;
             foreach (var part in drawing.Machining.Parts)
@@ -559,6 +561,10 @@ public sealed class ViewportControl : Control
                     if (Filter is { } f && !f.Shows(index)) continue;
                     var diameter = drawing.ShowCutWidths && Camera.IsTopView ? CutDiameter(part, mop) : 0;
                     var widths = new StreamGeometry();
+                    var highlight = Filter is { Highlight: true, MaxIndex: var max } && max == index;
+                    var lineCtx = highlight ? currentCtx : feedCtx;
+                    var curveCtx = highlight ? currentCtx : arcCtx;
+                    var arrowDone = false;
                     using (var widthCtx = widths.Open())
                     {
                         Point3? at = null;
@@ -574,9 +580,10 @@ public sealed class ViewportControl : Control
                                         rapidCtx.EndFigure(false);
                                         break;
                                     case MoveType.Line:
-                                        feedCtx.BeginFigure(Screen(from), false);
-                                        feedCtx.LineTo(Screen(m.End));
-                                        feedCtx.EndFigure(false);
+                                        lineCtx.BeginFigure(Screen(from), false);
+                                        lineCtx.LineTo(Screen(m.End));
+                                        lineCtx.EndFigure(false);
+                                        if (!arrowDone) { arrowDone = true; Arrow(lineCtx, Screen(from), Screen(m.End)); }
                                         if (diameter > 0)
                                         {
                                             widthCtx.BeginFigure(Screen(from), false);
@@ -586,9 +593,10 @@ public sealed class ViewportControl : Control
                                         break;
                                     case MoveType.ArcCw or MoveType.ArcCcw:
                                         var pts = ArcPoints(from, m, arcStep);
-                                        arcCtx.BeginFigure(Screen(from), false);
-                                        foreach (var p in pts) arcCtx.LineTo(Screen(p));
-                                        arcCtx.EndFigure(false);
+                                        curveCtx.BeginFigure(Screen(from), false);
+                                        foreach (var p in pts) curveCtx.LineTo(Screen(p));
+                                        curveCtx.EndFigure(false);
+                                        if (!arrowDone) { arrowDone = true; Arrow(curveCtx, Screen(from), Screen(pts[0])); }
                                         if (diameter > 0)
                                         {
                                             widthCtx.BeginFigure(Screen(from), false);
@@ -614,6 +622,23 @@ public sealed class ViewportControl : Control
         _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathRapidColor)), 1, new DashStyle(new double[] { 2, 4 }, 0)), rapids));
         _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathLineColor)), 1.2), feed));
         _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathArcColor)), 1.2), arcs));
+        _scene.Add(new Batch(new Pen(Brushes.Magenta, 2), current));
+    }
+
+    /// <summary>Draws a small arrow head at `from` pointing toward `to` (shows the toolpath direction).</summary>
+    private static void Arrow(StreamGeometryContext ctx, Point from, Point to)
+    {
+        var dx = to.X - from.X;
+        var dy = to.Y - from.Y;
+        var len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1e-9) return;
+        dx /= len;
+        dy /= len;
+        var tip = new Point(from.X + dx * 9, from.Y + dy * 9);
+        ctx.BeginFigure(new Point(tip.X - dx * 7 - dy * 3.5, tip.Y - dy * 7 + dx * 3.5), false);
+        ctx.LineTo(tip);
+        ctx.LineTo(new Point(tip.X - dx * 7 + dy * 3.5, tip.Y - dy * 7 - dx * 3.5));
+        ctx.EndFigure(false);
     }
 
     private double CutDiameter(Part part, Mop mop)
@@ -642,6 +667,16 @@ public sealed class ViewportControl : Control
 
     private void DrawOverlay(DrawingContext context)
     {
+        var red = new Pen(Brushes.Red, 1.5);
+        foreach (var mop in _ws.Drawing.Machining.Parts.SelectMany(p => p.Mops))
+            if (mop.StartPoint is { } sp && Camera.IsTopView && (SelectedMops.Contains(mop) || _ws.Toolpaths.ContainsKey(mop)))
+                context.DrawEllipse(null, red, Screen(sp), 4, 4);
+        if (Camera.IsTopView && _ws.Drawing.Machining.MachiningOrigin is { } mo)
+        {
+            var o = Screen(mo);
+            context.DrawLine(red, new Point(o.X - 5, o.Y - 5), new Point(o.X + 5, o.Y + 5));
+            context.DrawLine(red, new Point(o.X - 5, o.Y + 5), new Point(o.X + 5, o.Y - 5));
+        }
         if (Tool is { } t)
         {
             var colour = new SolidColorBrush(Color.FromRgb(120, 200, 255));
@@ -678,5 +713,8 @@ public sealed class ViewportControl : Control
 public sealed class ToolpathFilter
 {
     public int MaxIndex { get; set; } = int.MaxValue;
+
+    /// <summary>Draws the toolpath at MaxIndex in a highlight colour.</summary>
+    public bool Highlight { get; set; } = true;
     public bool Shows(int index) => index <= MaxIndex;
 }

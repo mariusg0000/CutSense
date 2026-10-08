@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         Content = BuildLayout();
 
         _tree.NodeSelected += ShowNode;
+        _tree.MopDropped += (mop, part, index) => TreeCommands.MoveMop(_ws, mop, part, index);
         _grid.Error += s => Notice(s);
         _systemGrid.Error += s => Notice(s);
         _ws.Changed += OnChanged;
