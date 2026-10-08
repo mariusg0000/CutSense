@@ -44,7 +44,20 @@ public sealed class SystemFolder
 
 public static class ShippedLibraries
 {
-    public static List<StyleLibrary> Styles() => new() { new StyleLibrary("Standard-mm"), new StyleLibrary("Standard-in") };
+    /// <summary>The default styles hold the usual tool and depth values so a new MOP produces a toolpath at once.</summary>
+    public static List<StyleLibrary> Styles()
+    {
+        StyleLibrary Make(string name, double tool, double target, double increment)
+        {
+            var lib = new StyleLibrary(name);
+            var props = lib.DefaultStyle.Properties;
+            props.SetValue(MopProp.ToolDiameter, tool);
+            props.SetValue(MopProp.TargetDepth, target);
+            props.SetValue(MopProp.DepthIncrement, increment);
+            return lib;
+        }
+        return new() { Make("Standard-mm", 6, -1, 1), Make("Standard-in", 0.25, -0.04, 0.04) };
+    }
 
     public static List<ToolLibrary> Tools()
     {
