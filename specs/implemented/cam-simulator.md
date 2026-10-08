@@ -1,7 +1,7 @@
 # CAM material removal simulator
 
-WHAT: Simulate tab that cuts a 2.5D heightmap of the stock with the document's post-processed gcode and shows it in an OpenGL 3D view with animated playback.
-HOW: Gcode is produced in memory, interpreted by `NcInterpreter` (cycles expanded), cut by a Core `MaterialSimulator`, and rendered by `SimulatorView` (`OpenGlControlBase`). Design: [cam-simulator.md](../design/cam-simulator.md).
+WHAT: Simulation view of Preview & Export that cuts a 2.5D heightmap of the stock with the document's post-processed gcode and shows it in an OpenGL 3D view with animated playback.
+HOW: The gcode is the shared Preview & Export text ([ui-shell.md](ui-shell.md)), interpreted by `NcInterpreter` (cycles expanded), cut by a Core `MaterialSimulator`, and rendered by `SimulatorView` (`OpenGlControlBase`). Design: [cam-simulator.md](../design/cam-simulator.md).
 
 ## Scope
 
@@ -15,12 +15,12 @@ Delivered: heightmap simulation for 3-axis work, OpenGL view with camera, playba
 - **Tools:** resolved by T number from the tool library, else the first MOP's tool; tools with no data are listed as missing. EndMill, BallNose, VCutter (angle), Drill (118 degree tip); BullNose is simulated as a flat end mill (tool data has no corner radius).
 - **Rapids:** a G0 that dips below the material is flagged; the cells show red and the gcode line is reported.
 - **View:** silver shaded top surface plus side walls, tool drawn at its position. Orthographic quaternion orbit camera: free rotation (left drag), pan (middle or Shift+drag), zoom to cursor (wheel), Top/Front/Right/Left/Back/Bottom/Iso with a 0.3 s transition, Ctrl+drag rotates in 15 degree steps about one axis.
-- **Tab:** Sim tab and command `sim.open` ("Simulate", Ctrl+D 4, Ctrl+K search). Playback bar: play/pause, speed, slider over gcode lines, step forward/back, resolution, view buttons; gcode list with the current line highlighted; info line (line, tool, XYZ, missing tools, rapid through material).
+- **View:** the third view of Preview & Export (command `sim.open` "Simulation", Ctrl+K search; it switches to the stage). The simulator runs on the current preview text, never on a separate produce. Playback bar: play/pause, speed, slider over gcode lines, step forward/back, resolution, view buttons; gcode list with the current line highlighted; info line (line, tool, XYZ, missing tools, rapid through material). Without a defined stock a warning is shown.
 
 ## Integration and Constraints
 
 - The CAD viewport stays CPU-drawn; OpenGL is used only here ([decision](../decisions/2026-10-08-2500-cam-simulator-opengl-view-2-5d-heightmap-gcode-driven-silver-shading.md)).
-- `MainWindow.SetWorkspace` leaves the simulator; Core has no UI or GL dependency.
+- Leaving the Simulation view or the stage closes the simulator; Core has no UI or GL dependency.
 - Step back and resolution changes cost a full recompute.
 
 ## References

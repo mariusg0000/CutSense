@@ -31,6 +31,6 @@ Project Status: development
 - `specs/specs.md`: on-demand index of Design, Implemented, and Decisions (not injected).
 - `specs/design/`: functional specifications by module (product, ui, document, cad, cam, gcode, io, config, utilities, acceptance, platform).
 - `specs/implemented/`: delivered behavior by module; `specs/decisions/`: decision records.
-- `src/CutSense.Core` (logic, no UI), `src/CutSense.App` (Avalonia UI: shell with Dark/Warm/Cool theme tokens, workspaces, Ctrl+K command search), `src/CutSense.Cli`, `tests/CutSense.Tests`, `publish.sh` (packaging).
+- `src/CutSense.Core` (logic, no UI), `src/CutSense.App` (Avalonia UI: three stages Design / Machining / Preview & Export, stage bar with customizable toolbox, Project and Properties panels, shared gcode preview, Dark/Warm/Cool theme tokens, Ctrl+K command search), `src/CutSense.Cli`, `tests/CutSense.Tests`, `publish.sh` (packaging).
 - `active_task.md`, `plan.md`: working context for the current multi-session task, including the source coverage matrix.
 

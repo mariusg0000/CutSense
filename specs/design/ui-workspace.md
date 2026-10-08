@@ -17,6 +17,8 @@ Rationale: the first layout (menu bar of ten long menus, one row of text buttons
 
 ### [X] Main window layout
 
+**Superseded in part** by [ui-stages.md](ui-stages.md) (2026-10-08): the tab strip, Active Tool, activity rail, workspace bar, floating toolbox and Output panel are replaced; requirements below that conflict with it no longer apply.
+
 **Description:** (P1) Regions:
 1. **Title bar** (custom, drawn by the application, with native window buttons): application menu button, Undo, Redo, Save, the document name with a modified marker, the command search field, and the theme switch.
 2. **Workspace bar:** optional, below the title bar, full width; the command groups of the active tab (see Workspaces). The tabs themselves are in the tab strip (item 4, see Tab strip and Active Tool).
@@ -31,6 +33,8 @@ Panel width, Inspector height, collapsed states, the active rail panel, the acti
 **Acceptance:** at 1280 x 820 and at 1024 x 700 all regions are visible and no command is clipped without an overflow button; panel widths survive a restart.
 
 ### [X] Workspaces
+
+**Superseded in part** by [ui-stages.md](ui-stages.md) (2026-10-08): the tab strip, Active Tool, activity rail, workspace bar, floating toolbox and Output panel are replaced; requirements below that conflict with it no longer apply.
 
 **Description:** (P1) Each workspace bar shows command groups as icon buttons with a short label below; groups have a caption. Tool commands (drawing tools) show a checked state while active. Groups (phase as in the command catalogue under Menus):
 - **Design:** Create (Polyline, Line, Arc, Circle, Rectangle, Ellipse, Spline, Points, Text, Bitmap (P2), more drawing helpers in a drop-down), Modify (Join, Explode, Offset, Fillet, Trim, Break, Polyline submenu), Transform (Move, Rotate, Resize, Mirror, Align, Array, Polar array, Center), Combine (Union, Subtract, Intersect), Convert (To Region, To Polylines), Surface (From mesh, Extrude, Fill, Slice, Silhouette, Project, Heightmap, From bitmap), Inspect (Measure, Extremas).
@@ -165,6 +169,8 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 ### [X] Configurable toolbox
 
+**Superseded in part** by [ui-stages.md](ui-stages.md) (2026-10-08): the tab strip, Active Tool, activity rail, workspace bar, floating toolbox and Output panel are replaced; requirements below that conflict with it no longer apply.
+
 **Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one per workspace tab (see Workspace modes). Delivered: one toolbox per tab with its own default (Design: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Join; Machining: Profile, Pocket, Drill, Engrave, V-Carve, Auto tabs, Generate; Output: Produce, Edit Gcode, Export DXF); the "+" picker of a tab lists only that tab's commands plus the neutral commands (file, edit, view, tools, help, which belong to no workspace); All tools leaves the toolbox and is replaced by the Active Tool menu (see Tab strip and Active Tool). It lists command buttons (icon from the command definition). The fixed first button **Select** is not part of the saved list. The user can add a command (a picker with search), remove a button, move it up or down, and reset the tab's list to its default, through an always-visible "+" button and a right-click menu on any toolbox button. The toolboxes are persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs are in the tab strip.
 
 **Acceptance:** the default set of each tab is shown on first start; add, remove, move and reset survive a restart; every command is reachable from the Active Tool menu; the toolbox stays inside the view; hiding the workspace bar frees its height.
@@ -178,6 +184,8 @@ Rationale: the bars use much vertical space and many commands are rarely used; k
 Approval (per-tab toolboxes): approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
 
 ### [X] Workspace modes
+
+**Superseded in part** by [ui-stages.md](ui-stages.md) (2026-10-08): the tab strip, Active Tool, activity rail, workspace bar, floating toolbox and Output panel are replaced; requirements below that conflict with it no longer apply.
 
 **Description:** The tabs are modes of work, not only command sets. Design = CAD, Machining = CAM, Output = gcode and export.
 - **Toolboxes:** one per tab (see Configurable toolbox), each starting with the fixed **Select** button (not removable, not in the picker); CAD commands never appear in the Machining toolbox or picker and the reverse.
@@ -196,6 +204,8 @@ Approval (per-tab toolboxes): approved 2026-10-08 (user "go", plan `plan.md` Wor
 Rationale: locking CAD in Machining protects the geometry that MOPs and toolpaths reference; the undo rule keeps that lock intact; regenerating on entry keeps Design edits fast and Machining always current; the out-of-date notice prevents sending old gcode to the machine.
 
 ### [X] Tab strip and Active Tool
+
+**Superseded in part** by [ui-stages.md](ui-stages.md) (2026-10-08): the tab strip, Active Tool, activity rail, workspace bar, floating toolbox and Output panel are replaced; requirements below that conflict with it no longer apply.
 
 **Description:** The tabs **Design**, **Machining**, **Output** leave the title area (the header has one row) and form a strip above the left area (rail and side panel), stretched over its full width; each tab is a rectangular button with the icon above the text.
 - **Active Tool:** a button right of the tabs and of the Sim button, same shape and size; the label "Active Tool" on top, the icon and title of the active command below. It shows the last tool (including Select) started from any source (toolbox, menu, command search, shortcut), remembered per tab, and is highlighted while that tool runs; one-shot commands such as Import or Generate do not replace it. A click opens a menu with the current tab's commands plus the neutral ones; choosing one runs it once without adding it to the toolbox.

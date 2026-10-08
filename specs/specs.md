@@ -85,13 +85,13 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
-- [ ] [ui-stages.md](design/ui-stages.md) — Stage-based window redesign: fixed stage navigation, stage bar with customizable toolbox, Project and Properties panels, shared Preview & Export result.
+- [X] [ui-stages.md](design/ui-stages.md) — Stage-based window redesign: fixed stage navigation, stage bar with customizable toolbox, Project and Properties panels, shared Preview & Export result.
   Keywords: stages, stagebar, toolbox, hud, properties, project, preview, export, revision, lock
 - [X] [ui-theme.md](design/ui-theme.md) — Themes Dark, Warm and Cool, semantic colour tokens, control styling, icons, dialogs, and ergonomics rules.
   Keywords: theme, dark, warm, cool, tokens, contrast, styling, icons, dialogs, ergonomics
 - [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
   Keywords: viewport, rotate, pan, zoom, planes, selection, snapping, toolpaths, filter, printing
-- [~] [ui-workspace.md](design/ui-workspace.md) — Main window shell, workspace modes, tab strip, toolboxes, command search, Browser, Libraries, Inspector, status bar, messages, and shortcuts.
+- [~] [ui-workspace.md](design/ui-workspace.md) — Main window shell (layout parts superseded by ui-stages), command search, panels, Inspector, status bar, messages, and shortcuts.
   Keywords: workspace, shell, workspaces, search, browser, inspector, menus, messages, shortcuts, layout
 
 ### Utilities
@@ -122,7 +122,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: gcode, backplot, interpreter, arcs, verbatim, polyline, bulge, nc-file, toolpath, geometry
 - [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, presets, and tool libraries, with known gaps.
   Keywords: cam, profile, pocket, drill, engrave, vcarve, presets, tools, depth, toolpath
-- [cam-simulator.md](implemented/cam-simulator.md) — Simulate tab: heightmap material removal from gcode, OpenGL view, camera, playback, with gaps.
+- [cam-simulator.md](implemented/cam-simulator.md) — Simulation view of Preview & Export: heightmap material removal from gcode, OpenGL view, camera, playback, with gaps.
   Keywords: simulator, heightmap, stock, opengl, camera, playback, gcode, tool, removal, rapids
 
 ### Document
@@ -149,7 +149,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [ui-config-app.md](implemented/ui-config-app.md) — Viewport behaviour, drawing tools, options, and packaging of the Avalonia app (layout superseded by ui-shell).
   Keywords: ui, avalonia, viewport, drawing, tools, options, settings, system-folder, packaging, tree
-- [ui-shell.md](implemented/ui-shell.md) — Delivered main window: header, tab strip, workspace modes, Output panel, command search, panels, Inspector, overlays, messages, dialogs, themes.
+- [ui-shell.md](implemented/ui-shell.md) — Delivered main window: stages, stage bar and toolbox, Project and Properties panels, Preview & Export, command search, HUD, messages, dialogs, themes.
   Keywords: shell, workspaces, search, panels, inspector, overlays, toasts, dialogs, themes, tokens
 
 ### Utilities

@@ -47,8 +47,9 @@ Delivered notes: views and Update are commands (`out.toolpaths`, `out.gcode`, `o
 `test-runner`: build + full suite. Screenshots of three stages in Dark, Warm, Cool at 1024x700. Check acceptance criteria (new_gui.md 12): command reachability by comparing ids against menus and search.
 Delivered notes: suite 662 pass; all 3 stages screenshotted in Dark/Warm/Cool at 1024x700 (Project panel auto-collapsed at that width, by design); search lists every command in `_cmds` (91 ids), so all are reachable.
 
-## T6 Specifications  [ ]
-Update `ui-workspace.md` (mark superseded requirements), `ui-stages.md` marks `[X]`, `implemented/ui-shell.md`, `implemented/cam-simulator.md`, decision record, `specs.md`, `project-context.md` map line; delete `new_gui.md`.
+## T6 Specifications  [X]
+Delivered: `ui-workspace.md` marked superseded, `ui-stages.md` all `[X]`, `ui-shell.md` rewritten, `cam-simulator.md` updated, decision 2026-10-08-2800, `specs.md`, `project-context.md`, `new_gui.md` deleted (references to it above are historical).
+Original scope: update `ui-workspace.md` (mark superseded requirements), `ui-stages.md` marks `[X]`, `implemented/ui-shell.md`, `implemented/cam-simulator.md`, decision record, `specs.md`, `project-context.md` map line; delete `new_gui.md`.
 
 ## Process
 Task close: checks pass, update plan.md and active_task.md, commit on main (no push). After T6 set `Status: completed`.
