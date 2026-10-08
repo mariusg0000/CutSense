@@ -56,7 +56,7 @@ Example: Pocket1 and Profile1 with the same 8 mm tool, Drill1 with a 2 mm tool: 
 
 ### [X] Nesting with a rotary axis
 
-**Description:** (P3) Repeating the same machining at different angles about a rotary 4th axis: a point list with as many points as copies, all at (0,0,0), set as nest points; the same toolpath is repeated at one place. A gcode block that rotates the axis is put in the **Custom MOP Footer** of the last MOP in the Part: retract to clearance, switch to relative mode, rotate the axis by the step angle (360 / copies), return to absolute mode. Example for six grooves on a 50 mm shaft: stock surface 25 (Z=0 at the rotary axis), the footer `G0 Z30`, `G91`, `G0 A60`, `G90`. An NC File MOP ([cam-ncfile-backplot.md](cam-ncfile-backplot.md)) can hold such rotation code as an alternative. The result is not visible in the CamAll view, only in controller simulation.
+**Description:** (P3) Repeating the same machining at different angles about a rotary 4th axis: a point list with as many points as copies, all at (0,0,0), set as nest points; the same toolpath is repeated at one place. A gcode block that rotates the axis is put in the **Custom MOP Footer** of the last MOP in the Part: retract to clearance, switch to relative mode, rotate the axis by the step angle (360 / copies), return to absolute mode. Example for six grooves on a 50 mm shaft: stock surface 25 (Z=0 at the rotary axis), the footer `G0 Z30`, `G91`, `G0 A60`, `G90`. An NC File MOP ([cam-ncfile-backplot.md](cam-ncfile-backplot.md)) can hold such rotation code as an alternative. The result is not visible in the CutSense view, only in controller simulation.
 
 **Acceptance:** six copies produce six identical groove passes with the footer block between them.
 
@@ -68,4 +68,4 @@ Example: Pocket1 and Profile1 with the same 8 mm tool, Drill1 with a 2 mm tool: 
 
 ## Open Questions
 
-- Grid Order full list of values is not given in the reference beyond the "Right Up" example; CamAll defines the eight combinations (Right/Left then Up/Down, Up/Down then Right/Left).
+- Grid Order full list of values is not given in the reference beyond the "Right Up" example; CutSense defines the eight combinations (Right/Left then Up/Down, Up/Down then Right/Left).

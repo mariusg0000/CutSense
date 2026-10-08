@@ -1,4 +1,4 @@
-# Project: CamAll
+# Project: CutSense
 
 Project Status: development
 
@@ -8,7 +8,7 @@ Project Status: development
 
 ## Overview
 
-- CamAll is an independent CAD/CAM application that turns 2D/3D geometry into CNC gcode, with its own name, file format, and UI design.
+- CutSense is an independent CAD/CAM application that turns 2D/3D geometry into CNC gcode, with its own name, file format, and UI design.
 - Capabilities specified: 2D drawing and editing, 2.5D machining (profile, pocket, drill, engrave, V-carve with inlay), 3D surface machining, lathe turning, tool and preset libraries, a macro-based post processor, nesting, gcode back-plotting, import/export (DXF, STL, 3DS, RAW, STEP, Gerber, gcode), scripting and plugins.
 - Current state: P1 (2D core), the redesigned UI shell and P2 (surfaces, bitmap, 3D Profile, STEP, Gerber, print, speeds and feeds calculator) are implemented in C# (`src/`) and tested; NC File back-plot and nesting and the (experimental) lathe MOP are implemented; rotary post wrapping is implemented; a material removal simulator (2.5D heightmap from gcode, OpenGL Sim tab) is implemented; C# scripting (script entity) is implemented; plugins (menu commands from .NET assemblies) are implemented; an optional MCP server (off by default, loopback) lets an external LLM agent edit the open document live (never writes gcode).
 
@@ -31,6 +31,6 @@ Project Status: development
 - `specs/specs.md`: on-demand index of Design, Implemented, and Decisions (not injected).
 - `specs/design/`: functional specifications by module (product, ui, document, cad, cam, gcode, io, config, utilities, acceptance, platform).
 - `specs/implemented/`: delivered behavior by module; `specs/decisions/`: decision records.
-- `src/CamAll.Core` (logic, no UI), `src/CamAll.App` (Avalonia UI: shell with Dark/Warm/Cool theme tokens, workspaces, Ctrl+K command search), `src/CamAll.Cli`, `tests/CamAll.Tests`, `publish.sh` (packaging).
+- `src/CutSense.Core` (logic, no UI), `src/CutSense.App` (Avalonia UI: shell with Dark/Warm/Cool theme tokens, workspaces, Ctrl+K command search), `src/CutSense.Cli`, `tests/CutSense.Tests`, `publish.sh` (packaging).
 - `active_task.md`, `plan.md`: working context for the current multi-session task, including the source coverage matrix.
 

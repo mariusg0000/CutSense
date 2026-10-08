@@ -123,4 +123,4 @@ Uses: relief carving, photo engraving with a V cutter (small depth such as 0.5 m
 ## Open Questions
 
 - Edge Detect angle limit default is a proposal; the reference product does not state one.
-- Slice interval prompts for Plane Slice are not specified in the reference beyond the example (5 mm); CamAll prompts for interval and optional range.
+- Slice interval prompts for Plane Slice are not specified in the reference beyond the example (5 mm); CutSense prompts for interval and optional range.

@@ -71,4 +71,4 @@ Approval (document scope): specification approved 2026-10-07; implementation app
 
 ## Open Questions
 
-- The reference product marks the lathe code as experimental; CamAll's lathe is also P3 and flagged experimental in the UI.
+- The reference product marks the lathe code as experimental; CutSense's lathe is also P3 and flagged experimental in the UI.

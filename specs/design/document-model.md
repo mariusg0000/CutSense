@@ -115,7 +115,7 @@ Clicking the icon or right-clicking the property opens a menu to choose the stat
 
 ### [ ] Native file format
 
-**Description:** (P1) CamAll files use the extension `.camall`, a UTF-8, human-readable, versioned text format (proposed: JSON, see [platform-architecture.md](platform-architecture.md)). Content: format version; drawing properties; layers with entities (all entity properties, transform matrix, IDs, tag); Machining with Parts and MOPs (explicit values, value states, cached resolved values, primitive IDs); embedded copies of the stock, and any style/tool data needed to reproduce the resolved values; links (relative paths) to external files such as bitmaps. A reader rejects files with a newer major format version with a clear message and loads older minor versions. Unknown properties are preserved on save.
+**Description:** (P1) CutSense files use the extension `.cts`, a UTF-8, human-readable, versioned text format (proposed: JSON, see [platform-architecture.md](platform-architecture.md)). Content: format version; drawing properties; layers with entities (all entity properties, transform matrix, IDs, tag); Machining with Parts and MOPs (explicit values, value states, cached resolved values, primitive IDs); embedded copies of the stock, and any style/tool data needed to reproduce the resolved values; links (relative paths) to external files such as bitmaps. A reader rejects files with a newer major format version with a clear message and loads older minor versions. Unknown properties are preserved on save.
 
 **Acceptance:** save, close, load reproduces identical toolpaths and gcode; the file diff between two saves of an unchanged drawing is empty.
 

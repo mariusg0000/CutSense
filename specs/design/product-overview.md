@@ -1,7 +1,7 @@
 # Product overview
 
-WHAT: Defines CamAll's purpose, scope, delivery phases, global conventions, and glossary. All other design documents refine this one.
-HOW: CamAll is an independent CAD/CAM product, specified in its own wording. Each requirement carries a phase tag (P1, P2, P3) in its Description.
+WHAT: Defines CutSense's purpose, scope, delivery phases, global conventions, and glossary. All other design documents refine this one.
+HOW: CutSense is an independent CAD/CAM product, specified in its own wording. Each requirement carries a phase tag (P1, P2, P3) in its Description.
 
 ## Scope
 
@@ -26,9 +26,9 @@ Approval (document scope): specification approved by the user on 2026-10-07; imp
 
 ### [ ] Naming, file format, and originality
 
-**Description:** The product name is CamAll. Its native document is a CamAll-owned, versioned, human-readable file (see [document-model.md](document-model.md)); it does not read or write the reference product's `.cb` files. Property and command names follow common CNC vocabulary (for example Depth Increment, Target Depth, Clearance Plane); UI layout and texts are original.
+**Description:** The product name is CutSense. Its native document is a CutSense-owned, versioned, human-readable file (see [document-model.md](document-model.md)); it does not read or write the reference product's `.cb` files. Property and command names follow common CNC vocabulary (for example Depth Increment, Target Depth, Clearance Plane); UI layout and texts are original.
 
-**Acceptance:** an opened CamAll file never claims to be, or is saved as, the reference format; reviewing the shipped UI strings and help finds no copied reference text.
+**Acceptance:** an opened CutSense file never claims to be, or is saved as, the reference format; reviewing the shipped UI strings and help finds no copied reference text.
 
 **Rationale:** the reference product is commercial; the user chose a functionally equivalent design of our own.
 
@@ -79,7 +79,7 @@ Inconsistencies found in the reference documentation. Each is resolved by the ch
 - Region conversion shortcut is Ctrl+I in the shortcut table but Ctrl+R on the entities page, and Ctrl+R is also Rotate. Chosen: Ctrl+I converts to Region, Ctrl+R rotates.
 - Focus toggle for selected entities is ALT+TAB in the configuration page and CTRL+TAB in the change log. Chosen: Ctrl+Tab (Alt+Tab is normally taken by the operating system).
 - The speeds and feeds example shows a feed rate of 238.74 "m/min"; the formula gives mm/min. Chosen: mm/min.
-- The reference notes that rapids between MOPs are not displayed. Chosen: CamAll displays rapids between MOPs and from/to the clearance plane.
+- The reference notes that rapids between MOPs are not displayed. Chosen: CutSense displays rapids between MOPs and from/to the clearance plane.
 - The two arc-centre post processor sections both say "Absolute" in their description. Chosen: the Absolute section outputs the absolute-arc-centre code (typically G90.1) and the Incremental section the incremental code (typically G91.1).
 - Roughing/Finishing and Roughing Clearance are listed on all MOP types but are stated to work only for 3D Profile and Lathe in one place, while Roughing Clearance also affects Profile and Pocket (tutorials). Chosen: Roughing Clearance applies to Profile, Pocket, 3D Profile, and Lathe; Roughing/Finishing only to 3D Profile and Lathe.
 - The Transform property of MOPs is called experimental. Chosen: omit from P1; include in P3 as an experimental toolpath transform.

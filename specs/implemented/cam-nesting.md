@@ -22,5 +22,5 @@ Delivered: Nesting settings in the Part Inspector (Nest Method, Rows, Columns, N
 
 ## References
 
-- `src/CamAll.Core/Model/Nesting.cs`, `Cam/NestPlacement.cs`, `Post/GcodeProducer.cs` (Nest), `Io/MachiningJson.cs`, `Session/PropertyRows.cs` (NestingRows), `Session/Workspace.cs` (NestLayout, NestToPointList); `src/CamAll.App/ViewportControl.cs` (AddNests), `MainWindow.Tree.cs`
+- `src/CutSense.Core/Model/Nesting.cs`, `Cam/NestPlacement.cs`, `Post/GcodeProducer.cs` (Nest), `Io/MachiningJson.cs`, `Session/PropertyRows.cs` (NestingRows), `Session/Workspace.cs` (NestLayout, NestToPointList); `src/CutSense.App/ViewportControl.cs` (AddNests), `MainWindow.Tree.cs`
 - Tests: `NestingTests.cs`

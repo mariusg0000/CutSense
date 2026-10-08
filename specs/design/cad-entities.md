@@ -170,4 +170,4 @@ The same fill generator is used by Pocket and 3D waterline roughing ([cam-toolpa
 
 ## Open Questions
 
-- Spiral and trochoidal path parameter names beyond Stepover, Direction and Radius are not documented by the reference product; CamAll uses these names.
+- Spiral and trochoidal path parameter names beyond Stepover, Direction and Radius are not documented by the reference product; CutSense uses these names.

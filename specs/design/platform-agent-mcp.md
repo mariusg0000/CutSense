@@ -1,7 +1,7 @@
 # Agent access (MCP server)
 
 WHAT: Lets an external LLM agent (for example Claude Code) read and edit the open document live, object by object, through an MCP server hosted in the application, with every operation visible in the GUI. The agent never writes gcode: the application produces it.
-HOW: The server runs inside `CamAll.App` over HTTP on `127.0.0.1` and calls the same Core session commands as the GUI on the UI thread, so each tool call is one undo step and the tree, property grid and view refresh as for a user action. The conversation happens in the external client; the application only exposes tools. The user acts in the GUI at any time and always wins: the agent learns of the user's changes through a diff returned instead of its next tool result.
+HOW: The server runs inside `CutSense.App` over HTTP on `127.0.0.1` and calls the same Core session commands as the GUI on the UI thread, so each tool call is one undo step and the tree, property grid and view refresh as for a user action. The conversation happens in the external client; the application only exposes tools. The user acts in the GUI at any time and always wins: the agent learns of the user's changes through a diff returned instead of its next tool result.
 
 ## Scope
 

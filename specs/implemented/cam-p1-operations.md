@@ -1,7 +1,7 @@
 # CAM P1 operations
 
 WHAT: Profile, Pocket, Drill, Engrave and V-Carve MOPs with the common parameter model, presets and tool libraries.
-HOW: A MOP's parameters resolve through `MopContext`: own Value > the MOP's preset > Auto (computed) > schema default (`PresetResolver`, `PropState` Inherit/Value). Presets exist on the MOP only (`Mop.Preset`); Part and Machining hold no style or tool defaults. Generators in `CamAll.Core/Cam` return a `Toolpath` of moves; the post processor formats them.
+HOW: A MOP's parameters resolve through `MopContext`: own Value > the MOP's preset > Auto (computed) > schema default (`PresetResolver`, `PropState` Inherit/Value). Presets exist on the MOP only (`Mop.Preset`); Part and Machining hold no style or tool defaults. Generators in `CutSense.Core/Cam` return a `Toolpath` of moves; the post processor formats them.
 
 ## Scope
 
@@ -23,6 +23,6 @@ P1 delivered. Not delivered: 3D operations (P2), lathe (P3), nesting, NC file ba
 
 ## References
 
-- `src/CamAll.Core/Cam/`, `src/CamAll.Core/Model/MopContext.cs`, `MopSchema.cs`, `Presets.cs`, `Tools.cs`, `src/CamAll.Core/Session/LibraryRows.cs`
+- `src/CutSense.Core/Cam/`, `src/CutSense.Core/Model/MopContext.cs`, `MopSchema.cs`, `Presets.cs`, `Tools.cs`, `src/CutSense.Core/Session/LibraryRows.cs`
 - Design: [cam-operations-common.md](../design/cam-operations-common.md), [cam-operations-2d.md](../design/cam-operations-2d.md), [cam-operations-vcarve.md](../design/cam-operations-vcarve.md), [cam-styles-libraries.md](../design/cam-styles-libraries.md), [cam-parameters-presets.md](../design/cam-parameters-presets.md)
 - Tests: `PocketTests.cs`, `ProfileTests.cs`, `VCarveTests.cs`, `AcceptanceTests.cs`

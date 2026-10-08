@@ -5,7 +5,7 @@ HOW: Configuration is per user, outside any drawing; a drawing only overrides wh
 
 ## Scope
 
-All options grouped by theme, each with phase, meaning, and a proposed default. Options of other documents' features are listed here and referenced there. Per-drawing view toggles are in [ui-viewport.md](ui-viewport.md); per-MOP defaults are in [cam-styles-libraries.md](cam-styles-libraries.md). Defaults marked "proposed" are CamAll choices; the reference product's documentation gives none for them.
+All options grouped by theme, each with phase, meaning, and a proposed default. Options of other documents' features are listed here and referenced there. Per-drawing view toggles are in [ui-viewport.md](ui-viewport.md); per-MOP defaults are in [cam-styles-libraries.md](cam-styles-libraries.md). Defaults marked "proposed" are CutSense choices; the reference product's documentation gives none for them.
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
@@ -21,7 +21,7 @@ Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemen
 
 ### [ ] System folder and path macros
 
-**Description:** (P1) The **System Path** option is the root folder holding libraries (styles, tools), post processors, drawing templates, samples, scripts, plugins, and the reserved Materials and Machine Definitions folders. It accepts macros: `{$common}` (the machine-wide application data folder) and `{$user}` (the current user's application data folder), plus `{$home}` (proposed). Proposed default `{$user}/CamAll`. On first start the folder is created and filled with the shipped content (default libraries `Standard-mm`, `Standard-in`, `Default-mm`, `Default-in`, post processors, the nameplate template, samples). Tools - Browse system folder opens it in the system file manager. A copy of the folder from another installation is the supported way to move settings.
+**Description:** (P1) The **System Path** option is the root folder holding libraries (styles, tools), post processors, drawing templates, samples, scripts, plugins, and the reserved Materials and Machine Definitions folders. It accepts macros: `{$common}` (the machine-wide application data folder) and `{$user}` (the current user's application data folder), plus `{$home}` (proposed). Proposed default `{$user}/CutSense`. On first start the folder is created and filled with the shipped content (default libraries `Standard-mm`, `Standard-in`, `Default-mm`, `Default-in`, post processors, the nameplate template, samples). Tools - Browse system folder opens it in the system file manager. A copy of the folder from another installation is the supported way to move settings.
 
 **Acceptance:** with `{$user}` expanding to a test path, a first start creates all subfolders; changing System Path then restarting uses the new folder.
 
@@ -83,7 +83,7 @@ Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemen
 
 **Acceptance:** File Backups 3 keeps `.b1` to `.b3`; Out File Prompt Never overwrites an existing output without a dialog; with GCode Editor empty, Edit gcode opens the system editor.
 
-### [ ] Proposed CamAll additions
+### [ ] Proposed CutSense additions
 
 **Description:** (P1) Two settings are added where the reference product has none: **Auto Regenerate Toolpaths** (On/Off, default On): when Off, property changes mark toolpaths out of date and the user regenerates with Ctrl+T, which helps slow 3D operations ([cam-operations-common.md](cam-operations-common.md)); and **Undo Depth** (default 100) ([document-model.md](document-model.md)).
 

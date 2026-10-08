@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CutSense.Cli/CutSense.Cli.csproj" />
+    <Project Path="src/CutSense.App/CutSense.App.csproj" />
+    <Project Path="src/CutSense.Core/CutSense.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CutSense.Tests/CutSense.Tests.csproj" />
+  </Folder>
+</Solution>

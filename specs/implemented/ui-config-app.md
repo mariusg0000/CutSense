@@ -9,7 +9,7 @@ P1 delivered: viewport with views, snaps, grid, selection; tool-based drawing an
 
 ## References
 
-- `src/CamAll.App/`, `src/CamAll.Core/Session/Options.cs`, `PropertyRows.cs`
+- `src/CutSense.App/`, `src/CutSense.Core/Session/Options.cs`, `PropertyRows.cs`
 - Packaging: `publish.sh` (self-contained linux-x64 and win-x64 into `dist/`)
 - Design: [ui-workspace.md](../design/ui-workspace.md), [ui-viewport.md](../design/ui-viewport.md), [config-system.md](../design/config-system.md)
 - Decisions: [render](../decisions/2026-10-08-0900-ui-viewport-avalonia-custom-render-opengl-skia.md), [options](../decisions/2026-10-08-0900-config-options-pointer-file-settings-system-folder.md)

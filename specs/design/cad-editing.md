@@ -168,5 +168,5 @@ Results are polylines or regions; originals are removed except for Trim operands
 
 ## Open Questions
 
-- The reference product states Intersection works only on the first two objects; CamAll keeps this limit in P1.
+- The reference product states Intersection works only on the first two objects; CutSense keeps this limit in P1.
 - Fillet only between straight segments in P1; arcs may be added later.

@@ -1,7 +1,7 @@
 # CAD scripting and plugins
 
 WHAT: Defines the script entity (geometry produced by a user script), the script runtime contract, script modules, animation, the toolkit generators, and the plugin mechanism.
-HOW: A script entity stores script text and a list of generated entities; MOPs use it like any entity. Scripts run in an embedded interpreter with a CamAll object model exposed. The interpreter choice (proposed: Python) and plugin binary interface are decided in [platform-architecture.md](platform-architecture.md). All items are P3.
+HOW: A script entity stores script text and a list of generated entities; MOPs use it like any entity. Scripts run in an embedded interpreter with a CutSense object model exposed. The interpreter choice (proposed: Python) and plugin binary interface are decided in [platform-architecture.md](platform-architecture.md). All items are P3.
 
 ## Scope
 
@@ -29,7 +29,7 @@ Approval (document scope): specification approved 2026-10-07; implementation of 
 - `this`: the current script entity; `this.Entities.Add(entity)` adds a generated entity.
 - Constructors for all entity types of [cad-entities.md](cad-entities.md) (for example a polyline with `Add(x, y, z)` and `Closed`, a circle given centre and radius).
 - `doc`: the drawing, with `FindPrimitive(id)` returning an entity by ID and `Layers["name"].Entities` enumerating a layer. `Clone()` copies an entity; the copy's `Transform` can be translated, rotated, scaled.
-- A file reader that opens another CamAll drawing and enumerates its layers' entities (to reuse parts of other drawings), plus a helper that builds full paths from the system path configuration value.
+- A file reader that opens another CutSense drawing and enumerates its layers' entities (to reuse parts of other drawings), plus a helper that builds full paths from the system path configuration value.
 - `view`: with `Animating` and `RefreshView()`; `app`: with `Sleep(ms)`.
 - Matrix helpers (translation, rotation about X/Y/Z, multiplication) matching the Transform matrix of [cad-editing.md](cad-editing.md).
 - Math functions; standard string, list and file facilities of the chosen language.

@@ -19,5 +19,5 @@ Delivered: NC File MOP (Source File, Arc Center Mode Relative/Absolute, Distance
 
 ## References
 
-- `src/CamAll.Core/Cam/NcInterpreter.cs`, `NcFileGenerator.cs`, `ToolpathGeometry.cs`; `Post/GcodePost.cs` (VerbatimText); `Session/Workspace.cs` (AddNcFileMop, ToolpathToGeometry)
+- `src/CutSense.Core/Cam/NcInterpreter.cs`, `NcFileGenerator.cs`, `ToolpathGeometry.cs`; `Post/GcodePost.cs` (VerbatimText); `Session/Workspace.cs` (AddNcFileMop, ToolpathToGeometry)
 - Tests: `NcFileTests.cs`

@@ -14,6 +14,6 @@ Delivered: Waterline Rough and Finish, Horizontal and Vertical scanlines, Roughi
 
 ## References
 
-- `src/CamAll.Core/Cam/Profile3DGenerator.cs`, `HeightField.cs`, `SideProfile.cs`
+- `src/CutSense.Core/Cam/Profile3DGenerator.cs`, `HeightField.cs`, `SideProfile.cs`
 - Design: [cam-operations-3d.md](../design/cam-operations-3d.md), [cam-toolpath-features.md](../design/cam-toolpath-features.md)
 - Tests: `Profile3DTests.cs`, `SideProfileTests.cs`

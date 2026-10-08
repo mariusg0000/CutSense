@@ -1,7 +1,7 @@
 # Agent access (MCP server)
 
-WHAT: An MCP server inside `CamAll.App` lets an external LLM agent read and edit the open document live. Every call is one undo step, the GUI refreshes as for a user action, and the agent never writes gcode.
-HOW: `CamAll.Core/Agent` holds the tools and the call pipeline (no UI types); `CamAll.App` hosts the HTTP listener, the UI-thread dispatch, the screenshot and Save-dialog callbacks and the Agent panel. Design: [platform-agent-mcp.md](../design/platform-agent-mcp.md).
+WHAT: An MCP server inside `CutSense.App` lets an external LLM agent read and edit the open document live. Every call is one undo step, the GUI refreshes as for a user action, and the agent never writes gcode.
+HOW: `CutSense.Core/Agent` holds the tools and the call pipeline (no UI types); `CutSense.App` hosts the HTTP listener, the UI-thread dispatch, the screenshot and Save-dialog callbacks and the Agent panel. Design: [platform-agent-mcp.md](../design/platform-agent-mcp.md).
 
 ## Scope
 
@@ -26,7 +26,7 @@ Delivered: server, change detection, stable IDs, read, CAD, CAM, library and pos
 
 ## References
 
-- `src/CamAll.Core/Agent/` (`McpServer`, `AgentSession`, `AgentPolicy`, `ReadTools`, `CadTools`, `CamTools`), `src/CamAll.Core/Session/DocumentSnapshot.cs`
-- `src/CamAll.App/MainWindow.Agent.cs`, `src/CamAll.App/MainWindow.AgentPanel.cs`
-- Tests: `tests/CamAll.Tests/Agent*Tests.cs`
+- `src/CutSense.Core/Agent/` (`McpServer`, `AgentSession`, `AgentPolicy`, `ReadTools`, `CadTools`, `CamTools`), `src/CutSense.Core/Session/DocumentSnapshot.cs`
+- `src/CutSense.App/MainWindow.Agent.cs`, `src/CutSense.App/MainWindow.AgentPanel.cs`
+- Tests: `tests/CutSense.Tests/Agent*Tests.cs`
 - Design: [platform-agent-mcp.md](../design/platform-agent-mcp.md); decision: `specs/decisions/2026-10-08-2420-platform-agent-mcp-diff-instead-of-result-http-loopback-no-token.md`

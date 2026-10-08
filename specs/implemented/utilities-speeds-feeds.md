@@ -11,6 +11,6 @@ HOW: Pure formulas in `SpeedsFeeds`; `Initial` seeds values from the MOP and the
 
 ## References
 
-- `src/CamAll.Core/Cam/SpeedsFeeds.cs`, `src/CamAll.App/SpeedsFeedsDialog.cs`
+- `src/CutSense.Core/Cam/SpeedsFeeds.cs`, `src/CutSense.App/SpeedsFeedsDialog.cs`
 - Design: [utilities-tools.md](../design/utilities-tools.md)
 - Tests: `SpeedsFeedsTests.cs`

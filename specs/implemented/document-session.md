@@ -1,7 +1,7 @@
 # Document and session
 
 WHAT: The drawing document, its file format, the Workspace session that all edits go through, and DXF import/export.
-HOW: `CamAll.Core` holds all logic (no UI types); the App only binds it. Every document change is one undo step through `Workspace.Do`/`Apply(ChangeSet)`.
+HOW: `CutSense.Core` holds all logic (no UI types); the App only binds it. Every document change is one undo step through `Workspace.Do`/`Apply(ChangeSet)`.
 
 ## Scope
 
@@ -10,10 +10,10 @@ P1 delivered. Not delivered: 3DS/RAW/STL/STEP/Gerber/gcode import, bitmap and me
 ## Behavior and Contracts
 
 - Hierarchy Drawing -> Layers -> Entities and Drawing -> Machining -> Parts -> MOPs; MOPs reference entities by ID, so edits that keep the ID (Replace, move to layer) keep the MOP valid.
-- Drawing files are deterministic JSON (`.camall`); Z up, degrees, bulge = tan(sweep/4). MOP property values, Own/Inherited states (own values only are stored) and cached resolved defaults are stored per MOP.
+- Drawing files are deterministic JSON (`.cts`); Z up, degrees, bulge = tan(sweep/4). MOP property values, Own/Inherited states (own values only are stored) and cached resolved defaults are stored per MOP.
 - `Workspace` owns the drawing, selection, undo/redo, toolpaths, messages (filtered by diagnostic level), libraries and options. Events: `Changed`, `SelectionChanged`, `MessageAdded`, `LibrariesChanged`.
 - Stable IDs: layers, Parts and MOPs have an integer `Id` (like entities and groups), saved in the file with the counters `lastLayerId`, `lastPartId`, `lastMopId`; assigned by `Drawing.Register(Layer)` and `Machining.Register(Part|Mop)` where objects are added, kept by rename, move and undo, never reused; a pasted MOP gets a new ID.
-- Tree commands (`TreeCommands`): new/active/hidden layers, move to layer, rename, Parts, MOP move and order, MOP clipboard (`{"camallMops": [...]}` JSON), Paste format (copies property values and preset, keeps name, source IDs, start point).
+- Tree commands (`TreeCommands`): new/active/hidden layers, move to layer, rename, Parts, MOP move and order, MOP clipboard (`{"cutsenseMops": [...]}` JSON), Paste format (copies property values and preset, keeps name, source IDs, start point).
 - DXF: reader for common 2D entities and layers/colors; writer emits AC1009. Mesh, HATCH and 3DFACE entities are skipped. Rotated or scaled text is exported as outline polylines.
 - New drawings come from the configured template, falling back to an empty drawing with a warning.
 
@@ -33,6 +33,6 @@ P1 delivered. Not delivered: 3DS/RAW/STL/STEP/Gerber/gcode import, bitmap and me
 
 ## References
 
-- `src/CamAll.Core/Model/`, `src/CamAll.Core/Session/Workspace.cs`, `TreeCommands.cs`, `GroupCommands.cs`, `src/CamAll.Core/Model/EntityGroup.cs`, `src/CamAll.Core/Io/`
+- `src/CutSense.Core/Model/`, `src/CutSense.Core/Session/Workspace.cs`, `TreeCommands.cs`, `GroupCommands.cs`, `src/CutSense.Core/Model/EntityGroup.cs`, `src/CutSense.Core/Io/`
 - Design: [document-model.md](../design/document-model.md), [io-formats.md](../design/io-formats.md)
-- Tests: `tests/CamAll.Tests/TreeCommandTests.cs`, `AcceptanceTests.cs`, `GroupTests.cs`
+- Tests: `tests/CutSense.Tests/TreeCommandTests.cs`, `AcceptanceTests.cs`, `GroupTests.cs`

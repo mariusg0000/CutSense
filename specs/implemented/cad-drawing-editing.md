@@ -16,6 +16,6 @@ Not delivered: Shift+drag freehand move, surfaces, bitmaps, script entities.
 
 ## References
 
-- `src/CamAll.Core/Model/Entities.cs`, `TextOutline.cs`, `src/CamAll.Core/Session/EditCommands.cs`, `PointCommands.cs`, `src/CamAll.App/MainWindow.Edit.cs`, `MainWindow.Tree.cs`
+- `src/CutSense.Core/Model/Entities.cs`, `TextOutline.cs`, `src/CutSense.Core/Session/EditCommands.cs`, `PointCommands.cs`, `src/CutSense.App/MainWindow.Edit.cs`, `MainWindow.Tree.cs`
 - Design: [cad-entities.md](../design/cad-entities.md), [cad-editing.md](../design/cad-editing.md)
 - Decisions: [text outlines](../decisions/2026-10-08-0900-cad-text-skiasharp-outlines-glyphs-fonts-curves-clipper.md)

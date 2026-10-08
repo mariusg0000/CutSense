@@ -1,0 +1,318 @@
+// WHAT: Tests of the agent CAD tools (platform-agent-mcp.md, "CAD tools"): every edit operation gives the
+// same document as the GUI command and is undone in one Undo; property writes use the grid setters and
+// reject blocked properties; create, organize, delete and import behave as the GUI commands.
+// HOW: Two identical workspaces: the GUI command runs directly on one, the tool through AgentSession on the other;
+// the drawings are compared as native JSON.
+using System.Text.Json.Nodes;
+using CutSense.Core.Agent;
+using CutSense.Core.Geometry;
+using CutSense.Core.Io;
+using CutSense.Core.Model;
+using CutSense.Core.Session;
+using Xunit;
+
+namespace CutSense.Tests;
+
+public class AgentCadToolsTests
+{
+    private static Workspace Doc()
+    {
+        var ws = new Workspace();
+        var rect = new PolylineEntity();
+        rect.Shape.Closed = true;
+        rect.Shape.Points.AddRange(new[] { new PolyPoint(0, 0), new PolyPoint(30, 0), new PolyPoint(30, 20), new PolyPoint(0, 20) });
+        ws.Drawing.AddEntity(rect);
+        ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(25, 10, 0), Diameter = 16 });
+        ws.Drawing.AddEntity(new LineEntity { Points = { new Point3(-5, 5, 0), new Point3(40, 5, 0) } });
+        return ws;
+    }
+
+    private static AgentSession Session(Workspace ws)
+    {
+        var s = new AgentSession(ws, w => w());
+        CadTools.Register(s);
+        return s;
+    }
+
+    private static JsonObject Args(string json) => JsonNode.Parse(json)!.AsObject();
+
+    private static async Task<JsonObject> Call(AgentSession s, string tool, string json, string kind = "ok")
+    {
+        var r = (JsonObject)await s.CallAsync(tool, Args(json));
+        Assert.True((string?)r["kind"] == kind, r.ToJsonString());
+        return r;
+    }
+
+    /// <summary>The drawing as JSON without the ID counters, which undo keeps so IDs are never reused.</summary>
+    private static string Json(Workspace ws) =>
+        System.Text.RegularExpressions.Regex.Replace(DrawingFile.ToJson(ws.Drawing), "\"last(Entity|Group|Layer)Id\": \\d+", "");
+
+    private static List<Entity> Pick(Workspace ws, params int[] ids) => ids.Select(i => ws.Drawing.FindEntity(i)!).ToList();
+
+    public static IEnumerable<object[]> Ops() => new[]
+    {
+        new object[] { "move", """{"dx":3,"dy":-2,"dz":0}""" },
+        new object[] { "rotate", """{"center":[0,0,0],"degrees":30}""" },
+        new object[] { "resize", """{"sx":2,"sy":0.5,"sz":1}""" },
+        new object[] { "mirror", """{"a":[0,0,0],"b":[1,1,0]}""" },
+        new object[] { "align", """{"x":{"point":"min","target":5},"y":{"point":"center","target":10}}""" },
+        new object[] { "center", """{"of_points":false}""" },
+        new object[] { "array", """{"count":3,"offset":[40,0,0],"scale":1}""" },
+        new object[] { "polar_array", """{"center":[0,0,0],"count":3,"angles":[0,0,90]}""" },
+        new object[] { "explode", "{}" },
+        new object[] { "join", "{}" },
+        new object[] { "offset", """{"distance":2}""" },
+        new object[] { "open_offset", """{"distance":1}""" },
+        new object[] { "union", "{}" },
+        new object[] { "subtract", "{}" },
+        new object[] { "intersect", "{}" },
+        new object[] { "trim", """{"cutters":[3],"delete_inside":true}""" },
+        new object[] { "fillet", """{"radius":2}""" },
+        new object[] { "intersection_points", "{}" },
+        new object[] { "break_at_intersections", "{}" },
+        new object[] { "to_polylines", "{}" },
+        new object[] { "to_region", "{}" },
+        new object[] { "reverse", "{}" },
+        new object[] { "clean", "{}" },
+        new object[] { "arc_fit", """{"tolerance":0.01}""" },
+        new object[] { "set_start_point", """{"point":[30,20,0]}""" },
+        new object[] { "remove_overlaps", "{}" },
+        new object[] { "apply_transform", "{}" },
+        new object[] { "divide", """{"count":4}""" },
+        new object[] { "step_around", """{"distance":5}""" },
+        new object[] { "fill", """{"step":5,"offset_rows":true}""" },
+        new object[] { "centers", "{}" },
+    };
+
+    /// <summary>Ops that leave this small drawing as it is (already baked, nothing to fit, clean or trim); only equality with the GUI is checked.</summary>
+    private static readonly HashSet<string> NoDataEffect = new() { "apply_transform", "arc_fit", "clean", "open_offset", "trim" };
+
+    private static void Gui(Workspace ws, string op, JsonObject p)
+    {
+        var e = Pick(ws, 1, 2);
+        double N(string k, double d = 0) => p[k]?.GetValue<double>() ?? d;
+        Point3 P(string k) => new(p[k]![0]!.GetValue<double>(), p[k]![1]!.GetValue<double>(), p[k]![2]?.GetValue<double>() ?? 0);
+        switch (op)
+        {
+            case "move": EditCommands.Move(ws, e, N("dx"), N("dy"), N("dz")); break;
+            case "rotate": EditCommands.Rotate(ws, e, P("center"), N("degrees")); break;
+            case "resize": EditCommands.Resize(ws, e, N("sx"), N("sy"), N("sz")); break;
+            case "mirror": EditCommands.Mirror(ws, e, P("a"), P("b")); break;
+            case "align": EditCommands.Align(ws, e, (AlignPoint.Min, 5), (AlignPoint.Center, 10), (AlignPoint.None, 0)); break;
+            case "center": EditCommands.Center(ws, e, false); break;
+            case "array": EditCommands.ArrayCopy(ws, e, 3, P("offset")); break;
+            case "polar_array": EditCommands.PolarArray(ws, e, P("center"), 3, P("angles")); break;
+            case "explode": EditCommands.Explode(ws, e); break;
+            case "join": EditCommands.Join(ws, e, ws.Tolerance); break;
+            case "offset": EditCommands.Offset(ws, e, N("distance")); break;
+            case "open_offset": EditCommands.OpenOffset(ws, e, N("distance")); break;
+            case "union": EditCommands.Union(ws, e); break;
+            case "subtract": EditCommands.Subtract(ws, e); break;
+            case "intersect": EditCommands.Intersect(ws, e); break;
+            case "trim": EditCommands.Trim(ws, e, Pick(ws, 3), true); break;
+            case "fillet": EditCommands.Fillet(ws, e, N("radius")); break;
+            case "intersection_points": EditCommands.IntersectionPoints(ws, e); break;
+            case "break_at_intersections": EditCommands.BreakAtIntersections(ws, e); break;
+            case "to_polylines": EditCommands.ToPolylines(ws, e); break;
+            case "to_region": EditCommands.ToRegion(ws, e); break;
+            case "reverse": EditCommands.Reverse(ws, e); break;
+            case "clean": EditCommands.Clean(ws, e); break;
+            case "arc_fit": EditCommands.ArcFit(ws, e, N("tolerance")); break;
+            case "set_start_point": EditCommands.SetStartPoint(ws, e, P("point")); break;
+            case "remove_overlaps": EditCommands.RemoveOverlaps(ws, e); break;
+            case "apply_transform": EditCommands.ApplyTransformations(ws, e); break;
+            case "divide": PointCommands.Divide(ws, e, 4); break;
+            case "step_around": PointCommands.StepAround(ws, e, N("distance")); break;
+            case "fill": PointCommands.Fill(ws, e, N("step"), true); break;
+            case "centers": PointCommands.Centers(ws, e); break;
+            default: throw new ArgumentException(op);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Ops))]
+    public async Task EditEntities_EqualsGuiCommandAndUndoesInOneStep(string op, string p)
+    {
+        var gui = Doc();
+        Gui(gui, op, Args(p));
+        var ws = Doc();
+        var original = Json(ws);
+        var s = Session(ws);
+        await Call(s, "edit_entities", $$"""{"op":"{{op}}","ids":[1,2],"params":{{p}}}""");
+        Assert.Equal(Json(gui), Json(ws));
+        if (!NoDataEffect.Contains(op))
+        {
+            Assert.NotEqual(original, Json(ws));
+            Assert.Equal("Agent: edit_entities", ws.Undo.NextUndoName);
+        }
+        ws.UndoLast();
+        Assert.Equal(original, Json(ws));
+    }
+
+    [Fact]
+    public async Task EditEntities_ReportsCreatedAndRemovedIds()
+    {
+        var ws = Doc();
+        var r = await Call(Session(ws), "edit_entities", """{"op":"explode","ids":[1]}""");
+        Assert.Equal("entity:1", (string?)r["removed"]![0]);
+        Assert.True(r["created"]!.AsArray().Count >= 2);
+    }
+
+    [Fact]
+    public async Task EditEntities_UnknownOpOrIdIsAnError()
+    {
+        var s = Session(Doc());
+        await Call(s, "edit_entities", """{"op":"nope","ids":[1]}""", "error");
+        await Call(s, "edit_entities", """{"op":"reverse","ids":[99]}""", "error");
+    }
+
+    [Fact]
+    public async Task CreateEntities_AddsSeveralInOneUndoStepToTheChosenLayer()
+    {
+        var ws = Doc();
+        var top = ws.Drawing.AddLayer("Top");
+        var s = Session(ws);
+        var r = await Call(s, "create_entities", $$"""
+            {"layer":"layer:{{top.Id}}","entities":[
+              {"type":"Circle","center":[1,2,0],"diameter":5},
+              {"type":"Polyline","closed":true,"points":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]}]}
+            """);
+        Assert.Equal(2, r["created"]!.AsArray().Count);
+        Assert.Equal(2, top.EntityCount);
+        ws.UndoLast();
+        Assert.Equal(0, top.EntityCount);
+    }
+
+    [Fact]
+    public async Task CreateEntities_RejectsScriptsAndBadInput()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        await Call(s, "create_entities", """{"entities":[{"type":"Script","script":"x"}]}""", "blocked");
+        await Call(s, "create_entities", """{"entities":[{"type":"Teapot"}]}""", "error");
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task SetProperties_UsesGridSettersForEntitiesLayersAndMops()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        ws.Drawing.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 30, Height = 20 });
+        var s = Session(ws);
+        var r = await Call(s, "set_properties", """{"ref":"entity:4","properties":{"Width":44,"Corner Radius":3}}""");
+        Assert.Equal(44, ((RectangleEntity)ws.Drawing.FindEntity(4)!).Width);
+        Assert.Equal("30", (string?)r["changed"]![0]!["previous"]);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"TargetDepth":2.5,"Name":"Outer"}}""");
+        Assert.Equal("Outer", mop.Name);
+        var gui = Doc();
+        var guiMop = gui.AddMop(MopType.Profile, new[] { gui.Drawing.FindEntity(1)! });
+        PropertyRows.For(gui, guiMop).First(x => x.Name == "Target Depth").Set!("2.5");
+        Assert.Equal(PropertyRows.For(gui, guiMop).First(x => x.Name == "Target Depth").Get(), PropertyRows.For(ws, mop).First(x => x.Name == "Target Depth").Get());
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"TargetDepth":null}}""");
+        Assert.False(PropertyRows.For(ws, mop).First(x => x.Name == "Target Depth").IsOwn!());
+    }
+
+    [Fact]
+    public async Task SetProperties_BlockedReadonlyAndUnknownChangeNothing()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = Session(ws);
+        var before = Json(ws);
+        foreach (var name in new[] { "CustomMopHeader", "Custom Mop Footer", "CustomScript" })
+            await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"Name":"X","{{{name}}}":"G1 X0"}}""", "blocked");
+        await Call(s, "set_properties", """{"ref":"machining","properties":{"CustomFileHeader":"M3"}}""", "blocked");
+        await Call(s, "set_properties", """{"ref":"machining","properties":{"PostProcessorMacros":"x"}}""", "blocked");
+        await Call(s, "set_properties", """{"ref":"document","properties":{"Script":"x"}}""", "blocked");
+        await Call(s, "set_properties", """{"ref":"entity:1","properties":{"ID":9}}""", "error");
+        await Call(s, "set_properties", """{"ref":"entity:1","properties":{"Bogus":1}}""", "error");
+        Assert.Equal(before, Json(ws));
+        Assert.NotEqual("X", mop.Name);
+    }
+
+    [Fact]
+    public async Task SetProperties_LibraryItemReturnsPreviousValue()
+    {
+        var ws = Doc();
+        var lib = ws.AddToolLibrary("Mine");
+        var tool = LibraryRows.AddTool(ws, lib);
+        var s = Session(ws);
+        var r = await Call(s, "set_properties", $$$"""{"ref":"tool:Mine/{{{tool.Index}}}","properties":{"Name":"Endmill"}}""");
+        Assert.Equal("Endmill", tool.Name);
+        Assert.NotNull((string?)r["changed"]![0]!["previous"]);
+    }
+
+    [Fact]
+    public async Task Organize_MatchesGuiCommands()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        var layer = await Call(s, "organize", """{"op":"create_layer","params":{"name":"Cuts"}}""");
+        var lref = (string)layer["ref"]!;
+        await Call(s, "organize", $$$"""{"op":"move_to_layer","params":{"ids":[1,2],"layer":"{{{lref}}}"}}""");
+        Assert.Equal(2, ws.Drawing.Layers.First(l => $"layer:{l.Id}" == lref).EntityCount);
+        var g = await Call(s, "organize", """{"op":"group","params":{"ids":[1,2]}}""");
+        Assert.NotEqual(0, ws.Drawing.FindEntity(1)!.GroupId);
+        await Call(s, "organize", """{"op":"ungroup","params":{"ids":[1]}}""");
+        Assert.Equal(0, ws.Drawing.FindEntity(1)!.GroupId);
+        var part = await Call(s, "organize", """{"op":"create_part"}""");
+        Assert.Equal((string)part["ref"]!, $"part:{ws.Drawing.Machining.ActivePart!.Id}");
+        await Call(s, "organize", $$$"""{"op":"rename","params":{"ref":"{{{lref}}}","name":"Renamed"}}""");
+        Assert.Contains(ws.Drawing.Layers, l => l.Name == "Renamed");
+        await Call(s, "organize", """{"op":"group","params":{"ids":[1]}}""", "error");
+        Assert.NotNull(g);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesEntitiesMopsAndLayersInOneStep()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = Session(ws);
+        var before = Json(ws);
+        var r = await Call(s, "delete", $$"""{"refs":["entity:2","mop:{{mop.Id}}"]}""");
+        Assert.Equal("entity:2", (string?)r["removed"]![0]);
+        Assert.Empty(ws.Drawing.Machining.AllMops);
+        await Call(s, "delete", """{"refs":["group:1"]}""", "error");
+        ws.UndoLast();
+        Assert.Equal(before, Json(ws));
+    }
+
+    [Fact]
+    public async Task ImportFile_AddsDxfAndMeshAndRefusesGcode()
+    {
+        var dir = Directory.CreateTempSubdirectory().FullName;
+        var dxf = Path.Combine(dir, "a.dxf");
+        File.WriteAllText(dxf, DxfWriter.Write(Doc().Drawing, 0.01));
+        var stl = Path.Combine(dir, "a.stl");
+        File.WriteAllText(stl, "solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0 0\nvertex 1 0 0\nvertex 0 1 0\nendloop\nendfacet\nendsolid t\n");
+        var nc = Path.Combine(dir, "a.nc");
+        File.WriteAllText(nc, "G0 X0 Y0\n");
+        var ws = new Workspace();
+        var s = Session(ws);
+        var r = await Call(s, "import_file", $$"""{"path":"{{dxf}}"}""");
+        Assert.Equal(3, r["created"]!.AsArray().Count);
+        await Call(s, "import_file", $$"""{"path":"{{stl}}"}""");
+        Assert.Equal(4, ws.Drawing.AllEntities.Count());
+        await Call(s, "import_file", $$"""{"path":"{{nc}}"}""", "blocked");
+        await Call(s, "import_file", $$"""{"path":"{{dir}}/missing.dxf"}""", "error");
+        ws.UndoLast();
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task Show_SelectsEntitiesAndZooms()
+    {
+        var ws = Doc();
+        var zoomed = new List<Entity>();
+        var s = new AgentSession(ws, w => w());
+        CadTools.Register(s, zoomed.AddRange);
+        var r = await Call(s, "show", """{"ids":[2]}""");
+        Assert.Equal("entity:2", (string?)r["selected"]![0]);
+        Assert.Equal(new[] { 2 }, ws.Selection.Select(e => e.Id));
+        Assert.Single(zoomed);
+        await Call(s, "show", "{}");
+        Assert.Empty(ws.Selection);
+    }
+}

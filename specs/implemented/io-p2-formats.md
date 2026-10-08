@@ -1,7 +1,7 @@
 # P2 import and print
 
 WHAT: Delivered STEP, Gerber and Excellon import, and PDF printing.
-HOW: Readers in `CamAll.Core/Io` are pure C# (no native kernel) and return a `Drawing` or surfaces; `MeshFiles` dispatches by extension. Printing writes a one-page A4 PDF that the system viewer prints.
+HOW: Readers in `CutSense.Core/Io` are pure C# (no native kernel) and return a `Drawing` or surfaces; `MeshFiles` dispatches by extension. Printing writes a one-page A4 PDF that the system viewer prints.
 
 ## Scope
 
@@ -21,6 +21,6 @@ Delivered: STEP import, Gerber/Excellon import, print. Mesh import is in [cad-su
 
 ## References
 
-- `src/CamAll.Core/Io/StepFiles.cs`, `GerberFiles.cs`, `PrintPdf.cs`, `MeshFiles.cs`; `src/CamAll.Core/Session/Options.cs`
+- `src/CutSense.Core/Io/StepFiles.cs`, `GerberFiles.cs`, `PrintPdf.cs`, `MeshFiles.cs`; `src/CutSense.Core/Session/Options.cs`
 - Design: [io-formats.md](../design/io-formats.md), [ui-viewport.md](../design/ui-viewport.md)
 - Tests: `StepFilesTests.cs`, `GerberFilesTests.cs`, `PrintPdfTests.cs`

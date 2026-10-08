@@ -21,6 +21,6 @@ Delivered: surface entity, insert from mesh file, extrude, fill, plane slice, si
 
 ## References
 
-- `src/CamAll.Core/Model/Entities.cs`, `BitmapEntity.cs`; `src/CamAll.Core/Geometry/BitmapTrace.cs`, `SurfaceShading.cs`; `src/CamAll.Core/Session/SurfaceCommands.cs`, `SurfaceEdit.cs`; `src/CamAll.Core/Io/MeshFiles.cs`
+- `src/CutSense.Core/Model/Entities.cs`, `BitmapEntity.cs`; `src/CutSense.Core/Geometry/BitmapTrace.cs`, `SurfaceShading.cs`; `src/CutSense.Core/Session/SurfaceCommands.cs`, `SurfaceEdit.cs`; `src/CutSense.Core/Io/MeshFiles.cs`
 - Design: [cad-surface-bitmap.md](../design/cad-surface-bitmap.md), [ui-viewport.md](../design/ui-viewport.md)
 - Tests: `SurfaceEditTests.cs`, `BitmapTests.cs`, `SurfaceShadingTests.cs`, `MeshTests.cs`

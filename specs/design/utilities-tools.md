@@ -27,7 +27,7 @@ Implemented (P2 scope marked [X] or [~]): [utilities-speeds-feeds.md](../impleme
 - **Reload post processors:** re-reads all post processor definitions from disk, for changes made by another instance or an external editor ([gcode-postprocessor.md](gcode-postprocessor.md)).
 - **Simulate with external simulator** (P3): see below.
 - **Download latest translations** (P3): fetches current translation files ([ui-workspace.md](ui-workspace.md)).
-- **Set file associations** (P1, Windows only): registers `.camall` with the running installation.
+- **Set file associations** (P1, Windows only): registers `.cts` with the running installation.
 
 **Acceptance:** each command is present and enabled when applicable; Save settings on exit state persists.
 
@@ -45,7 +45,7 @@ Implemented (P2 scope marked [X] or [~]): [utilities-speeds-feeds.md](../impleme
 
 ### [ ] Simulator hook
 
-**Description:** (P3) A command starts an external 3D machining simulator on the gcode just produced. A simulator definition is a command line template with `{$gcode}` (path of the output file) set in the post processor's post-build command ([gcode-postprocessor.md](gcode-postprocessor.md)). Simulators that need stock and tool data are fed through post processor macros for stock and tool; the Stock object must be defined in the Machining or Part options ([cam-operations-common.md](cam-operations-common.md)). CamAll ships post processors for at least one simulator-aware controller flavour. The built-in simulation is not required (see [product-overview.md](product-overview.md)).
+**Description:** (P3) A command starts an external 3D machining simulator on the gcode just produced. A simulator definition is a command line template with `{$gcode}` (path of the output file) set in the post processor's post-build command ([gcode-postprocessor.md](gcode-postprocessor.md)). Simulators that need stock and tool data are fed through post processor macros for stock and tool; the Stock object must be defined in the Machining or Part options ([cam-operations-common.md](cam-operations-common.md)). CutSense ships post processors for at least one simulator-aware controller flavour. The built-in simulation is not required (see [product-overview.md](product-overview.md)).
 
 **Acceptance:** with a configured command, the menu item launches it with the file path substituted; with no stock defined, the command refuses with a message naming the missing stock.
 
@@ -67,9 +67,9 @@ Typical use: enter flutes, diameter, tooth loading, and surface speed from the c
 
 **Acceptance:** 6 mm, 3 flutes, tooth load 0.01, surface speed 150: button 5 gives 7958 rpm, then button 3 gives 238.74 mm/min. With RPM overridden to 10000: button 3 gives 300 mm/min and button 2 gives 188.5 m/min. With 4 flutes and tooth load 0.1: button 3 gives 3183.2 mm/min; entering Feedrate 2000, button 4 gives RPM 5000, button 2 gives 94.25 m/min; with RPM kept at 7958, button 1 gives 0.0628 mm/tooth.
 
-**Rationale:** the reference page labels feed as "m/min" in one place; its own numbers show it is mm/min, and CamAll uses mm/min.
+**Rationale:** the reference page labels feed as "m/min" in one place; its own numbers show it is mm/min, and CutSense uses mm/min.
 
 ## Open Questions
 
-- Imperial surface speed unit: the reference text says "inch/min"; the usual machinist unit is feet per minute and CamAll uses that. To be confirmed during implementation.
+- Imperial surface speed unit: the reference text says "inch/min"; the usual machinist unit is feet per minute and CutSense uses that. To be confirmed during implementation.
 - Whether the spindle speed shown in the dialog is a MOP property depends on [cam-operations-common.md](cam-operations-common.md); if none exists, RPM starts empty.

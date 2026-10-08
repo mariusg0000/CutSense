@@ -24,4 +24,4 @@ Delivered: Machining - Lathe (experimental), the Lathe properties, the Stock Sur
 
 ## References
 
-- `src/CamAll.Core/Cam/LatheGenerator.cs`, `src/CamAll.Core/Post/GcodePost.cs` (`ToMachine`, `Clearance`), `src/CamAll.Core/Post/DefaultPosts.cs`, `src/CamAll.Core/Session/Workspace.cs` (`AddMop`), `tests/CamAll.Tests/LatheTests.cs`.
+- `src/CutSense.Core/Cam/LatheGenerator.cs`, `src/CutSense.Core/Post/GcodePost.cs` (`ToMachine`, `Clearance`), `src/CutSense.Core/Post/DefaultPosts.cs`, `src/CutSense.Core/Session/Workspace.cs` (`AddMop`), `tests/CutSense.Tests/LatheTests.cs`.

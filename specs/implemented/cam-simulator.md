@@ -25,7 +25,7 @@ Delivered: heightmap simulation for 3-axis work, OpenGL view with camera, playba
 
 ## References
 
-- `src/CamAll.Core/Cam/NcInterpreter.cs`, `src/CamAll.Core/Cam/Simulation/StockHeightmap.cs`, `src/CamAll.Core/Cam/Simulation/MaterialSimulator.cs`
-- `src/CamAll.App/SimulatorCamera.cs`, `src/CamAll.App/SimulatorView.cs`, `src/CamAll.App/MainWindow.Simulator.cs`
-- `tests/CamAll.Tests/MaterialSimulatorTests.cs`, `SimulatorCameraTests.cs`, `NcFileTests.cs`
+- `src/CutSense.Core/Cam/NcInterpreter.cs`, `src/CutSense.Core/Cam/Simulation/StockHeightmap.cs`, `src/CutSense.Core/Cam/Simulation/MaterialSimulator.cs`
+- `src/CutSense.App/SimulatorCamera.cs`, `src/CutSense.App/SimulatorView.cs`, `src/CutSense.App/MainWindow.Simulator.cs`
+- `tests/CutSense.Tests/MaterialSimulatorTests.cs`, `SimulatorCameraTests.cs`, `NcFileTests.cs`
 - Related: [cam-ncfile-backplot.md](cam-ncfile-backplot.md)

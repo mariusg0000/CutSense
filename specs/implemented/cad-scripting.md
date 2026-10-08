@@ -9,7 +9,7 @@ Script entity, script composition, Script menu (insert, run, run file), plugin m
 
 ## Behavior and Contracts
 
-- **Language:** C# scripts, not Python (see [decision](../decisions/2026-10-08-2200-cad-scripting-csharp-roslyn-in-process-entity-composition.md)). Scripts see the globals `Self` (the script entity: add generated entities to `Self.Entities`), `Doc` (the drawing), `Print(value)` and `Clone(entity)`. The usual namespaces (`CamAll.Core.Model`, `Geometry`, `Io`, `System.Linq`) are imported by a header, so scripts construct entities with `new CircleEntity { ... }` and use `Matrix4.Translation` and the other matrix helpers.
+- **Language:** C# scripts, not Python (see [decision](../decisions/2026-10-08-2200-cad-scripting-csharp-roslyn-in-process-entity-composition.md)). Scripts see the globals `Self` (the script entity: add generated entities to `Self.Entities`), `Doc` (the drawing), `Print(value)` and `Clone(entity)`. The usual namespaces (`CutSense.Core.Model`, `Geometry`, `Io`, `System.Linq`) are imported by a header, so scripts construct entities with `new CircleEntity { ... }` and use `Matrix4.Translation` and the other matrix helpers.
 - **Composition:** executed text = header + drawing `Script` + parent layer `Script` + entity script. Functions in the drawing or layer script are callable from every script entity. Changing a drawing or layer script re-runs all script entities that execute on update.
 - **Execution:** `Workspace.RunScript` runs one entity; `RunScripts` runs those with Execute On Update (also after a file is loaded); `RunSelectedScripts` (F5) runs the selection on demand. Changing the Script property of an entity runs it when Execute On Update is true.
 - **Errors:** a compile or run error is logged as an error message `Script line N: ...` (N counted in the entity script) and the entity keeps its previous geometry. `Print` output is logged as info messages and is not filtered by the diagnostic level.
@@ -29,5 +29,5 @@ Script entity, script composition, Script menu (insert, run, run file), plugin m
 
 ## References
 
-- `src/CamAll.Core/Scripting/ScriptRunner.cs`, `src/CamAll.Core/Model/Entities.cs` (ScriptEntity), `src/CamAll.Core/Session/Workspace.cs` (RunScript...), `src/CamAll.App/MainWindow.Script.cs`, `src/CamAll.Core/Plugins/Plugins.cs`, `src/CamAll.App/MainWindow.Plugins.cs`.
-- Design: [cad-scripting.md](../design/cad-scripting.md). Tests: `tests/CamAll.Tests/ScriptTests.cs`, `PluginTests.cs`.
+- `src/CutSense.Core/Scripting/ScriptRunner.cs`, `src/CutSense.Core/Model/Entities.cs` (ScriptEntity), `src/CutSense.Core/Session/Workspace.cs` (RunScript...), `src/CutSense.App/MainWindow.Script.cs`, `src/CutSense.Core/Plugins/Plugins.cs`, `src/CutSense.App/MainWindow.Plugins.cs`.
+- Design: [cad-scripting.md](../design/cad-scripting.md). Tests: `tests/CutSense.Tests/ScriptTests.cs`, `PluginTests.cs`.

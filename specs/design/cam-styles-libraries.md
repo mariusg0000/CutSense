@@ -87,4 +87,4 @@ Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../impl
 
 ## Open Questions
 
-- The reference product marks many tool properties as informational only; CamAll keeps them so P2 speed and feed features can use them.
+- The reference product marks many tool properties as informational only; CutSense keeps them so P2 speed and feed features can use them.

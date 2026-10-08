@@ -46,7 +46,7 @@ Each overwritten output file produces backups per the configured count ([documen
 - **Fast Plunge Height:** used when moving down to the stock surface or the next cutting level. 0 plunges at the MOP's Plunge Feedrate (can be slow). A non-zero value uses a rapid (G0) down to that height above the cut level, then continues at plunge feed. Typical 0.1 mm or 0.004 in. Default -1 uses one minor grid unit.
 - **Velocity Mode:** Constant Velocity (G64, "look ahead"; smoother, less accurate), Exact Stop (G61), Default (no code written; MOPs may override). A global Constant Velocity with Exact Stop on finishing MOPs is a typical use.
 - **Number Format:** how decimal numbers are written; overridden by the post processor's own Number Format.
-- **Inner Tab Scale**, **Outer Tab Scale:** scale of holding tab rectangles ([cam-toolpath-features.md](cam-toolpath-features.md)); outer scale is the length toward the toolpath, inner the length away from it (as defined by the reference; CamAll follows this meaning).
+- **Inner Tab Scale**, **Outer Tab Scale:** scale of holding tab rectangles ([cam-toolpath-features.md](cam-toolpath-features.md)); outer scale is the length toward the toolpath, inner the length away from it (as defined by the reference; CutSense follows this meaning).
 - **Machining Origin**, **Stock**, **Style**, **Style Library**, **Tool Diameter**, **Tool Library**, **Tool Number**, **Tool Profile:** defaults for all Parts and MOPs, as described for Parts in [cam-operations-common.md](cam-operations-common.md).
 - **Rebuild Toolpath Before Post:** above.
 

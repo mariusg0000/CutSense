@@ -1,6 +1,6 @@
 # Platform and architecture proposal
 
-WHAT: Proposes the technical architecture for CamAll: layers and components, the technology options with a recommendation for each, file and library formats, scripting and plugin interfaces, threading, and rendering. Everything here is a proposal pending the user's decision; the functional documents do not depend on a particular choice except where they link here.
+WHAT: Proposes the technical architecture for CutSense: layers and components, the technology options with a recommendation for each, file and library formats, scripting and plugin interfaces, threading, and rendering. Everything here is a proposal pending the user's decision; the functional documents do not depend on a particular choice except where they link here.
 HOW: A layered design keeps the geometry and CAM engine free of UI code so it can be tested headless, scripted, and run from the command line. Options are compared briefly; one is recommended per topic. After the user decides, the choices are recorded in `specs/decisions/` once implemented, and this document is updated.
 
 ## Scope
@@ -20,9 +20,9 @@ Approval (document scope): proposal only; neither the choices nor implementation
 4. **Engines:** geometry kernel (curves, offsets, booleans, meshes), toolpath generators per MOP type, post processor and gcode writer ([cam-operations-common.md](cam-operations-common.md), [gcode-postprocessor.md](gcode-postprocessor.md)).
 5. **Platform:** rendering back-end, file system, threads, scripting host, plugin loader.
 
-The engines and the document model form a library with no UI dependency, driven by the UI, by scripts ([cad-scripting.md](cad-scripting.md)), and by a command-line tool (`camall --post file.camall`) used for tests and batch posting.
+The engines and the document model form a library with no UI dependency, driven by the UI, by scripts ([cad-scripting.md](cad-scripting.md)), and by a command-line tool (`cutsense --post file.cts`) used for tests and batch posting.
 
-**Acceptance:** a headless test can load a `.camall` file, generate toolpaths, post, and compare the gcode with a golden file without a display.
+**Acceptance:** a headless test can load a `.cts` file, generate toolpaths, post, and compare the gcode with a golden file without a display.
 
 **Rationale:** a single-process, UI-bound design would make long calculations block the UI; the layering is the cheapest way to meet the non-functional expectations in [product-overview.md](product-overview.md) and to make every acceptance scenario ([acceptance-scenarios.md](acceptance-scenarios.md)) automatable.
 
@@ -48,9 +48,9 @@ The engines and the document model form a library with no UI dependency, driven 
 
 ### [P] Native file and library formats
 
-**Description:** Proposal: JSON (UTF-8) for `.camall`, libraries, and configuration, with a `formatVersion`, stable key order, and fixed number formatting so files diff cleanly and saves are deterministic ([document-model.md](document-model.md)). Post processors are a plain-text sectioned format `.campp` (`[Section]` headings with code definitions, macros as written in [gcode-postprocessor.md](gcode-postprocessor.md)), because their content is multi-line text that JSON would obscure. Alternatives: XML (verbose), TOML or YAML (weaker tooling), a binary format (not human-readable; rejected by [document-model.md](document-model.md)). Large mesh data may be stored in a sidecar or inline base64 chunk; the choice is made when the first surface is implemented.
+**Description:** Proposal: JSON (UTF-8) for `.cts`, libraries, and configuration, with a `formatVersion`, stable key order, and fixed number formatting so files diff cleanly and saves are deterministic ([document-model.md](document-model.md)). Post processors are a plain-text sectioned format `.campp` (`[Section]` headings with code definitions, macros as written in [gcode-postprocessor.md](gcode-postprocessor.md)), because their content is multi-line text that JSON would obscure. Alternatives: XML (verbose), TOML or YAML (weaker tooling), a binary format (not human-readable; rejected by [document-model.md](document-model.md)). Large mesh data may be stored in a sidecar or inline base64 chunk; the choice is made when the first surface is implemented.
 
-**Acceptance:** a `.camall` file round trips through load and save byte-identically; unknown properties survive a round trip.
+**Acceptance:** a `.cts` file round trips through load and save byte-identically; unknown properties survive a round trip.
 
 ### [P] Scripting language and plugin interface
 

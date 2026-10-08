@@ -5,7 +5,7 @@ HOW: A post processor is a text definition made of sections. Each section is lit
 
 ## Scope
 
-Post processor structure, macros, and management. The file format is a CamAll-owned text format (proposed in [platform-architecture.md](platform-architecture.md)), extension `.campp`; CamAll does not load the reference product's post processor files. Shipped samples (P1): generic (default), Mach3, LinuxCNC, Fanuc-style, Mach3 with simulator stock macros; (P3): Mach3-Turn, Mach3-Turn-CV, LinuxCNC-Turn, RotaryX, RotaryY.
+Post processor structure, macros, and management. The file format is a CutSense-owned text format (proposed in [platform-architecture.md](platform-architecture.md)), extension `.campp`; CutSense does not load the reference product's post processor files. Shipped samples (P1): generic (default), Mach3, LinuxCNC, Fanuc-style, Mach3 with simulator stock macros; (P3): Mach3-Turn, Mach3-Turn-CV, LinuxCNC-Turn, RotaryX, RotaryY.
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 
@@ -102,7 +102,7 @@ Implemented (P1 part, remaining parts not built): [gcode-output.md](../implement
 | `$cbfile.header`, `$cbfile.footer`, `$cbfile.name` | the Custom File Header and Footer and the drawing Name |
 | `$check(x,y,z)` | inserts moves to reach x,y,z if the tool is elsewhere, via the clearance plane and plunge feeds |
 | `$clearance` | rapid to the clearance plane |
-| `$cuttercomp(off\|L\|R)` | cutter comp code (CamAll does not compute compensation) |
+| `$cuttercomp(off\|L\|R)` | cutter comp code (CutSense does not compute compensation) |
 | `$date` | current date and time stamp |
 | `$distancemode` | distance mode code (always absolute) |
 | `$endrewind`, `$repeat`, `$stop` | codes of the respective M code sections |
@@ -133,5 +133,5 @@ Implemented (P1 part, remaining parts not built): [gcode-output.md](../implement
 
 ## Open Questions
 
-- The reference describes `$stock_z` only as "minus Z of the lower-left corner"; CamAll defines it as Stock Size Z minus Stock Surface, matching the reference example (thickness 12.7 gives 12.7).
+- The reference describes `$stock_z` only as "minus Z of the lower-left corner"; CutSense defines it as Stock Size Z minus Stock Surface, matching the reference example (thickness 12.7 gives 12.7).
 - Incremental distance mode is not supported by the reference output; kept out of scope.

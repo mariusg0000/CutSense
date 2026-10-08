@@ -8,7 +8,7 @@ An external LLM agent must edit the open document live while the user keeps work
 
 ## Changes Made
 
-- MCP server over loopback HTTP in `CamAll.App`, tools in `CamAll.Core/Agent`, stable IDs for parts, MOPs and layers, a snapshot diff, `AgentPolicy`, an Agent panel. See [platform-agent-mcp.md](../implemented/platform-agent-mcp.md).
+- MCP server over loopback HTTP in `CutSense.App`, tools in `CutSense.Core/Agent`, stable IDs for parts, MOPs and layers, a snapshot diff, `AgentPolicy`, an Agent panel. See [platform-agent-mcp.md](../implemented/platform-agent-mcp.md).
 
 ## Decisions And Rationale
 

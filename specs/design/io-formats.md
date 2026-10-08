@@ -1,6 +1,6 @@
 # File input and output formats
 
-WHAT: Defines which file types CamAll opens, imports, and exports, how files are dispatched by extension, drag and drop and command-line opening, and the rules each format follows.
+WHAT: Defines which file types CutSense opens, imports, and exports, how files are dispatched by extension, drag and drop and command-line opening, and the rules each format follows.
 HOW: Every importer converts to the entity model of [cad-entities.md](cad-entities.md) or [cad-surface-bitmap.md](cad-surface-bitmap.md); every exporter reads only visible geometry from the same model. The native format is owned by [document-model.md](document-model.md); this document owns everything else. Unknown extensions fall back to the gcode reader.
 
 ## Scope
@@ -21,7 +21,7 @@ Implemented (P1 part, remaining parts not built): [document-session.md](../imple
 
 | Extension | Result | Phase |
 |---|---|---|
-| `.camall` | native drawing replaces the current one | P1 |
+| `.cts` | native drawing replaces the current one | P1 |
 | `.dxf` | new drawing from DXF geometry | P1 |
 | `.stl`, `.3ds`, `.raw` | new drawing with a surface entity | P2 |
 | `.stp`, `.step` | new drawing with surface entities | P2 |
@@ -37,13 +37,13 @@ Opening a non-native file applies the Drawing Template's format and properties (
 
 ### [ ] Command-line and associations
 
-**Description:** (P1) Files passed on the command line are opened at start. The installer, or on request the command Tools - Set file associations ([utilities-tools.md](utilities-tools.md)), registers `.camall` with the running installation so a double click opens it. Folder paths with spaces and relative paths are accepted.
+**Description:** (P1) Files passed on the command line are opened at start. The installer, or on request the command Tools - Set file associations ([utilities-tools.md](utilities-tools.md)), registers `.cts` with the running installation so a double click opens it. Folder paths with spaces and relative paths are accepted.
 
-**Acceptance:** `camall drawing.camall` starts and shows the drawing; a path with spaces opens correctly.
+**Acceptance:** `cutsense drawing.cts` starts and shows the drawing; a path with spaces opens correctly.
 
 ### [ ] DXF import
 
-**Description:** (P1) Reads ASCII DXF up to the AutoCAD 2000 level. Supported entity types become CamAll entities: LINE to line, ARC and CIRCLE to arc and circle, LWPOLYLINE and POLYLINE (2D, with bulge) to polyline, POINT to point, SPLINE to spline (P1: 2D; 3D splines P2), TEXT and MTEXT to text, INSERT (blocks) expanded in place including rotation, scale, and nested blocks, 3DFACE and polyface/polygon meshes to surface (P2), HATCH boundaries to polylines (P2). DXF layers become layers with name and colour; the colour index maps to a colour value. Units: the DXF `$INSUNITS` header sets the drawing units when the new drawing has none set by the template; otherwise a dialog asks only when the units differ from the template. Entities of unsupported types are skipped and counted in one message.
+**Description:** (P1) Reads ASCII DXF up to the AutoCAD 2000 level. Supported entity types become CutSense entities: LINE to line, ARC and CIRCLE to arc and circle, LWPOLYLINE and POLYLINE (2D, with bulge) to polyline, POINT to point, SPLINE to spline (P1: 2D; 3D splines P2), TEXT and MTEXT to text, INSERT (blocks) expanded in place including rotation, scale, and nested blocks, 3DFACE and polyface/polygon meshes to surface (P2), HATCH boundaries to polylines (P2). DXF layers become layers with name and colour; the colour index maps to a colour value. Units: the DXF `$INSUNITS` header sets the drawing units when the new drawing has none set by the template; otherwise a dialog asks only when the units differ from the template. Entities of unsupported types are skipped and counted in one message.
 
 **Acceptance:** a DXF with a rotated block insertion shows the block rotated; a polyline with a bulge segment shows an arc segment; skipped unsupported entities are counted in the message window.
 
@@ -81,7 +81,7 @@ Opening a non-native file applies the Drawing Template's format and properties (
 
 ### [~] Gerber and drill import
 
-**Description:** (P2) RS-274X Gerber (`.gbr` and the usual PCB layer extensions) is imported as polylines and regions, one CamAll layer per Gerber file/layer. Excellon drill files import as point lists on a layer. Four configuration options control processing ([config-system.md](config-system.md)): **Gerber - Flatten** (flatten all layers into a single unioned layer), **Gerber - Subtract Layers** (clear polarity layers are subtracted from previous layers), **Gerber - Union Layers** (union all shapes in each layer), **Gerber - Union Traces** (union each trace; if false, traces stay as line and arc sections). Aperture shapes (circle, rectangle, obround, polygon) and regions are supported; macro apertures are P3.
+**Description:** (P2) RS-274X Gerber (`.gbr` and the usual PCB layer extensions) is imported as polylines and regions, one CutSense layer per Gerber file/layer. Excellon drill files import as point lists on a layer. Four configuration options control processing ([config-system.md](config-system.md)): **Gerber - Flatten** (flatten all layers into a single unioned layer), **Gerber - Subtract Layers** (clear polarity layers are subtracted from previous layers), **Gerber - Union Layers** (union all shapes in each layer), **Gerber - Union Traces** (union each trace; if false, traces stay as line and arc sections). Aperture shapes (circle, rectangle, obround, polygon) and regions are supported; macro apertures are P3.
 
 **Acceptance:** a two-layer Gerber with Union Traces off keeps line and arc sections; with Flatten on, exactly one layer results.
 
