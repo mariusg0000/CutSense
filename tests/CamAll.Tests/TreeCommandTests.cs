@@ -190,3 +190,33 @@ public class TreeCommandTests
         Assert.Equal(5, LastList(ws).Points.Count);
     }
 }
+
+public class TabCommandTests
+{
+    [Fact]
+    public void AddRemoveClear_SwitchToManualAndUndo()
+    {
+        var ws = new Workspace();
+        ws.New(Units.Mm);
+        var c = new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 20 };
+        ws.AddEntity(c);
+        var mop = ws.AddMop(MopType.Profile, new[] { c });
+        TabCommands.Add(ws, mop, new Point3(10, 0, 0));
+        TabCommands.Add(ws, mop, new Point3(-10, 0, 0));
+        Assert.Equal(2, mop.TabPoints.Count);
+        Assert.Equal("Manual", mop.Properties.Get(MopProp.TabMethod).Value);
+        Assert.False(TabCommands.Remove(ws, mop, new Point3(0, 10, 0), 1));
+        Assert.True(TabCommands.Remove(ws, mop, new Point3(10.3, 0, 0), 1));
+        Assert.Single(mop.TabPoints);
+        ws.UndoLast();
+        Assert.Equal(2, mop.TabPoints.Count);
+        TabCommands.Autocalc(ws, mop);
+        Assert.Empty(mop.TabPoints);
+        Assert.Equal("Automatic", mop.Properties.Get(MopProp.TabMethod).Value);
+        ws.UndoLast();
+        ws.UndoLast();
+        ws.UndoLast();
+        Assert.Empty(mop.TabPoints);
+        Assert.Equal(PropState.Default, mop.Properties.Get(MopProp.TabMethod).State);
+    }
+}

@@ -137,7 +137,8 @@ public partial class MainWindow
             "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
             new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
-        yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode");
+        yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
+            new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"));
         yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
         yield return new Sub("_Help", "help.about");
     }
@@ -218,6 +219,7 @@ public partial class MainWindow
                      "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "-",
                      new Sub("Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse"),
                      new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce"),
+                     new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
                      new Sub("View", "view.fit", "view.reset", "view.xy", "view.xz", "view.yz"),
                  })
         {
