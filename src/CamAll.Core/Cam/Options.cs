@@ -22,4 +22,12 @@ public enum DrillingMethod { CannedCycle, SpiralMill_CW, SpiralMill_CCW, CustomS
 
 public enum FlatBottomClearing { None, SameTool }
 
+public enum Profile3DMethod { WaterlineRough, WaterlineFinish, Horizontal, Vertical }
+
+public enum StartCorner { LowerLeft, LowerRight, UpperLeft, UpperRight }
+
+public enum RoughingFinishing { Roughing, Finishing }
+
+public enum BoundaryMethod { ShapeOutline, BoundingBox }
+
 public enum InlayMode { None, Female, Male }

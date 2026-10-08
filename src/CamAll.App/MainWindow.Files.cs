@@ -107,7 +107,7 @@ public partial class MainWindow
         var surfaces = MeshFiles.Read(path, warnings);
         if (surfaces.Count == 0) throw new InvalidOperationException("The file holds no triangles.");
         var drawing = new Drawing(Path.GetFileNameWithoutExtension(path)) { Units = _options.DrawingUnits };
-        foreach (var s in surfaces) drawing.ActiveLayer.Entities.Add(s);
+        foreach (var s in surfaces) drawing.AddEntity(s);
         _ws.Adopt(drawing);
         foreach (var w in warnings) _ws.Log(Severity.Warning, w);
         _ws.Log(Severity.Info, $"Opened {path}: {surfaces.Sum(s => s.TriangleCount)} triangles.", null, 2);

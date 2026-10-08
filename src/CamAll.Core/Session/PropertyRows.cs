@@ -249,6 +249,8 @@ public static class PropertyRows
         [MopProp.RegionFillStyle] = typeof(RegionFillStyle), [MopProp.DrillingMethod] = typeof(DrillingMethod),
         [MopProp.FlatBottomClearing] = typeof(FlatBottomClearing), [MopProp.InlayMode] = typeof(InlayMode),
         [MopProp.ToolProfile] = typeof(ToolProfile),
+        [MopProp.Profile3DMethod] = typeof(Profile3DMethod), [MopProp.StartCorner] = typeof(StartCorner),
+        [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.BoundaryMethod] = typeof(BoundaryMethod),
     };
 
     internal static readonly Dictionary<string, string[]> TextChoices = new()
@@ -280,6 +282,8 @@ public static class PropertyRows
         _ when name.StartsWith("Custom") => "Custom gcode",
         MopProp.DrillingMethod or MopProp.HoleDiameter or MopProp.PeckDistance or MopProp.RetractHeight or MopProp.Dwell or MopProp.SpiralFlatBase or MopProp.DrillLeadOut or MopProp.DrillLeadOutLength => "Drilling",
         MopProp.FlatBottomClearing or MopProp.FlatClearingStepOver or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
+        MopProp.Profile3DMethod or MopProp.Resolution or MopProp.StartCorner or MopProp.ScanlineGradientThreshold or MopProp.RoughingFinishing => "3D Profile",
+        MopProp.BoundaryMethod or MopProp.BoundaryMargin => "Boundary",
         _ => "Cutting",
     };
 

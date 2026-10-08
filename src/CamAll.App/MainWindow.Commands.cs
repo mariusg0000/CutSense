@@ -96,7 +96,7 @@ public partial class MainWindow
         foreach (var type in Enum.GetValues<MopType>())
         {
             var t = type;
-            Def("mop." + t, t == MopType.VCarve ? "V-Carve" : t.ToString(), null, () => AddMop(t));
+            Def("mop." + t, t switch { MopType.VCarve => "V-Carve", MopType.Profile3D => "3D Profile", _ => t.ToString() }, null, () => AddMop(t));
         }
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
         Def("mach.produce", "Produce Gcode", "Ctrl+W", () => _ = ProduceGcode(null, null));
@@ -139,7 +139,7 @@ public partial class MainWindow
             "-", "info.measure");
         yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
             new Sub("Surface", "surf.mesh"), new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
-        yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
+        yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
             new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"));
         yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
         yield return new Sub("_Help", "help.about");
@@ -220,7 +220,7 @@ public partial class MainWindow
                  {
                      "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "-",
                      new Sub("Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse"),
-                     new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "-", "mach.generate", "mach.produce"),
+                     new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "-", "mach.generate", "mach.produce"),
                      new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
                      new Sub("View", "view.fit", "view.reset", "view.xy", "view.xz", "view.yz"),
                  })
@@ -304,6 +304,7 @@ public partial class MainWindow
         Btn("mop.Engrave", "Engrave");
         Btn("mop.Drill", "Drill");
         Btn("mop.VCarve", "V-Carve");
+        Btn("mop.Profile3D", "3D Profile");
         return new ScrollViewer { Content = bar, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 

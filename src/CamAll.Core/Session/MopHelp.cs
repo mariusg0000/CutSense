@@ -71,6 +71,13 @@ public static class MopHelp
         [MopProp.InlayMode] = "None, Female (the pocket) or Male (the plug) of an inlay pair.",
         [MopProp.InlayMargin] = "Extra depth margin of an inlay.",
         [MopProp.InlayGap] = "Gap between inlay plug and pocket.",
+        [MopProp.Profile3DMethod] = "WaterlineRough, WaterlineFinish, Horizontal or Vertical scanlines.",
+        [MopProp.Resolution] = "Distance between height tests along a scanline and grid cell size, as a fraction of the tool diameter.",
+        [MopProp.StartCorner] = "Corner where scanning starts.",
+        [MopProp.ScanlineGradientThreshold] = "Scanline segments steeper than this angle in degrees are not cut; 90 cuts everything.",
+        [MopProp.RoughingFinishing] = "Roughing cuts at every depth increment; Finishing only the final surface.",
+        [MopProp.BoundaryMethod] = "ShapeOutline limits scanlines to the model footprint; BoundingBox covers its rectangle.",
+        [MopProp.BoundaryMargin] = "Extends the boundary by this distance.",
         [MopProp.CustomMopHeader] = "Gcode written before the MOP.",
         [MopProp.CustomMopFooter] = "Gcode written after the MOP.",
     };

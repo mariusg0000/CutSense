@@ -26,7 +26,7 @@ public sealed class Stock
     public bool IsDefined => SizeX != 0 || SizeY != 0 || SizeZ != 0;
 }
 
-public enum MopType { Profile, Pocket, Drill, Engrave, VCarve }
+public enum MopType { Profile, Pocket, Drill, Engrave, VCarve, Profile3D }
 
 /// <summary>How I and J of an arc are written (gcode-output.md): Default defers to the post processor.</summary>
 public enum ArcCenterMode { Default, Absolute, IncrementalCP1, IncrementalP1C, IncrementalCP2, IncrementalP2C }

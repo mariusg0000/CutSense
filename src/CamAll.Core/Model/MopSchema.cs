@@ -71,6 +71,13 @@ public static class MopProp
     public const string InlayMode = nameof(InlayMode);
     public const string InlayMargin = nameof(InlayMargin);
     public const string InlayGap = nameof(InlayGap);
+    public const string Profile3DMethod = nameof(Profile3DMethod);
+    public const string Resolution = nameof(Resolution);
+    public const string StartCorner = nameof(StartCorner);
+    public const string ScanlineGradientThreshold = nameof(ScanlineGradientThreshold);
+    public const string RoughingFinishing = nameof(RoughingFinishing);
+    public const string BoundaryMethod = nameof(BoundaryMethod);
+    public const string BoundaryMargin = nameof(BoundaryMargin);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -78,15 +85,15 @@ public static class MopProp
 [Flags]
 public enum MopTypes
 {
-    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16,
-    All = Profile | Pocket | Drill | Engrave | VCarve,
+    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16, Profile3D = 32,
+    All = Profile | Pocket | Drill | Engrave | VCarve | Profile3D,
 }
 
 public sealed record PropDef(string Name, object Default, MopTypes Types);
 
 public static class MopSchema
 {
-    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve;
+    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve, S = MopTypes.Profile3D;
 
     public static readonly IReadOnlyList<PropDef> All = new PropDef[]
     {
@@ -98,8 +105,8 @@ public static class MopSchema
         new(MopProp.FinalDepthIncrement, 0.0, P | K | E),
         new(MopProp.CutFeedrate, 400.0, MopTypes.All),
         new(MopProp.PlungeFeedrate, 200.0, MopTypes.All),
-        new(MopProp.StepoverFeedrate, 400.0, P | K | V),
-        new(MopProp.StepOver, 0.4, P | K),
+        new(MopProp.StepoverFeedrate, 400.0, P | K | V | S),
+        new(MopProp.StepOver, 0.4, P | K | S),
         new(MopProp.CutOrdering, "DepthFirst", P | K),
         new(MopProp.CutWidth, 0.0, P),
         new(MopProp.InsideOutside, "Outside", P),
@@ -107,7 +114,7 @@ public static class MopSchema
         new(MopProp.MillingDirection, "Climb", P | K),
         new(MopProp.CollisionDetection, false, P | K),
         new(MopProp.MaxCrossoverDistance, 0.2, MopTypes.All),
-        new(MopProp.RoughingClearance, 0.0, P | K | D | E),
+        new(MopProp.RoughingClearance, 0.0, P | K | D | E | S),
         new(MopProp.OptimisationMode, "New", MopTypes.All),
         new(MopProp.VelocityMode, "Default", MopTypes.All),
         new(MopProp.SpindleDirection, "CW", MopTypes.All),
@@ -135,7 +142,7 @@ public static class MopSchema
         new(MopProp.TabUseLeadIns, false, P),
         new(MopProp.FinishStepover, 0.0, K),
         new(MopProp.FinishStepoverAtTargetDepth, false, K),
-        new(MopProp.RegionFillStyle, "OutsideOffsets", K),
+        new(MopProp.RegionFillStyle, "OutsideOffsets", K | S),
         new(MopProp.DrillingMethod, "CannedCycle", D),
         new(MopProp.HoleDiameter, 0.0, D),
         new(MopProp.PeckDistance, 0.0, D),
@@ -152,6 +159,13 @@ public static class MopSchema
         new(MopProp.InlayMode, "None", V),
         new(MopProp.InlayMargin, 5.0, V),
         new(MopProp.InlayGap, 0.1, V),
+        new(MopProp.Profile3DMethod, "WaterlineRough", S),
+        new(MopProp.Resolution, 0.25, S),
+        new(MopProp.StartCorner, "LowerLeft", S),
+        new(MopProp.ScanlineGradientThreshold, 90.0, S),
+        new(MopProp.RoughingFinishing, "Roughing", S),
+        new(MopProp.BoundaryMethod, "BoundingBox", S),
+        new(MopProp.BoundaryMargin, 0.0, S),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };
@@ -162,7 +176,7 @@ public static class MopSchema
 
     public static MopTypes Flag(MopType type) => type switch
     {
-        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, _ => V,
+        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, MopType.VCarve => V, _ => S,
     };
 
     public static IEnumerable<PropDef> For(MopType type) => All.Where(d => (d.Types & Flag(type)) != 0);
