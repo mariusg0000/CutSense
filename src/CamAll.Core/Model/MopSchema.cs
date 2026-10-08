@@ -78,6 +78,9 @@ public static class MopProp
     public const string RoughingFinishing = nameof(RoughingFinishing);
     public const string BoundaryMethod = nameof(BoundaryMethod);
     public const string BoundaryMargin = nameof(BoundaryMargin);
+    public const string SideProfileMethod = nameof(SideProfileMethod);
+    public const string SideProfileValue = nameof(SideProfileValue);
+    public const string AdjustCutWidth = nameof(AdjustCutWidth);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -166,6 +169,9 @@ public static class MopSchema
         new(MopProp.RoughingFinishing, "Roughing", S),
         new(MopProp.BoundaryMethod, "BoundingBox", S),
         new(MopProp.BoundaryMargin, 0.0, S),
+        new(MopProp.SideProfileMethod, "None", P),
+        new(MopProp.SideProfileValue, 0.0, P),
+        new(MopProp.AdjustCutWidth, false, P),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };

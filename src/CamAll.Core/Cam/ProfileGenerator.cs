@@ -47,34 +47,50 @@ public static class ProfileGenerator
         }
         var tabPoints = Tabs.Plan(sources, tabs, ctx.Mop.TabPoints, tolerance);
 
-        var contours = new List<Contour>();
-        for (var index = 0; index < sources.Count; index++)
+        // `extra` widens every offset; the side profile sets it per depth level.
+        List<Contour> Build(double extra)
         {
-            var shape = sources[index];
-            foreach (var offset in offsets)
+            var built = new List<Contour>();
+            for (var index = 0; index < sources.Count; index++)
             {
-                var found = shape.Closed
-                    ? Shapes2D.Offset(new[] { shape }, inside ? -offset : offset, tolerance)
-                    : Shapes2D.SideOffset(shape, inside ? offset : -offset, tolerance);
-                if (found.Count == 0) path.Warnings.Add($"{ctx.Mop.Name}: no toolpath for a shape at offset {offset}.");
-                foreach (var f in found)
+                var shape = sources[index];
+                foreach (var offset in offsets.Select(o => o + extra))
                 {
-                    var oriented = f.Closed ? Orient(f, direction == MillingDirection.Conventional ? inside : !inside) : f;
-                    if (overcut && inside && shape.Closed && f.Closed && offset == offsets[^1]) oriented = Overcut(oriented, shape, offset, tolerance);
-                    var centers = tabPoints.TryGetValue(index, out var points)
-                        ? points.Select(p => oriented.Project(p, tolerance).Length).ToList()
-                        : new List<double>();
-                    if (oriented.Closed && centers.Count > 0)
-                        (oriented, centers) = Tabs.RestartOutsideTabs(oriented, centers, tabs, diameter, path.Warnings);
-                    contours.Add(new Contour(oriented, centers));
+                    var found = shape.Closed
+                        ? Shapes2D.Offset(new[] { shape }, inside ? -offset : offset, tolerance)
+                        : Shapes2D.SideOffset(shape, inside ? offset : -offset, tolerance);
+                    if (found.Count == 0) path.Warnings.Add($"{ctx.Mop.Name}: no toolpath for a shape at offset {offset}.");
+                    foreach (var f in found)
+                    {
+                        var oriented = f.Closed ? Orient(f, direction == MillingDirection.Conventional ? inside : !inside) : f;
+                        if (overcut && inside && shape.Closed && f.Closed && offset == offsets[^1] + extra) oriented = Overcut(oriented, shape, offset, tolerance);
+                        var centers = tabPoints.TryGetValue(index, out var points)
+                            ? points.Select(p => oriented.Project(p, tolerance).Length).ToList()
+                            : new List<double>();
+                        if (oriented.Closed && centers.Count > 0)
+                            (oriented, centers) = Tabs.RestartOutsideTabs(oriented, centers, tabs, diameter, path.Warnings);
+                        built.Add(new Contour(oriented, centers));
+                    }
                 }
             }
+            return built;
         }
-        if (contours.Count == 0) return path;
 
         var surface = ctx.GetDouble(MopProp.StockSurface);
         var levels = DepthLevels.Compute(surface, ctx.GetDouble(MopProp.TargetDepth),
             ctx.GetDouble(MopProp.DepthIncrement), ctx.GetDouble(MopProp.FinalDepthIncrement), path.Warnings);
+        var side = ctx.GetEnum<SideProfileMethod>(MopProp.SideProfileMethod);
+        var sideValue = ctx.GetDouble(MopProp.SideProfileValue);
+        var shaped = side != SideProfileMethod.None && sideValue != 0;
+        List<List<Contour>>? perLevel = null;
+        if (shaped)
+        {
+            if (ctx.GetBool(MopProp.AdjustCutWidth)) path.Warnings.Add("Side Profile: Adjust Cut Width is not supported; only the calculated profile is cut.");
+            if (levels.Count == 1) path.Warnings.Add("Side Profile: a Depth Increment above 0 is needed to cut a shaped side.");
+            perLevel = levels.Select(z => Build(SideProfile.Offset(side, sideValue, surface - z))).ToList();
+        }
+        var contours = perLevel is null ? Build(0) : perLevel.SelectMany(c => c).ToList();
+        if (contours.Count == 0) return path;
         var leadIn = LeadSettings.ReadIn(ctx);
         if (tabs.Method != TabMethod.None && leadIn.Type == LeadMoveType.Spiral)
         {
@@ -87,8 +103,15 @@ public static class ProfileGenerator
 
         var job = new Job(writer, levels, surface, inside, direction, leadIn, leadOut, tabs, tabTop, diameter, path.Warnings);
 
-        if (ctx.GetEnum<OptimisationMode>(MopProp.OptimisationMode) != OptimisationMode.None)
-            contours = Order(contours, ctx.Mop.StartPoint);
+        var optimise = ctx.GetEnum<OptimisationMode>(MopProp.OptimisationMode) != OptimisationMode.None;
+        if (perLevel is not null)
+        {
+            for (var l = 0; l < levels.Count; l++)
+                foreach (var contour in optimise && perLevel[l].Count > 0 ? Order(perLevel[l], ctx.Mop.StartPoint) : perLevel[l]) Cut(job, contour, l);
+            writer.Retract();
+            return path;
+        }
+        if (optimise) contours = Order(contours, ctx.Mop.StartPoint);
 
         if (ctx.GetEnum<CutOrdering>(MopProp.CutOrdering) == CutOrdering.DepthFirst)
         {

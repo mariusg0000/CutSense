@@ -78,6 +78,9 @@ public static class MopHelp
         [MopProp.RoughingFinishing] = "Roughing cuts at every depth increment; Finishing only the final surface.",
         [MopProp.BoundaryMethod] = "ShapeOutline limits scanlines to the model footprint; BoundingBox covers its rectangle.",
         [MopProp.BoundaryMargin] = "Extends the boundary by this distance.",
+        [MopProp.SideProfileMethod] = "None, Slope (angle from vertical), ConvexRadius or ConcaveRadius contour of the side.",
+        [MopProp.SideProfileValue] = "Angle in degrees or radius of the side profile; the sign reverses the effect.",
+        [MopProp.AdjustCutWidth] = "Also machine the stock above the profile (not supported yet).",
         [MopProp.CustomMopHeader] = "Gcode written before the MOP.",
         [MopProp.CustomMopFooter] = "Gcode written after the MOP.",
     };
