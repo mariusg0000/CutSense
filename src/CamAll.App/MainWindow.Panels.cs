@@ -76,6 +76,8 @@ public partial class MainWindow
         DockPanel.SetDock(output, Dock.Bottom);
         viewColumn.Children.Add(output);
         viewColumn.Children.Add(viewHost);
+        viewColumn.Children.Add(BuildSimPanel());
+        _viewColumnView = viewHost;
         Place(viewColumn, 3);
 
         Place(_inspSplitter, 4);

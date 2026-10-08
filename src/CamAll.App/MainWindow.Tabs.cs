@@ -16,6 +16,7 @@ public partial class MainWindow
 {
     private readonly string?[] _lastCommand = new string?[Workspaces.Length];
     private readonly List<ToggleButton> _stripTabs = new(), _railTabs = new();
+    private readonly List<ToggleButton> _stripSim = new(), _railSim = new();
     private readonly List<Button> _activeTools = new();
     private readonly List<TextBlock> _activeToolTexts = new();
     private readonly List<ContentControl> _activeToolIcons = new();
@@ -51,13 +52,14 @@ public partial class MainWindow
         return b;
     }
 
-    /// <summary>Placeholder for the postponed simulator; always disabled.</summary>
-    private static ToggleButton SimButton(bool rail)
+    private ToggleButton SimButton(bool rail)
     {
-        var b = new ToggleButton { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Focusable = false, IsEnabled = false };
+        var b = new ToggleButton { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Focusable = false };
         b.Classes.Add("subtle");
         b.Content = rail ? Icons.Of("ws.sim", 22) : Stacked(Icons.Of("ws.sim", 20), "Sim");
-        ToolTip.SetTip(b, "Simulator (not available yet)");
+        ToolTip.SetTip(b, "Simulate (Ctrl+D4)");
+        b.Click += (_, _) => { if (_simMode) LeaveSimulator(); else Run("sim.open"); UpdateTabs(); };
+        (rail ? _railSim : _stripSim).Add(b);
         return b;
     }
 
@@ -94,9 +96,10 @@ public partial class MainWindow
         if (_stripTabs.Count == 0) return; // the header is built before the body
         for (var i = 0; i < Workspaces.Length; i++)
         {
-            _stripTabs[i].IsChecked = i == _workspace;
-            _railTabs[i].IsChecked = i == _workspace;
+            _stripTabs[i].IsChecked = i == _workspace && !_simMode;
+            _railTabs[i].IsChecked = i == _workspace && !_simMode;
         }
+        foreach (var b in _stripSim.Concat(_railSim)) b.IsChecked = _simMode;
         var id = _lastCommand[_workspace];
         var cmd = id is null ? null : _cmds[id];
         var tip = "Active Tool: " + (cmd?.Title ?? "None");

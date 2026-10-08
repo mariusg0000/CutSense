@@ -148,6 +148,7 @@ public partial class MainWindow
         DefinePluginCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
         Def("mach.produce", "Produce Gcode", "Ctrl+W", () => _ = ProduceGcode(null, null));
+        DefineSimulatorCommands();
         Def("mach.editGcode", "Edit Gcode", null, () => _ = EditGcode());
 
         // Tools / Help

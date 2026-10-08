@@ -284,6 +284,7 @@ public partial class MainWindow
 
     private void SetWorkspace(int index)
     {
+        LeaveSimulator();
         _workspace = index;
         _view.Locked = CadLocked;
         if (CadLocked && _view.Tool is not null) _view.EndTool();

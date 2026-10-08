@@ -36,7 +36,7 @@ OpenGL in a dedicated Simulate tab, with free and axis-snapped camera rotation a
 - Camera: trackball orbit, pan, zoom to cursor, axis views with transition, Ctrl 15 degree snap.
 - Verify: build; run the app; screenshot of a simulated part from several views.
 
-### T4 App: Simulate tab and playback  [ ]
+### T4 App: Simulate tab and playback  [X]
 - Simulate tab/workspace next to the existing tabs; command in the menu and Ctrl+K search.
 - Playback bar (play/pause, speed, slider, step forward/back), gcode list with current line highlight, tool info, resolution setting, messages (undefined stock, missing tool).
 - Verify: run with a test document containing profile, pocket, drill and v-carve MOPs; check playback, step back, axis views; screenshot.
@@ -62,3 +62,4 @@ T1 -> T2 -> T3 -> T4 -> T5. Design spec written before T1.
 - T1: cycles are opt-in via `expandCycles` because `NcFileTests.FirstUnknownLineIsReportedOnce` expects G81 to warn in the NC File MOP.
 - T2: BullNose is simulated as a flat end mill (tool data has no corner radius).
 - T3: SimulatorCamera is orthographic; SimulatorView takes a MaterialSimulator (`Simulator`), `Refresh()` after AdvanceTo, `GoTo(SimView)`. Verified with a scratch harness (iso/front/top views, rotate, step forward/back, red rapid, tool). Needs a transparent Render fill to receive pointer events.
+- T4: `MainWindow.Simulator.cs`: Sim tab toggle / `sim.open` command (Ctrl+D 4); gcode produced in memory, interpreted with expandCycles; playback timer, slider, step, speed, resolution, view buttons, gcode list. Verified on a profile+pocket+drill+vcarve document (play, step back/forward, Top view, rapid-through-material red). Full suite 635 pass.
