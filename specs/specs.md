@@ -79,10 +79,12 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
+- [ ] [ui-theme.md](design/ui-theme.md) — Themes Dark, Warm and Cool, semantic colour tokens, control styling, icons, dialogs, and ergonomics rules.
+  Keywords: theme, dark, warm, cool, tokens, contrast, styling, icons, dialogs, ergonomics
 - [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
   Keywords: viewport, rotate, pan, zoom, planes, selection, snapping, toolpaths, filter, printing
-- [~] [ui-workspace.md](design/ui-workspace.md) — Main window, trees, property grid, menus, toolbar, messages, shortcuts, localisation, and help.
-  Keywords: workspace, trees, property-grid, menus, toolbar, messages, shortcuts, localisation, help, layout
+- [~] [ui-workspace.md](design/ui-workspace.md) — Main window shell, workspaces, command search, Browser, Libraries, Inspector, status bar, messages, and shortcuts.
+  Keywords: workspace, shell, workspaces, search, browser, inspector, menus, messages, shortcuts, layout
 
 ### Utilities
 

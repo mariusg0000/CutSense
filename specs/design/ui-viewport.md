@@ -5,7 +5,7 @@ HOW: One 3D scene shows entities, stock, toolpaths and helper markers; the defau
 
 ## Scope
 
-Rendering of document content and the mouse and keyboard rules of the view. Display colours and grid settings are configuration items in [config-system.md](config-system.md). Rendering back-end choice is in [platform-architecture.md](platform-architecture.md).
+Rendering of document content and the mouse and keyboard rules of the view. Display colours come from the view tokens of the active theme ([ui-theme.md](ui-theme.md)) unless overridden in [config-system.md](config-system.md), which also holds the grid settings. The floating view controls and the command HUD are placed by [ui-workspace.md](ui-workspace.md). Rendering back-end choice is in [platform-architecture.md](platform-architecture.md).
 
 Approval (document scope): specification approved 2026-10-07; implementation not approved.
 

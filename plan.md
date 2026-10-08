@@ -164,3 +164,37 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T22 | Specify | done |
 
 Source coverage matrix of the specification task: `plan-specs-archive.md`.
+
+## UI redesign (before the rest of P2/P3)
+
+Status: specs written 2026-10-08 ([ui-workspace](specs/design/ui-workspace.md) rewritten, [ui-theme](specs/design/ui-theme.md) new, theme overrides in [config-system](specs/design/config-system.md)). P2/P3 work is paused until U7 is done (user instruction 2026-10-08). Implementation needs a go on this section.
+
+Scope: `src/CamAll.App` rebuilt around the new shell; Core changes only for the `Theme` option, nullable view colour overrides, and persisted panel state (`Options`). Rendering and picking logic of the viewport stay; only its colour source changes. Development status: the settings file format changes directly, no migration.
+
+Verification for every U task: build, the full test suite (360+ tests stay green), Xvfb screenshots of each theme at 1280 x 820 and 1024 x 700, and a manual flow (draw rectangle, Profile, Generate, Produce gcode) through the new controls. Core changes get unit tests.
+
+| # | Task | Specs | Deliverable | Verification |
+|---|------|-------|-------------|--------------|
+| U1 | Theme system | ui-theme (Themes, Semantic colour tokens), config-system (Theme, overrides) | `Options.Theme`, view colour options nullable (null = theme); three token dictionaries (Dark, Warm, Cool) and a theme service that swaps them at runtime and sets the base variant; viewport, message colours and grid read tokens; all colour literals in App removed | unit test: option round-trip and override resolution; contrast check of each token pair (test computing WCAG ratios); screenshots per theme |
+| U2 | Control styles and icons | ui-theme (Control styling, Icons) | shared styles for all control kinds (states, radii, density, focus ring, splitters, typography); embedded icon set (path geometries, MDI Apache-2.0 notice) and an icon id on every command of the command table | screenshots of a style sample in each theme; every command has an icon (unit test over the command table) |
+| U3 | Shell and command search | ui-workspace (Main window layout, Workspaces, Command search, Menus, Keyboard shortcuts) | custom title bar (app menu, undo/redo/save, document name, search field, theme switch); workspace tabs Design/Machining/Output with grouped labelled buttons and overflow; command catalogue regrouped by workspace; Ctrl+K search popup with ranking and recent commands; old menu bar and toolbar removed; Ctrl+N, Ctrl+K, Ctrl+1..3 | unit test of the search ranking/filter (pure function); shortcut table has no duplicates (test); screenshots at both sizes, overflow visible at 1024 |
+| U4 | Panels and Inspector | ui-workspace (Browser, Libraries, Inspector, Status bar) | activity rail; Browser (icons, swatches, eye toggles, filter, drag reorder, rename); Libraries panel replacing the System tab; Inspector (header, search, collapsible sections, Value marker and reset, inherited-style hint, inline error, multi-selection common rows, help area); segmented status bar with snap and units toggles, zoom, busy indicator; panel widths/states persisted | unit tests for row filtering and multi-selection merge (Core PropertyRows); persistence round-trip; screenshots |
+| U5 | View overlays and HUD | ui-workspace (Main window layout 5, Command interaction model), ui-viewport | floating drawing palette, view controls (fit, planes, perspective, grid, axis, toolpaths, stock), command HUD with prompt, coordinate field, Finish/Cancel; typing coordinates directly into the view | manual: polyline closed by C, by first point, Enter; Esc during rotate; HUD only while a command runs |
+| U6 | Messages, notifications, dialogs | ui-workspace (Messages and notifications), ui-theme (Dialogs, Ergonomics rules) | Messages panel (icons, filter, copy, clear), toasts, rail badge; common dialog frame applied to every dialog; Enter/Esc rules; focus returns to the view | manual: generation error shows toast and badge; every dialog checked in each theme |
+| U7 | Acceptance and specify | ui-workspace, ui-theme acceptance | ergonomics pass (scenario 1 with default window, keyboard-only navigation), cleanup; Implemented doc `ui-shell.md` replacing the layout part of `ui-config-app.md`, Design marks, decision record (theme tokens, workspaces), index, project-context | specs checks; full tests; screenshot set |
+
+Dependencies: U1 -> U2 -> U3 -> U4 -> U5 -> U6 -> U7. One commit per task.
+
+Progress:
+
+| # | Task | Status |
+|---|------|--------|
+| U1 | Theme system | not started |
+| U2 | Control styles and icons | not started |
+| U3 | Shell and command search | not started |
+| U4 | Panels and Inspector | not started |
+| U5 | View overlays and HUD | not started |
+| U6 | Messages, notifications, dialogs | not started |
+| U7 | Acceptance and specify | not started |
+
+After U7: resume P2 (Bitmap entity, Mold, Back face, boundary extras, Gerber/Excellon, STEP, shaded view, printing, calculator, P2 Implemented docs), then P3.

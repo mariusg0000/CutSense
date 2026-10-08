@@ -1,24 +1,21 @@
 # Active Task
 
-Status: completed (P1 delivered; see specs/implemented)
+Status: planned (awaiting go on implementation)
 
 ## Task
-Implement phase P1 of CamAll (C# / .NET 8, Avalonia, OpenGL, Clipper2) from `specs/design/`. The previous task (specifications) is completed; its plan is archived in `plan-specs-archive.md`.
+UI redesign of CamAll: modern, ergonomic shell with three themes (Dark, Warm, Cool). P2/P3 work is paused until it is done (user, 2026-10-08).
 
 ## Class and plan
-- Class: feature / architectural change, full Workflow (Implement, Test, Specify). Design is done and approved as specification.
-- Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22), approved. Decisions: D1 SDK installed per user (done), D2 git initialised, commit after each task, D3 engine first, UI at M7.
+- Class: feature / architectural change, full Workflow.
+- Design: `specs/design/ui-workspace.md` (rewritten), `specs/design/ui-theme.md` (new), theme overrides in `specs/design/config-system.md`.
+- Plan: `plan.md`, section "UI redesign", tasks U1 to U7, one commit per task.
 
 ## Workflow stage
-Implement/Test per task; Specify at milestone end. T0 to T22 done.
+Design written; implementation not started.
 
 ## Resources
-- Subagents: none yet.
-- Environment: .NET SDK 10.0.401 in `~/.dotnet` (PATH export needed per shell); git repo on branch main; 16 cores, x86_64 Linux. Solution file is `CamAll.slnx`.
+- Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99 with `/tmp/claude-1000/gui/start.sh` and `shot.sh`.
+- Subagents: none.
 
 ## Next action
-T21 acceptance scenarios 1-5 and 9 end to end (headless golden files, Xvfb screenshots), packaging script, warning cleanup, toolpath view filter, direction arrows/tab rendering. T20 done (no check-for-new-version, no WorkerThreads: engine is single-threaded).
-
-## T21 progress (usage limit reached)
-- Done: TreeCommands, PointCommands, TreeCommandTests, AcceptanceTests (scenarios 2-5, 9), tree context menu, F2 rename, MOP clipboard, Paste format (Shift+Ctrl+V), Draw - Point List menu. Verified under Xvfb.
-- Left: Draw - Point List dialog run not GUI-checked; MOP drag reorder (context Move up/down exist); toolpath view filter extras, direction/tab/start markers; packaging script; warning cleanup; T22 Specify (Implemented docs, decisions, specs.md, project-context "Current state").
+On go: U1 theme system.
