@@ -43,7 +43,7 @@ public partial class MainWindow
                 _ws.Log(Severity.Warning, $"{ShortcutFile.FileName}: '{wanted}' of '{id}' is not a key gesture; default kept.");
             }
         }
-        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, parsed, run, enabled, check);
+        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(Translations.T(title), parsed, run, enabled, check);
     }
 
     private Dictionary<string, string> _shortcuts = new();
@@ -179,7 +179,7 @@ public partial class MainWindow
 
     private MenuItem ToMenuItem(Sub sub)
     {
-        var item = new MenuItem { Header = sub.Title };
+        var item = new MenuItem { Header = Translations.T(sub.Title) };
         item.SubmenuOpened += (_, _) => RefreshMenu(item.Items);
         foreach (var entry in sub.Items)
         {

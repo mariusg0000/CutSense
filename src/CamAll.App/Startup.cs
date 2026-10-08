@@ -26,6 +26,7 @@ public static class Startup
         var options = Options.Load(settingsPath, out var problem);
         var ws = new Workspace(folder);
         Apply(ws, options);
+        if (Translations.Load(folder.Root, options.Language) is { } missing) ws.Log(Severity.Warning, missing);
         ws.New(options.DrawingUnits);
         if (problem is not null) ws.Log(Severity.Warning, problem);
         return new AppState(ws, options, settingsPath);

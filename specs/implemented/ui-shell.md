@@ -18,6 +18,8 @@ Replaces the layout part of [ui-config-app.md](ui-config-app.md) (menu bar, tool
 - **Messages:** panel with severity toggles, Copy, Clear; toasts for warnings (6 s) and errors (until closed, max 4); rail badge counts unread errors and warnings.
 - **Dialogs:** `Dialogs.Frame` gives every dialog the same layout; Enter runs the primary button (not in multi-line fields), Esc cancels.
 
+- **Localisation:** the `Language` option (restart) selects `translations/<Language>.json` in the system folder, an object {English text: translation}; command titles, menu and group names use it, missing keys or files fall back to English with a message. The Download Translations command is not delivered (no network access). `src/CamAll.Core/Session/Translations.cs`.
+
 ## Integration and Constraints
 
 - Core has no UI dependency: palette, command search, property rows (filter, multi-selection merge) and options are unit tested; the window itself is verified by Xvfb screenshots.

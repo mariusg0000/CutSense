@@ -266,7 +266,7 @@ public partial class MainWindow
 
     private Button DropButton(Sub sub)
     {
-        var b = new Button { Content = Labelled(Icons.Of("app.more", 20), sub.Title) };
+        var b = new Button { Content = Labelled(Icons.Of("app.more", 20), Translations.T(sub.Title)) };
         b.Classes.Add("subtle");
         var flyout = new MenuFlyout();
         var holder = ToMenuItem(sub);
@@ -309,7 +309,7 @@ public partial class MainWindow
             var cmd = _cmds[id];
             button.IsEnabled = cmd.Enabled?.Invoke() ?? true;
             if (button is not ToggleButton toggle) continue;
-            toggle.IsChecked = cmd.Checked is not null ? cmd.Checked() : _view.Tool?.Name == cmd.Title;
+            toggle.IsChecked = cmd.Checked is not null ? cmd.Checked() : (_view.Tool is { } t && Translations.T(t.Name) == cmd.Title);
         }
         if (_theme.SelectedIndex != (int)_options.Theme) _theme.SelectedIndex = (int)_options.Theme;
     }

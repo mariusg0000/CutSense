@@ -157,7 +157,7 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 **Acceptance:** each shortcut performs its action when the drawing view has focus; there are no duplicate bindings.
 
-### [ ] Localisation
+### [~] Localisation
 
 **Description:** (P3) UI language selectable in configuration; translation files are separate from the program and can be updated from a download command in the Tools menu; a restart applies the change. English is always available.
 

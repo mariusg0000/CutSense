@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P3-7 committed (462 tests pass). Next: P3-8 localisation (see plan.md). One commit per task, compact between tasks.
+P3-8 committed (464 tests pass). Next: P3-9 specify (see plan.md). One commit per task, compact between tasks.

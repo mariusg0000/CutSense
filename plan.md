@@ -232,7 +232,7 @@ P3 (each task: design check in specs/design, code, tests, commit; compact betwee
 - P3-5 [done] Scripting: C# script entity via Roslyn, drawing/layer scripts, Script commands (gaps in implemented/cad-scripting.md).
 - P3-6 [done] Plugins: .NET assemblies with menu commands (MOP types not delivered).
 - P3-7 [done] User-remappable shortcuts via shortcuts.json (no in-app editor).
-- P3-8 Localisation.
+- P3-8 [done] Localisation: Language option, translations/<Language>.json (English text as key), applied to command and menu titles (download command not delivered).
 - P3-9 Specify: Implemented documents, Design marks, index, project-context.
 
 ### U3 notes (deviations, for the U7 report)

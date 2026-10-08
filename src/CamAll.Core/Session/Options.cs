@@ -63,6 +63,9 @@ public sealed class Options
     [Option("Display", "Colour theme of the application: Dark, Warm or Cool.")]
     public Theme Theme { get; set; } = Theme.Dark;
 
+    [Option("Display", "Language of the user interface: English or the name of a file in the translations folder of the system folder; applied at the next start.")]
+    public string Language { get; set; } = "English";
+
     [Option("Display", "Background colour of the drawing view; empty uses the theme colour (so for the other view colours below).")]
     public Rgb? ViewBackgroundColor { get; set; }
 
