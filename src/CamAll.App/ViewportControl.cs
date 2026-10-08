@@ -682,16 +682,23 @@ public sealed class ViewportControl : Control
                     index++;
                     if (Filter is { } f && !f.Shows(index)) continue;
                     var diameter = drawing.ShowCutWidths && Camera.IsTopView ? CutDiameter(part, mop) : 0;
+                    var followDiameter = diameter > 0 && path.FollowUp is not null ? FollowUpDiameter(part, mop) : 0;
                     var widths = new StreamGeometry();
+                    var followWidths = new StreamGeometry();
                     var highlight = Filter is { Highlight: true, MaxIndex: var max } && max == index;
                     var lineCtx = highlight ? currentCtx : feedCtx;
                     var curveCtx = highlight ? currentCtx : arcCtx;
                     var arrowDone = false;
-                    using (var widthCtx = widths.Open())
+                    using (var mainCtx = widths.Open())
+                    using (var followCtx = followWidths.Open())
                     {
                         Point3? at = null;
+                        var moveNo = 0;
                         foreach (var m in path.FollowUp is null ? path.Moves : path.Moves.Concat(path.FollowUp.Moves))
                         {
+                            // The V-Carve flat clearing (FollowUp) is cut by its own tool, so its width differs.
+                            var widthCtx = moveNo++ < path.Moves.Count ? mainCtx : followCtx;
+                            var width = widthCtx == mainCtx ? diameter : followDiameter;
                             if (at is { } from)
                             {
                                 switch (m.Type)
@@ -706,7 +713,7 @@ public sealed class ViewportControl : Control
                                         lineCtx.LineTo(Screen(m.End));
                                         lineCtx.EndFigure(false);
                                         if (!arrowDone) { arrowDone = true; Arrow(lineCtx, Screen(from), Screen(m.End)); }
-                                        if (diameter > 0)
+                                        if (width > 0)
                                         {
                                             widthCtx.BeginFigure(Screen(from), false);
                                             widthCtx.LineTo(Screen(m.End));
@@ -719,7 +726,7 @@ public sealed class ViewportControl : Control
                                         foreach (var p in pts) curveCtx.LineTo(Screen(p));
                                         curveCtx.EndFigure(false);
                                         if (!arrowDone) { arrowDone = true; Arrow(curveCtx, Screen(from), Screen(pts[0])); }
-                                        if (diameter > 0)
+                                        if (width > 0)
                                         {
                                             widthCtx.BeginFigure(Screen(from), false);
                                             foreach (var p in pts) widthCtx.LineTo(Screen(p));
@@ -736,8 +743,9 @@ public sealed class ViewportControl : Control
                             if (m.Type != MoveType.Script) at = m.End;
                         }
                     }
-                    if (diameter > 0)
-                        widthBatches.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewCutWidth", 70)), Math.Max(diameter * Camera.Scale, 1), null, PenLineCap.Round, PenLineJoin.Round), widths));
+                    foreach (var (d, g) in new[] { (diameter, widths), (followDiameter, followWidths) })
+                        if (d > 0)
+                            widthBatches.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewCutWidth", 70)), Math.Max(d * Camera.Scale, 1), null, PenLineCap.Round, PenLineJoin.Round), g));
                 }
         }
         _scene.AddRange(widthBatches);
@@ -798,6 +806,12 @@ public sealed class ViewportControl : Control
     {
         var ctx = _ws.ContextFor(part, mop);
         return ctx.ResolveTool(_ws.ToolsFor(ctx)).Diameter;
+    }
+
+    private double FollowUpDiameter(Part part, Mop mop)
+    {
+        var ctx = _ws.ContextFor(part, mop);
+        return ctx.ResolveTool(_ws.ToolsFor(ctx), MopProp.FlatClearingTool).Entry?.Diameter ?? 0;
     }
 
     private static List<Point3> ArcPoints(Point3 from, Move m, double step)

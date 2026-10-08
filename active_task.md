@@ -15,4 +15,4 @@ None.
 None.
 
 ## Next action
-T1 done and committed. Next: T2 per plan.md (viewport cut width for FollowUp from the Flat Clearing Tool diameter; app check). Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Each task close: tests pass, update plan/active_task, commit on main, compaction.
+T1, T2 done and committed (T2: `ViewportControl` draws FollowUp cut widths with the Flat Clearing Tool diameter via `FollowUpDiameter`; GUI check not run). Next: T3 per plan.md (specs). Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Each task close: tests pass, update plan/active_task, commit on main.

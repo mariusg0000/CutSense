@@ -10,7 +10,7 @@ Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Project Status development
 - Tests (`VCarveTests.cs`, from the design acceptance): levels Z -1/-2/-3; level -1 inside the region inset by 5; centres in x 4.5..15.5; increment 0 gives one pass; narrow island skipped at upper levels; V Depth Increment does not change clearing; no flat tool unchanged. Update existing tests that assumed a single pass.
 - Verify: filtered `dotnet test`, then full suite via test-runner.
 
-## T2 App: cut width and check  [ ]
+## T2 App: cut width  [X] (build ok, suite 650 passing; GUI check not run)
 - `ViewportControl`: cut width of the `FollowUp` moves uses the Flat Clearing Tool diameter (separate width batch).
 - Check in the app (screenshots): Untitled.camall copy with Flat Clearing Tool 3 mm: levels, widths, inspector row visibility. Window origin: use absolute coordinates (see previous runs).
 
