@@ -181,6 +181,19 @@ public static class PropertyRows
                 Pick<HorizontalAlign>(ws, "Text", "Horizontal Alignment", "Left, Center or Right of the Location.", () => x.HorizontalAlignment, v => x.HorizontalAlignment = v),
                 Pick<VerticalAlign>(ws, "Text", "Vertical Alignment", "Top, Center or Bottom (the baseline) of the Location.", () => x.VerticalAlignment, v => x.VerticalAlignment = v),
             },
+            BitmapEntity x => new[]
+            {
+                Str(ws, "Bitmap", "Source File", "Image file; stored relative to the drawing file when possible.", () => x.Source, v => x.Source = v),
+                Spot(ws, "Geometry", "Position", "Lower left corner of the image.", () => x.Position, v => x.Position = v),
+                Num(ws, "Geometry", "Width", "Size along X; the aspect ratio is kept.", () => x.Width, v => { if (x.Width > 0) x.Height *= v / x.Width; x.Width = v; }),
+                Num(ws, "Geometry", "Height", "Size along Y; the aspect ratio is kept.", () => x.Height, v => { if (x.Height > 0) x.Width *= v / x.Height; x.Height = v; }),
+                Num(ws, "Bitmap", "Threshold", "Brightness from 0 (black) to 1 (white) that decides if a pixel is set.", () => x.Threshold, v => x.Threshold = v),
+                Flag(ws, "Bitmap", "Invert", "True traces lighter pixels, false traces darker pixels.", () => x.Invert, v => x.Invert = v),
+                Flag(ws, "Bitmap", "Smoothing", "True simplifies the pixel outline; false keeps the raw edges.", () => x.Smoothing, v => x.Smoothing = v),
+                Num(ws, "Bitmap", "Smooth Pixels", "Maximum error in pixels of the simplified outline.", () => x.SmoothPixels, v => x.SmoothPixels = v),
+                Flag(ws, "Bitmap", "Display Bitmap", "Show the image.", () => x.DisplayBitmap, v => x.DisplayBitmap = v),
+                Flag(ws, "Bitmap", "Display Vectors", "Show the traced outlines.", () => x.DisplayVectors, v => x.DisplayVectors = v),
+            },
             RegionEntity x => new[] { Info("Geometry", "Holes", "Number of inner outlines.", () => x.Holes.Count.ToString()) },
             SplineEntity x => new[]
             {

@@ -88,6 +88,10 @@ public static class DrawingFile
                 o["degree"] = x.Degree;
                 o["knots"] = new JsonArray(x.Knots.Select(v => (JsonNode)v).ToArray());
                 break;
+            case BitmapEntity x:
+                o["source"] = x.Source; o["position"] = Pt(x.Position); o["width"] = x.Width; o["height"] = x.Height;
+                o["threshold"] = x.Threshold; o["invert"] = x.Invert; o["smoothing"] = x.Smoothing; o["smoothPixels"] = x.SmoothPixels;
+                o["displayBitmap"] = x.DisplayBitmap; o["displayVectors"] = x.DisplayVectors; break;
             default: throw new NotSupportedException(e.GetType().Name);
         }
         return Merge(e.Extra, o);
@@ -203,6 +207,14 @@ public static class DrawingFile
                     e = x;
                     break;
                 }
+            case "Bitmap":
+                e = new BitmapEntity
+                {
+                    Source = Str(o, "source", ""), Position = ReadPt(o, "position"), Width = Num(o, "width", 0), Height = Num(o, "height", 0),
+                    Threshold = Num(o, "threshold", 0.5), Invert = Bool(o, "invert", false), Smoothing = Bool(o, "smoothing", true),
+                    SmoothPixels = Num(o, "smoothPixels", 2), DisplayBitmap = Bool(o, "displayBitmap", true), DisplayVectors = Bool(o, "displayVectors", true),
+                };
+                break;
             default: throw new FileFormatException($"Unknown entity type '{type}'.");
         }
         e.Id = id;

@@ -95,6 +95,7 @@ public partial class MainWindow
         Tool("draw.arc", "Arc", "A", () => new ArcTool(_ws));
         Tool("draw.spline", "Spline", null, () => new SplineTool(_ws));
         Tool("draw.line", "Line", null, () => new LineTool(_ws));
+        Def("draw.bitmap", "Bitmap...", null, () => _ = InsertBitmap());
         Tool("draw.ellipse", "Ellipse", null, () => new EllipseTool(_ws));
         Def("draw.repeat", "Repeat Commands", null, () => _options.RepeatCommands = !_options.RepeatCommands, null, () => _options.RepeatCommands);
 

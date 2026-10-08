@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-UI redesign finished (U1..U7 committed). Next: P2 remainder per plan.md backlog (P2-1 Bitmap entity first), then P3. Each task gets its own plan section, commit and compaction.
+P2-1 Bitmap entity committed (395 tests pass). Next: P2-2 3D Profile extras (plan.md backlog), then P2-3..P2-7, then P3. Each task gets its own plan section, commit and compaction.

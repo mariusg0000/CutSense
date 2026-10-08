@@ -179,6 +179,7 @@ public sealed class Workspace
     {
         path ??= FilePath ?? throw new InvalidOperationException("The drawing has no file name yet.");
         if (path != FilePath) Drawing.Name = Path.GetFileNameWithoutExtension(path);
+        foreach (var b in Drawing.AllEntities.OfType<BitmapEntity>()) b.Rebase(Path.GetDirectoryName(Path.GetFullPath(path)));
         DrawingFile.Save(Drawing, path, Backups);
         FilePath = path;
         Dirty = false;
@@ -197,6 +198,7 @@ public sealed class Workspace
     {
         Drawing = drawing;
         FilePath = path;
+        foreach (var b in drawing.AllEntities.OfType<BitmapEntity>()) b.BaseDirectory = path is null ? null : Path.GetDirectoryName(Path.GetFullPath(path));
         Undo.Clear();
         Toolpaths.Clear();
         _selection.Clear();
@@ -243,6 +245,16 @@ public sealed class Workspace
         Dirty = true;
         Revision++;
         Changed?.Invoke();
+    }
+
+    /// <summary>Adds a bitmap entity linked to the image at `path` (relative to the drawing file when it has one).</summary>
+    public BitmapEntity InsertBitmap(string path)
+    {
+        var bitmap = BitmapEntity.Create(Path.GetFullPath(path));
+        bitmap.Rebase(FilePath is null ? null : Path.GetDirectoryName(Path.GetFullPath(FilePath)));
+        AddEntity(bitmap);
+        Select(new[] { bitmap });
+        return bitmap;
     }
 
     public void AddEntity(Entity entity, Layer? layer = null)

@@ -62,6 +62,17 @@ public partial class MainWindow
     private async Task<string?> PickImage(string title) => await Dialogs.OpenFile(this, title,
         ("Images", "*.png"), ("JPEG", "*.jpg"), ("Bitmap", "*.bmp"), ("GIF", "*.gif"), ("TIFF", "*.tif"), ("All files", "*"));
 
+    private async Task InsertBitmap()
+    {
+        var path = await PickImage("Insert bitmap");
+        if (path is null) return;
+        Guard(() =>
+        {
+            var bitmap = _ws.InsertBitmap(path);
+            return $"{bitmap.Label} inserted; {bitmap.Vectors().Count} outlines traced.";
+        });
+    }
+
     private async Task FromBitmap()
     {
         var path = await PickImage("Surface from bitmap");

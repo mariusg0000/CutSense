@@ -389,9 +389,40 @@ public sealed class ViewportControl : Control
         if (key != _cameraKey) { _cameraKey = key; _sceneDirty = true; }
 
         context.FillRectangle(new SolidColorBrush(Col("ViewBackground")), new Rect(Bounds.Size));
+        DrawBitmaps(context);
         if (_sceneDirty) Rebuild();
         foreach (var b in _scene) context.DrawGeometry(null, b.Pen, b.Geometry);
         DrawOverlay(context);
+    }
+
+    private readonly Dictionary<BitmapEntity, (string Key, Avalonia.Media.Imaging.Bitmap? Image)> _images = new();
+
+    // The image is mapped to the screen through three projected corners, so it follows any view orientation.
+    private void DrawBitmaps(DrawingContext context)
+    {
+        foreach (var e in _ws.Drawing.Layers.Where(l => l.Visible).SelectMany(l => l.Entities).OfType<BitmapEntity>())
+        {
+            if (!e.DisplayBitmap) continue;
+            var path = e.FullPath;
+            var key = File.Exists(path) ? path + File.GetLastWriteTimeUtc(path).Ticks : "";
+            if (!_images.TryGetValue(e, out var cached) || cached.Key != key)
+            {
+                cached.Image?.Dispose();
+                Avalonia.Media.Imaging.Bitmap? image = null;
+                try { if (key != "") image = new Avalonia.Media.Imaging.Bitmap(path); }
+                catch (Exception ex) when (ex is IOException or ArgumentException or NotSupportedException) { }
+                _images[e] = cached = (key, image);
+            }
+            if (cached.Image is not { } bmp || e.Width <= 0 || e.Height <= 0) continue;
+            Point Corner(double dx, double dy) => Screen(e.Transform.Transform(new Point3(e.Position.X + dx, e.Position.Y + dy, e.Position.Z)));
+            Point topLeft = Corner(0, e.Height), topRight = Corner(e.Width, e.Height), bottomLeft = Corner(0, 0);
+            var ux = (topRight.X - topLeft.X) / bmp.PixelSize.Width;
+            var uy = (topRight.Y - topLeft.Y) / bmp.PixelSize.Width;
+            var vx = (bottomLeft.X - topLeft.X) / bmp.PixelSize.Height;
+            var vy = (bottomLeft.Y - topLeft.Y) / bmp.PixelSize.Height;
+            using (context.PushTransform(new Matrix(ux, uy, vx, vy, topLeft.X, topLeft.Y)))
+                context.DrawImage(bmp, new Rect(0, 0, bmp.PixelSize.Width, bmp.PixelSize.Height));
+        }
     }
 
     private void Rebuild()
@@ -461,6 +492,7 @@ public sealed class ViewportControl : Control
                         }
                     continue;
                 }
+                if (e is BitmapEntity { DisplayVectors: false }) continue;
                 if (!_flat.TryGetValue(e, out var shapes))
                     _flat[e] = shapes = EntityConvert.ToPolylines(e, tolerance).Select(p => p.Flatten(tolerance).ToArray()).ToList();
                 foreach (var pts in shapes)

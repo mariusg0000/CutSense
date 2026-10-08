@@ -21,6 +21,7 @@ public static class EntityConvert
             RectangleEntity x => new List<Polyline> { x.ToPolyline() },
             RegionEntity x => x.Holes.Prepend(x.Outer).Select(Copy).ToList(),
             TextEntity x => TextOutline.Convert(x, tolerance),
+            BitmapEntity x => x.Vectors(),
             SplineEntity x when x.ControlPoints.Count >= 2 => new List<Polyline> { FromPoints(x.Flatten(tolerance), closed: false) },
             _ => new List<Polyline>(),
         };

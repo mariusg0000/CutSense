@@ -216,7 +216,7 @@ Known gaps of the delivered P2 part (to be closed or recorded as limits in `spec
 - Earlier P1 items still open: tab dragging in the view, Pocket collision detection, Inner/Outer Tab Scale, Corner Overcut, toolpath filter extras and direction/tab/start markers.
 
 P2 remainder, in this order:
-- P2-1 Bitmap entity (vectorization by threshold/invert/smoothing, relative path, convert to polylines).
+- P2-1 [done] Bitmap entity: BitmapEntity, BitmapTrace (pixel outlines, Douglas-Peucker for Smoothing instead of a spline fit), relative path via Workspace.InsertBitmap/Save, Draw - Bitmap command, image drawn in the viewport. Gaps for P2-7: vectorization runs on the UI thread without progress/cancel; Smoothing is a simplified polyline, not a spline.
 - P2-2 3D Profile extras: Back face, Mold, Clip Area, boundary options (Selected Shapes, taper), BullNose cutter, true ShapeOutline.
 - P2-3 Shaded surface view with backface culling.
 - P2-4 Gerber and Excellon import.

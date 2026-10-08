@@ -76,6 +76,10 @@ public static class EntityTransform
                     HorizontalAlignment = x.HorizontalAlignment, VerticalAlignment = x.VerticalAlignment, Transform = total,
                 };
                 break;
+            case BitmapEntity x:
+                result = x.Duplicate();
+                result.Transform = total;
+                break;
             default:
                 throw new NotSupportedException($"Entity type {e.TypeName} cannot be transformed.");
         }
@@ -148,6 +152,9 @@ public static class EntityTransform
                     CharSpace = x.CharSpace, LineSpace = x.LineSpace, Location = x.Location,
                     HorizontalAlignment = x.HorizontalAlignment, VerticalAlignment = x.VerticalAlignment,
                 };
+                break;
+            case BitmapEntity x:
+                r = x.Duplicate();
                 break;
             default:
                 throw new NotSupportedException($"Entity type {e.TypeName} cannot be copied.");
