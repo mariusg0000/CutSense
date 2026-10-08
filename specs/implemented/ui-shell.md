@@ -21,7 +21,7 @@ Replaces the layout part of [ui-config-app.md](ui-config-app.md) (menu bar, tool
 ## Integration and Constraints
 
 - Core has no UI dependency: palette, command search, property rows (filter, multi-selection merge) and options are unit tested; the window itself is verified by Xvfb screenshots.
-- Limits: header is a row inside the window with native decorations; overflow collapses whole groups; search has no synonyms; the Libraries tree has no icons and Materials/Machine Definitions are empty reserved nodes; Ctrl+Tab focus toggle, F1 help, drag reorder of Browser nodes beyond MOPs and shortcut remapping are not delivered; the busy indicator reflects the debounce, not generation (which is synchronous).
+- Limits: header is a row inside the window with native decorations; overflow collapses whole groups; search has no synonyms; the Libraries tree has no icons and Materials/Machine Definitions are empty reserved nodes; Ctrl+Tab focus toggle, F1 help, drag reorder of Browser nodes beyond MOPs and an in-app shortcut editor are not delivered (remapping is by editing `shortcuts.json` in the system folder, written by Save Shortcuts File, applied at start; `src/CamAll.Core/Session/ShortcutFile.cs`); the busy indicator reflects the debounce, not generation (which is synchronous).
 - Under Xvfb without a window manager dialogs need `xdotool windowfocus` to receive keys.
 
 ## References

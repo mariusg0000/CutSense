@@ -116,7 +116,7 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 ### [~] Keyboard shortcuts
 
-**Description:** (P1) Defaults (all user-remappable in P3). Shortcuts are shown in tooltips, menus, and command search results.
+**Description:** (P1) Defaults. (P3) User remapping: `shortcuts.json` in the system folder maps command ids to gestures ("" removes one); the command *Save Shortcuts File* writes the current table as a starting point; changes apply at the next start; unusable or duplicate entries are reported and the default is kept. Shortcuts are shown in tooltips, menus, and command search results.
 
 | Key | Action |
 |-----|--------|

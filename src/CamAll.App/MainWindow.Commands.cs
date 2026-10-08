@@ -28,14 +28,48 @@ public partial class MainWindow
 
     private void Def(string id, string title, string? gesture, Action run, Func<bool>? enabled = null, Func<bool>? check = null)
     {
+        var parsed = ParseGesture(id, gesture);
+        if (_shortcuts.TryGetValue(id, out var wanted))
+        {
+            try
+            {
+                var user = wanted == "" ? null : KeyGesture.Parse(wanted);
+                if (user is not null && _cmds.FirstOrDefault(kv => kv.Key != id && user.Equals(kv.Value.Gesture)) is { Key: { } taken })
+                    _ws.Log(Severity.Warning, $"{ShortcutFile.FileName}: {wanted} of '{id}' is already used by '{taken}'; default kept.");
+                else parsed = user;
+            }
+            catch (Exception e) when (e is ArgumentException or FormatException)
+            {
+                _ws.Log(Severity.Warning, $"{ShortcutFile.FileName}: '{wanted}' of '{id}' is not a key gesture; default kept.");
+            }
+        }
+        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, parsed, run, enabled, check);
+    }
+
+    private Dictionary<string, string> _shortcuts = new();
+
+    private KeyGesture? ParseGesture(string id, string? gesture)
+    {
         var parsed = gesture is null ? null : KeyGesture.Parse(gesture);
         if (parsed is not null && _cmds.FirstOrDefault(kv => kv.Key != id && parsed.Equals(kv.Value.Gesture)) is { Key: { } other })
             throw new InvalidOperationException($"Shortcut {gesture} of '{id}' is already used by '{other}'.");
-        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, parsed, run, enabled, check);
+        return parsed;
+    }
+
+    private void SaveShortcuts()
+    {
+        if (_ws.System is null) return;
+        var path = ShortcutFile.Save(_ws.System.Root, _cmds.Select(kv => KeyValuePair.Create(kv.Key, kv.Value.Gesture?.ToString() ?? "")));
+        _ws.Log(Severity.Info, $"Shortcuts written to {path}. Edit it and restart to apply.");
     }
 
     private void BuildCommands()
     {
+        if (_ws.System is not null)
+        {
+            _shortcuts = ShortcutFile.Load(_ws.System.Root, out var problem);
+            if (problem is not null) _ws.Log(Severity.Warning, problem);
+        }
         var d = () => _ws.Drawing;
         void Tool(string id, string title, string? key, Func<DrawTool> make) => Def(id, title, key, () => StartDraw(make));
 
@@ -117,6 +151,7 @@ public partial class MainWindow
 
         // Tools / Help
         DefineToolsCommands();
+        Def("tools.shortcuts", "Save Shortcuts File", null, SaveShortcuts);
         Def("tools.clearMessages", "Clear Messages", null, ClearMessages);
         Def("help.about", "About", null, () => _ = Dialogs.Info(this, "About CamAll", "CamAll\nA CAD/CAM application that turns 2D/3D geometry into CNC gcode."));
     }
