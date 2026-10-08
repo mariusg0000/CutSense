@@ -41,7 +41,7 @@ OpenGL in a dedicated Simulate tab, with free and axis-snapped camera rotation a
 - Playback bar (play/pause, speed, slider, step forward/back), gcode list with current line highlight, tool info, resolution setting, messages (undefined stock, missing tool).
 - Verify: run with a test document containing profile, pocket, drill and v-carve MOPs; check playback, step back, axis views; screenshot.
 
-### T5 Specs  [ ]
+### T5 Specs  [X]
 - `specs/design/cam-simulator.md` (recorded after the go, before T1).
 - `specs/implemented/cam-simulator.md`; decision record (OpenGL for simulator only, 2.5D heightmap); update `specs/specs.md` and `specs/project-context.md`.
 

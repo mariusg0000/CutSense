@@ -28,7 +28,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [~] [cam-ncfile-backplot.md](design/cam-ncfile-backplot.md) — NC File operation that includes and displays external gcode and converts its toolpaths to geometry.
   Keywords: ncfile, backplot, gcode, interpreter, toolpath, geometry, import, arcs, distance, inclusion
-- [ ] [cam-simulator.md](design/cam-simulator.md) — Material removal simulation on a 2.5D heightmap with OpenGL view, camera control and animated playback.
+- [X] [cam-simulator.md](design/cam-simulator.md) — Material removal simulation on a 2.5D heightmap with OpenGL view, camera control and animated playback.
   Keywords: simulator, heightmap, stock, opengl, camera, playback, gcode, tool, removal, rotation
 - [~] [cam-nesting.md](design/cam-nesting.md) — Repeating a Part's operations at grid, iso-grid, manual, or point-list positions with output ordering and rotary use.
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, rotary, tooling
@@ -118,6 +118,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: gcode, backplot, interpreter, arcs, verbatim, polyline, bulge, nc-file, toolpath, geometry
 - [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, styles, and tool libraries, with known gaps.
   Keywords: cam, profile, pocket, drill, engrave, vcarve, styles, tools, depth, toolpath
+- [cam-simulator.md](implemented/cam-simulator.md) — Simulate tab: heightmap material removal from gcode, OpenGL view, camera, playback, with gaps.
+  Keywords: simulator, heightmap, stock, opengl, camera, playback, gcode, tool, removal, rapids
 
 ### Document
 
