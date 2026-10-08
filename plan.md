@@ -36,7 +36,7 @@ Status: APPROVED 2026-10-08 (user "go"; the user left and asked for the best dec
 | T2 | Core: groups model, persistence, group/ungroup/delete/copy rules with undo, selection expansion, tests | done |
 | T3 | Core: MOP sources by group (`GroupIds`, `SourceIds`, generators, persistence, AddMop, Inspector), tests | done |
 | T4 | App: Browser (eye on entities, Groups node, menus, selection sync), commands Group/Ungroup/Hide/Show, view selection of groups | done |
-| T5 | App: GUI verification and fixes (Design and Machining), toolbox/command search entries, icons | pending |
+| T5 | App: GUI verification and fixes (Design and Machining), toolbox/command search entries, icons | done (no changes needed) |
 | T6 | Specify: implemented docs, design marks `[X]`, index, decision record; full tests; `Status: completed` | pending |
 
 ### T0 Design
