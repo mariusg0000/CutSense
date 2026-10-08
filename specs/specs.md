@@ -117,8 +117,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Document
 
-- [document-session.md](implemented/document-session.md) — Document model, JSON file, Workspace session, undo, tree commands, MOP clipboard, and DXF exchange.
-  Keywords: document, session, workspace, undo, json, layers, parts, clipboard, dxf, tree
+- [document-session.md](implemented/document-session.md) — Document model, JSON file, Workspace session, undo, tree commands, MOP clipboard, DXF exchange, entity visibility, and groups.
+  Keywords: document, session, workspace, undo, json, layers, groups, visibility, dxf, tree
 
 ### Gcode
 

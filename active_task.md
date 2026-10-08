@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress, T6 next
+Status: completed
 
 ## Task
 Entity visibility (eye toggle on every CAD element, display-only) and entity groups (select, hide and machine a group as one unit; MOPs can reference groups).
@@ -18,5 +18,5 @@ T0..T5 done; T6 next. T5 GUI check (Xvfb) passed with no code changes: group via
 - Subagents: none.
 - `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
 
-## Next action
+## Next action (done)
 After "Continue": delete `need_compaction.md`, do T6 (specs: implemented docs, design marks [X], specs/specs.md index, decision record; full tests; Status: completed; commit). Final gestures (record in implemented doc): Group Ctrl+Shift+G, Ungroup Ctrl+Alt+G (Ctrl+G is Snap to Grid), Hide/Show Space (viewport only). Tree: Groups folder node, eye on entity/group, group node selection selects members. Tests: 493.

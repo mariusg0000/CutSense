@@ -37,7 +37,7 @@ Status: APPROVED 2026-10-08 (user "go"; the user left and asked for the best dec
 | T3 | Core: MOP sources by group (`GroupIds`, `SourceIds`, generators, persistence, AddMop, Inspector), tests | done |
 | T4 | App: Browser (eye on entities, Groups node, menus, selection sync), commands Group/Ungroup/Hide/Show, view selection of groups | done |
 | T5 | App: GUI verification and fixes (Design and Machining), toolbox/command search entries, icons | done (no changes needed) |
-| T6 | Specify: implemented docs, design marks `[X]`, index, decision record; full tests; `Status: completed` | pending |
+| T6 | Specify: implemented docs, design marks `[X]`, index, decision record; full tests; `Status: completed` | done |
 
 ### T0 Design
 - Load the `specs` skill. In `specs/design/document-model.md` add the requirements `Entity visibility` and `Groups` (progress `[ ]`, approval 2026-10-08 by "go"), with the rationale: hiding lets the user work on part of a busy drawing without deleting; hiding does not change gcode; groups let one toolpath cover a set of shapes that belong together and keep that set when shapes are added; a group is one unit for select/hide/machining.
