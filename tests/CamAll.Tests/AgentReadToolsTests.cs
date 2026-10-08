@@ -1,0 +1,220 @@
+// WHAT: Tests of the agent read tools (platform-agent-mcp.md, "Read tools with scope, filters and detail
+// levels"): each scope and detail level, filters, paging that covers every entity once, truncation.
+// HOW: A small document (two layers, a group, a Part with a Profile MOP) read through AgentSession.
+using System.Text.Json.Nodes;
+using CamAll.Core.Agent;
+using CamAll.Core.Geometry;
+using CamAll.Core.Model;
+using CamAll.Core.Session;
+using Xunit;
+
+namespace CamAll.Tests;
+
+public class AgentReadToolsTests
+{
+    private static (Workspace Ws, AgentSession S, CircleEntity Circle, RectangleEntity Rect, Mop Mop) Setup()
+    {
+        var ws = new Workspace();
+        var circle = ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(5, 5, 0), Diameter = 10 });
+        var top = ws.Drawing.AddLayer("Top");
+        var rect = ws.Drawing.AddEntity(new RectangleEntity { LowerLeft = new Point3(20, 0, 0), Width = 30, Height = 10 }, top);
+        rect.GroupId = 1;
+        ws.Drawing.Groups.Add(new EntityGroup(1, "Frame"));
+        ws.Drawing.LastGroupId = 1;
+        var mop = ws.AddMop(MopType.Profile, new Entity[] { circle });
+        var s = new AgentSession(ws, w => w());
+        ReadTools.Register(s);
+        return (ws, s, circle, rect, mop);
+    }
+
+    private static async Task<JsonObject> Call(AgentSession s, string tool, JsonObject args)
+    {
+        var r = (JsonObject)await s.CallAsync(tool, args);
+        Assert.True((string?)r["kind"] == "ok", r.ToJsonString());
+        return r;
+    }
+
+    private static JsonObject Args(string json) => JsonNode.Parse(json)!.AsObject();
+
+    [Fact]
+    public async Task GetDocument_ListsLayersGroupsPartsAndSelection()
+    {
+        var (ws, s, circle, _, mop) = Setup();
+        ws.Select(new Entity[] { circle });
+        var r = await Call(s, "get_document", new JsonObject());
+        Assert.Equal("Mm", (string?)r["units"]);
+        Assert.Equal(2, r["layers"]!.AsArray().Count);
+        Assert.Equal("group:1", (string?)r["groups"]![0]!["ref"]);
+        Assert.Equal($"mop:{mop.Id}", (string?)r["machining"]!["parts"]![0]!["mops"]![0]!["ref"]);
+        Assert.Equal("entity:1", (string?)r["selection"]![0]);
+        Assert.Equal($"layer:{ws.Drawing.ActiveLayer.Id}", (string?)r["active_layer"]);
+    }
+
+    [Theory]
+    [InlineData("document", 2)]
+    [InlineData("layer:1", 1)]
+    [InlineData("layer:2", 1)]
+    [InlineData("group:1", 1)]
+    [InlineData("mop:1", 1)]
+    [InlineData("part:1", 1)]
+    [InlineData("entity:2", 1)]
+    public async Task ListEntities_ScopeSelectsEntities(string scope, int count)
+    {
+        var (_, s, _, _, _) = Setup();
+        var r = await Call(s, "list_entities", new JsonObject { ["scope"] = scope });
+        Assert.Equal(count, (int)r["total"]!);
+        Assert.Equal(count, r["entities"]!.AsArray().Count);
+    }
+
+    [Fact]
+    public async Task ListEntities_Filters()
+    {
+        var (_, s, _, _, _) = Setup();
+        async Task<int> Total(string filters) => (int)(await Call(s, "list_entities", Args($"{{\"filters\":{filters}}}")))["total"]!;
+        Assert.Equal(1, await Total("{\"type\":\"circle\"}"));
+        Assert.Equal(2, await Total("{\"type\":[\"Circle\",\"Rectangle\"]}"));
+        Assert.Equal(1, await Total("{\"layer\":\"layer:2\"}"));
+        Assert.Equal(1, await Total("{\"group\":1}"));
+        Assert.Equal(1, await Total("{\"ids\":[2]}"));
+        Assert.Equal(1, await Total("{\"bbox\":[40,0,60,20]}"));
+        Assert.Equal(0, await Total("{\"visible\":false}"));
+    }
+
+    [Fact]
+    public async Task ListEntities_FilterHidden()
+    {
+        var (_, s, _, rect, _) = Setup();
+        rect.Visible = false;
+        var r = await Call(s, "list_entities", Args("{\"filters\":{\"visible\":false}}"));
+        Assert.Equal(1, (int)r["total"]!);
+    }
+
+    [Fact]
+    public async Task ListEntities_DetailLevels()
+    {
+        var (_, s, _, _, _) = Setup();
+        var summary = (await Call(s, "list_entities", Args("{\"filters\":{\"ids\":[2]},\"detail\":\"summary\"}")))["entities"]![0]!.AsObject();
+        Assert.Equal("entity:2", (string?)summary["ref"]);
+        Assert.Equal("Rectangle", (string?)summary["type"]);
+        Assert.Equal(30, (double)summary["width"]!);
+        Assert.Equal(20, (double)summary["bbox"]![0]!);
+        Assert.False(summary.ContainsKey("tag"));
+        var medium = (await Call(s, "list_entities", Args("{\"filters\":{\"ids\":[2]},\"detail\":\"medium\"}")))["entities"]![0]!.AsObject();
+        Assert.True(medium.ContainsKey("tag"));
+        Assert.True(medium.ContainsKey("cornerRadius"));
+    }
+
+    [Fact]
+    public async Task ListEntities_Paging_CoversEveryEntityOnce()
+    {
+        var (ws, s, _, _, _) = Setup();
+        for (var i = 0; i < 10; i++) ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(i, 0, 0), Diameter = 1 });
+        var seen = new List<string>();
+        for (var page = 1; page <= 3; page++)
+        {
+            var r = await Call(s, "list_entities", Args($"{{\"page\":{page},\"page_size\":5}}"));
+            Assert.Equal(3, (int)r["page_count"]!);
+            seen.AddRange(r["entities"]!.AsArray().Select(e => (string)e!["ref"]!));
+        }
+        Assert.Equal(12, seen.Count);
+        Assert.Equal(12, seen.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Full_TruncatesLongGeometryInListsButNotInGetObject()
+    {
+        var (ws, s, _, _, _) = Setup();
+        var line = new LineEntity();
+        for (var i = 0; i < ReadTools.MaxItems + 50; i++) line.Points.Add(new Point3(i, 0, 0));
+        ws.Drawing.AddEntity(line);
+        var listed = (await Call(s, "list_entities", Args($"{{\"filters\":{{\"ids\":[{line.Id}]}},\"detail\":\"full\"}}")))["entities"]![0]!;
+        Assert.Equal(ReadTools.MaxItems, listed["points"]!.AsArray().Count);
+        Assert.Equal(ReadTools.MaxItems + 50, (int)listed["truncated"]!["points"]!);
+        var whole = await Call(s, "get_object", Args($"{{\"ref\":\"entity:{line.Id}\",\"detail\":\"full\"}}"));
+        Assert.Equal(ReadTools.MaxItems + 50, whole["points"]!.AsArray().Count);
+        Assert.False(whole.ContainsKey("truncated"));
+        var medium = (await Call(s, "list_entities", Args($"{{\"filters\":{{\"ids\":[{line.Id}]}},\"detail\":\"medium\"}}")))["entities"]![0]!;
+        Assert.Equal(ReadTools.MaxItems + 50, (int)medium["pointsCount"]!);
+        Assert.Null(medium["points"]);
+    }
+
+    [Fact]
+    public async Task GetObject_Mop_FullShowsResolvedValuesWithOrigin()
+    {
+        var (_, s, _, _, mop) = Setup();
+        mop.Properties.SetValue(MopProp.CutFeedrate, 750.0);
+        var summary = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\"}}"));
+        Assert.Equal("Profile", (string?)summary["type"]);
+        Assert.Null(summary["properties"]);
+        var medium = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\",\"detail\":\"medium\"}}"));
+        Assert.Equal("entity:1", (string?)medium["sources"]![0]);
+        Assert.False((bool)medium["has_toolpath"]!);
+        var full = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\",\"detail\":\"full\"}}"));
+        var feed = full["properties"]![MopProp.CutFeedrate]!;
+        Assert.Equal(750, (double)feed["value"]!);
+        Assert.Equal("Value", (string?)feed["origin"]);
+        Assert.NotNull(full["properties"]![MopProp.TargetDepth]!["origin"]);
+    }
+
+    [Theory]
+    [InlineData("layer:1", "name")]
+    [InlineData("group:1", "name")]
+    [InlineData("part:1", "mops")]
+    [InlineData("machining", "parts")]
+    [InlineData("document", "units")]
+    public async Task GetObject_OtherRefs(string reference, string key)
+    {
+        var (_, s, _, _, _) = Setup();
+        foreach (var detail in new[] { "summary", "full" })
+        {
+            var r = await Call(s, "get_object", new JsonObject { ["ref"] = reference, ["detail"] = detail });
+            Assert.Equal(reference, (string?)r["ref"]);
+            Assert.True(r.ContainsKey(key), r.ToJsonString());
+        }
+    }
+
+    [Fact]
+    public async Task Library_ListAndGet()
+    {
+        var (ws, s, _, _, _) = Setup();
+        var libs = await Call(s, "list_library", Args("{\"kind\":\"tool\"}"));
+        var name = (string)libs["libraries"]![0]!["name"]!;
+        Assert.True((int)libs["libraries"]![0]!["items"]! > 0);
+        var items = await Call(s, "list_library", Args($"{{\"kind\":\"tool\",\"library\":\"{name}\"}}"));
+        var first = items["tools"]![0]!;
+        Assert.NotNull(first["diameter"]);
+        Assert.Null(first["flutes"]);
+        var toolRef = (string)first["ref"]!;
+        var full = await Call(s, "get_object", new JsonObject { ["ref"] = toolRef, ["detail"] = "full" });
+        Assert.NotNull(full["flutes"]);
+        var styles = await Call(s, "list_library", Args("{\"kind\":\"style\"}"));
+        var styleLib = (string)styles["libraries"]![0]!["name"]!;
+        var styleItems = await Call(s, "list_library", Args($"{{\"kind\":\"style\",\"library\":\"{styleLib}\",\"detail\":\"full\"}}"));
+        Assert.NotNull(styleItems["styles"]![0]!["properties"]);
+        Assert.Equal(ws.Libraries.Styles.First().Name, styleLib);
+    }
+
+    [Theory]
+    [InlineData("get_object", "{\"ref\":\"entity:99\"}")]
+    [InlineData("get_object", "{\"ref\":\"nonsense:1\"}")]
+    [InlineData("list_entities", "{\"scope\":\"layer:99\"}")]
+    [InlineData("list_entities", "{\"detail\":\"huge\"}")]
+    [InlineData("list_library", "{\"kind\":\"gcode\"}")]
+    public async Task BadRequests_AreErrors(string tool, string args)
+    {
+        var (_, s, _, _, _) = Setup();
+        var r = (JsonObject)await s.CallAsync(tool, Args(args));
+        Assert.Equal("error", (string?)r["kind"]);
+    }
+
+    [Fact]
+    public async Task Reads_DoNotChangeTheDocument()
+    {
+        var (ws, s, _, _, _) = Setup();
+        var before = ws.Revision;
+        await Call(s, "get_document", new JsonObject());
+        await Call(s, "list_entities", Args("{\"detail\":\"full\"}"));
+        Assert.Equal(before, ws.Revision);
+        Assert.False(ws.Undo.NextUndoName?.StartsWith("Agent") ?? false);
+    }
+}

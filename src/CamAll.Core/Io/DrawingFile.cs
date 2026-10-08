@@ -67,7 +67,7 @@ public static class DrawingFile
         ["entities"] = new JsonArray(l.Entities.Select(EntityToJson).ToArray()),
     });
 
-    private static JsonNode EntityToJson(Entity e)
+    internal static JsonNode EntityToJson(Entity e)
     {
         var o = new JsonObject { ["id"] = e.Id, ["type"] = e.TypeName, ["tag"] = e.Tag };
         if (!e.Visible) o["visible"] = false;

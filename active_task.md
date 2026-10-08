@@ -10,7 +10,7 @@ Agent access: MCP server in CamAll.App so an external LLM agent edits the open d
 - Plan: `plan.md` (tasks T1..T8). Approved 2026-10-08 ("go"). Design recorded in `specs/design/platform-agent-mcp.md` (marks `[ ]`).
 
 ## Workflow stage
-T1, T2, T3 done and committed; T4 next (not started).
+T1..T4 done and committed; T5 next (not started).
 
 ## Resources
 - Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99.
@@ -18,4 +18,4 @@ T1, T2, T3 done and committed; T4 next (not started).
 - `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
 
 ## Next action
-After "Continue": delete `need_compaction.md`, read `plan.md` (T3 Done line) and the design, do T4 read tools: register `AgentTool`s on `AgentSession` (App: `_agent` in `MainWindow.Agent.cs`; tests build `AgentSession(ws, w => w())`). Reads return JSON fields; paging/truncation limits to be recorded in Implemented.
+After "Continue": delete `need_compaction.md`, read `plan.md` (T3/T4 Done lines) and the design, do T5 CAD tools: register with `session.Register(AgentTool.Sync(...))`; change the document only inside `ctx.Apply`; reuse the GUI commands (Workspace/EditCommands/TreeCommands/PropertyRows setters) so results equal the GUI; blocked names via `AgentPolicy.IsBlocked` -> `BlockedException`; refs/helpers in `Agent/ReadTools.cs`. Limits for the Implemented doc (T8): page 50/max 200, 200 items per array at full in lists, medium cuts arrays over 8.

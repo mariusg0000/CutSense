@@ -5,8 +5,12 @@
 // HOW: The server is started once when the window is built (the option is applied at the next start);
 // a taken port is reported in the message log and the application continues without the server.
 using System.Net;
+using System.Text.Json.Nodes;
+using Avalonia;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CamAll.Core.Agent;
+using CamAll.Core.Geometry;
 using CamAll.Core.Session;
 
 namespace CamAll.App;
@@ -20,6 +24,9 @@ public partial class MainWindow
     {
         if (!_options.AgentServerEnabled) return;
         _agent = new AgentSession(_ws, work => Dispatcher.UIThread.InvokeAsync(work), () => OwnedWindows.Count > 0 || _view.Tool is not null);
+        ReadTools.Register(_agent);
+        _agent.Register(ReadTools.Read("screenshot", "PNG of the live view. ids: entity IDs to frame; zoom: \"fit\" to frame the whole drawing, or a factor to zoom by. The view is a display setting, not the document.",
+            ReadTools.Schema(("ids", "array"), ("zoom", "string")), Screenshot));
         var server = new McpServer(_agent, _options.AgentServerPort);
         try
         {
@@ -32,5 +39,27 @@ public partial class MainWindow
             server.Dispose();
             _ws.Log(Severity.Warning, $"Agent server not started on port {_options.AgentServerPort}: {e.Message}");
         }
+    }
+
+    private JsonObject Screenshot(Workspace ws, JsonObject args)
+    {
+        if (args["ids"] is JsonArray ids)
+        {
+            var want = ids.Select(i => i!.GetValue<int>()).ToHashSet();
+            var box = ws.Drawing.AllEntities.Where(e => want.Contains(e.Id)).Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()));
+            if (box.IsEmpty) throw new ArgumentException("No entity with those ids.");
+            _view.ZoomTo(box);
+        }
+        else if (args["zoom"]?.ToString() is { } zoom)
+        {
+            if (zoom == "fit") _view.ZoomFit();
+            else _view.Zoom(double.Parse(zoom, System.Globalization.CultureInfo.InvariantCulture));
+        }
+        var size = new PixelSize(Math.Max((int)_view.Bounds.Width, 1), Math.Max((int)_view.Bounds.Height, 1));
+        using var bitmap = new RenderTargetBitmap(size);
+        bitmap.Render(_view);
+        using var stream = new MemoryStream();
+        bitmap.Save(stream);
+        return new JsonObject { ["width"] = size.Width, ["height"] = size.Height, ["image_png"] = Convert.ToBase64String(stream.ToArray()) };
     }
 }

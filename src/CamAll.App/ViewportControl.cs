@@ -174,6 +174,11 @@ public sealed class ViewportControl : Control
             if (stock.IsDefined) box = new Box3(new Point3(stock.OffsetX, stock.OffsetY, 0), new Point3(stock.OffsetX + stock.SizeX, stock.OffsetY + stock.SizeY, 0));
             else box = new Box3(new Point3(-10, -10, 0), new Point3(100, 100, 0));
         }
+        ZoomTo(box);
+    }
+
+    public void ZoomTo(Box3 box)
+    {
         Camera.Width = Math.Max(Bounds.Width, 1);
         Camera.Height = Math.Max(Bounds.Height, 1);
         Camera.Fit(box);

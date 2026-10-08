@@ -121,11 +121,13 @@ public sealed class McpServer : IDisposable
                 var name = args?["name"]?.GetValue<string>();
                 if (name is null) return Error(id, -32602, "Missing tool name");
                 var result = (JsonObject)await _session.CallAsync(name, args!["arguments"] as JsonObject ?? new JsonObject());
-                return Reply(id, new JsonObject
-                {
-                    ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = result.ToJsonString() }),
-                    ["isError"] = result["kind"]?.GetValue<string>() != "ok",
-                });
+                // A result field `image_png` (base64) travels as an MCP image block, not inside the text.
+                var content = new JsonArray();
+                var image = result["image_png"]?.GetValue<string>();
+                result.Remove("image_png");
+                content.Add(new JsonObject { ["type"] = "text", ["text"] = result.ToJsonString() });
+                if (image is not null) content.Add(new JsonObject { ["type"] = "image", ["data"] = image, ["mimeType"] = "image/png" });
+                return Reply(id, new JsonObject { ["content"] = content, ["isError"] = result["kind"]?.GetValue<string>() != "ok" });
             default:
                 return Error(id, -32601, "Method not found");
         }
