@@ -92,6 +92,12 @@ public sealed class Options
     [Option("Display", "Angle in degrees between the display segments of arcs; smaller is smoother.")]
     public double ArcDisplayDegrees { get; set; } = 3;
 
+    [Option("Display", "Draw surfaces as wireframe instead of shaded faces.")]
+    public bool View3DWireframe { get; set; }
+
+    [Option("Display", "Do not draw surface faces whose normal points away from the viewer (right-hand rule).")]
+    public bool BackfaceCulling { get; set; } = true;
+
     [Option("Display", "Show the grid.")]
     public bool ShowGrid { get; set; } = true;
 

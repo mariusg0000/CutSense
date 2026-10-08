@@ -19,7 +19,7 @@ namespace CamAll.App;
 
 public sealed class ViewportControl : Control
 {
-    private readonly record struct Batch(IPen Pen, Geometry Geometry);
+    private readonly record struct Batch(IPen? Pen, Geometry Geometry, IBrush? Fill = null);
 
     private readonly Workspace _ws;
     private readonly Options _options;
@@ -391,7 +391,7 @@ public sealed class ViewportControl : Control
         context.FillRectangle(new SolidColorBrush(Col("ViewBackground")), new Rect(Bounds.Size));
         DrawBitmaps(context);
         if (_sceneDirty) Rebuild();
-        foreach (var b in _scene) context.DrawGeometry(null, b.Pen, b.Geometry);
+        foreach (var b in _scene) context.DrawGeometry(b.Fill, b.Pen, b.Geometry);
         DrawOverlay(context);
     }
 
@@ -480,16 +480,8 @@ public sealed class ViewportControl : Control
                 }
                 if (e is SurfaceEntity sf)
                 {
-                    var edges = new HashSet<(int, int)>();
-                    for (var i = 0; i + 2 < sf.Faces.Count; i += 3)
-                        for (var k = 0; k < 3; k++)
-                        {
-                            int a = sf.Faces[i + k], b = sf.Faces[i + (k + 1) % 3];
-                            if (!edges.Add((Math.Min(a, b), Math.Max(a, b)))) continue;
-                            ctx.BeginFigure(Screen(e.Transform.Transform(sf.Vertices[a])), false);
-                            ctx.LineTo(Screen(e.Transform.Transform(sf.Vertices[b])));
-                            ctx.EndFigure(false);
-                        }
+                    if (_options.View3DWireframe) AddWireframe(sf, ctx);
+                    else AddShaded(sf, colour);
                     continue;
                 }
                 if (e is BitmapEntity { DisplayVectors: false }) continue;
@@ -510,6 +502,59 @@ public sealed class ViewportControl : Control
             _scene.Add(new Batch(new Pen(new SolidColorBrush(k.Item1), k.Item2 ? 2 : 1), g));
         }
         if (drawing.ShowToolpaths) AddToolpaths();
+    }
+
+    private void AddWireframe(SurfaceEntity sf, StreamGeometryContext ctx)
+    {
+        var edges = new HashSet<(int, int)>();
+        for (var i = 0; i + 2 < sf.Faces.Count; i += 3)
+            for (var k = 0; k < 3; k++)
+            {
+                int a = sf.Faces[i + k], b = sf.Faces[i + (k + 1) % 3];
+                if (!edges.Add((Math.Min(a, b), Math.Max(a, b)))) continue;
+                ctx.BeginFigure(Screen(sf.Transform.Transform(sf.Vertices[a])), false);
+                ctx.LineTo(Screen(sf.Transform.Transform(sf.Vertices[b])));
+                ctx.EndFigure(false);
+            }
+    }
+
+    /// <summary>Fills the triangles back to front (painter's order), lighter the more a face looks at the viewer;
+    /// consecutive faces of the same shade share one geometry.</summary>
+    private void AddShaded(SurfaceEntity sf, Color colour)
+    {
+        const int Levels = 12;
+        var faces = new List<(double Depth, int Level, Point A, Point B, Point C)>();
+        for (var i = 0; i + 2 < sf.Faces.Count; i += 3)
+        {
+            Point3 a = sf.Transform.Transform(sf.Vertices[sf.Faces[i]]), b = sf.Transform.Transform(sf.Vertices[sf.Faces[i + 1]]), c = sf.Transform.Transform(sf.Vertices[sf.Faces[i + 2]]);
+            var facing = SurfaceShading.Facing(a, b, c, Camera.Rotation);
+            if (facing <= 0 && _options.BackfaceCulling) continue;
+            var (pa, pb, pc) = (Camera.Project(a), Camera.Project(b), Camera.Project(c));
+            var level = (int)Math.Round(Math.Abs(facing) * (Levels - 1));
+            faces.Add(((pa.Depth + pb.Depth + pc.Depth) / 3, level, new Point(pa.X, pa.Y), new Point(pb.X, pb.Y), new Point(pc.X, pc.Y)));
+        }
+        faces.Sort((x, y) => x.Depth.CompareTo(y.Depth));
+        StreamGeometry? geom = null;
+        StreamGeometryContext? ctx = null;
+        var current = -1;
+        void Flush()
+        {
+            if (ctx is null) return;
+            ctx.Dispose();
+            var f = 0.25 + 0.75 * current / (Levels - 1);
+            var fill = new SolidColorBrush(Color.FromRgb((byte)(colour.R * f), (byte)(colour.G * f), (byte)(colour.B * f)));
+            _scene.Add(new Batch(new Pen(fill, 0.7), geom!, fill)); // the stroke hides seams between faces
+            ctx = null;
+        }
+        foreach (var f in faces)
+        {
+            if (f.Level != current) { Flush(); current = f.Level; geom = new StreamGeometry(); ctx = geom.Open(); }
+            ctx!.BeginFigure(f.A, true);
+            ctx.LineTo(f.B);
+            ctx.LineTo(f.C);
+            ctx.EndFigure(true);
+        }
+        Flush();
     }
 
     private void AddGrid()

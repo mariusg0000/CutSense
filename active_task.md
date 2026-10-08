@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P2-2 committed (398 tests pass). Next: P2-3 Shaded surface view with backface culling (plan.md backlog), then P2-4..P2-7, then P3. Each task gets its own plan section, commit and compaction.
+P2-3 committed (401 tests pass). Next: P2-4 Gerber and Excellon import (plan.md backlog), then P2-5..P2-7, then P3. Each task gets its own plan section, commit and compaction.
