@@ -163,11 +163,11 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 **Acceptance:** with a missing translation key the English text is shown.
 
-### [~] Configurable toolbox
+### [X] Configurable toolbox
 
-**Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one per workspace tab (see Workspace modes). Delivered: one toolbox for all workspaces (as described below). Pending: one toolbox per tab with its own default (Design: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Join; Machining: Profile, Pocket, Drill, Engrave, V-Carve, Auto tabs, Generate; Output: Produce, Edit Gcode, Export DXF); the "+" picker of a tab lists only that tab's commands plus the neutral commands (file, edit, view, tools, help, which belong to no workspace); All tools leaves the toolbox and is replaced by the Active Tool menu (see Tab strip and Active Tool). Delivered behaviour: it lists command buttons (icon from the command definition). A minimal default set of 13 is shown at first start: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Profile, Pocket, Drill, Generate. The last button, **All tools**, opens a drop-down with every command, grouped as in the workspaces (plugin commands included), so no command is lost. The user can add a command (a picker with search over all commands), remove a button, move it up or down, and reset to the default, through an always-visible "+" button and a right-click menu on any toolbox button. The toolbox is persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs stay in the title area.
+**Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one per workspace tab (see Workspace modes). Delivered: one toolbox per tab with its own default (Design: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Join; Machining: Profile, Pocket, Drill, Engrave, V-Carve, Auto tabs, Generate; Output: Produce, Edit Gcode, Export DXF); the "+" picker of a tab lists only that tab's commands plus the neutral commands (file, edit, view, tools, help, which belong to no workspace); All tools leaves the toolbox and is replaced by the Active Tool menu (see Tab strip and Active Tool). It lists command buttons (icon from the command definition). The user can add a command (a picker with search), remove a button, move it up or down, and reset the tab's list to its default, through an always-visible "+" button and a right-click menu on any toolbox button. The toolboxes are persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs are in the tab strip.
 
-**Acceptance:** the default set is shown on first start; add, remove, move and reset survive a restart; every command is reachable from All tools; the toolbox stays inside the view; hiding the workspace bar frees its height.
+**Acceptance:** the default set of each tab is shown on first start; add, remove, move and reset survive a restart; every command is reachable from the Active Tool menu; the toolbox stays inside the view; hiding the workspace bar frees its height.
 
 **Implemented:** [ui-shell.md](../implemented/ui-shell.md)
 
@@ -177,7 +177,7 @@ Rationale: the bars use much vertical space and many commands are rarely used; k
 
 Approval (per-tab toolboxes): approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
 
-### [ ] Workspace modes
+### [X] Workspace modes
 
 **Description:** The tabs are modes of work, not only command sets. Design = CAD, Machining = CAM, Output = gcode and export.
 - **Toolboxes:** one per tab (see Configurable toolbox); CAD commands never appear in the Machining toolbox or picker and the reverse.
@@ -189,11 +189,13 @@ Approval (per-tab toolboxes): approved 2026-10-08 (user "go", plan `plan.md` Wor
 
 **Acceptance:** each tab shows its own default toolbox; the picker of a tab never lists another tab's commands; in Machining no CAD change is possible by any path while selection works; Undo in Machining never reverts a CAD change; after a Design edit, entering Machining shows regenerated toolpaths; Output shows "Out of date" after any change following the last Produce.
 
+**Implemented:** [ui-shell.md](../implemented/ui-shell.md)
+
 **Approval:** approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
 
 Rationale: locking CAD in Machining protects the geometry that MOPs and toolpaths reference; the undo rule keeps that lock intact; regenerating on entry keeps Design edits fast and Machining always current; the out-of-date notice prevents sending old gcode to the machine.
 
-### [ ] Tab strip and Active Tool
+### [X] Tab strip and Active Tool
 
 **Description:** The tabs **Design**, **Machining**, **Output** leave the title area (the header has one row) and form a strip above the left area (rail and side panel), stretched over its full width; each tab is a rectangular button with the icon above the text.
 - **Active Tool:** a button right of the tabs, same shape and size; the label "Active Tool" on top, the icon and title of the active command below. It shows the last command used from any source (toolbox, menu, command search, shortcut), remembered per tab, and is highlighted while that tool runs. A click opens a menu with the current tab's commands plus the neutral ones; choosing one runs it once without adding it to the toolbox.
@@ -202,6 +204,8 @@ Rationale: locking CAD in Machining protects the geometry that MOPs and toolpath
 - A Sim tab is added later with the simulator, not as a disabled placeholder.
 
 **Acceptance:** the header has one row; Active Tool shows the last command per tab and its menu runs any valid command of the tab without changing the toolbox; with the side panel hidden the tabs stay reachable in the rail.
+
+**Implemented:** [ui-shell.md](../implemented/ui-shell.md)
 
 **Approval:** approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
 

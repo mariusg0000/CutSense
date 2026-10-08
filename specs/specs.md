@@ -134,7 +134,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [ui-config-app.md](implemented/ui-config-app.md) — Viewport behaviour, drawing tools, options, and packaging of the Avalonia app (layout superseded by ui-shell).
   Keywords: ui, avalonia, viewport, drawing, tools, options, settings, system-folder, packaging, tree
-- [ui-shell.md](implemented/ui-shell.md) — Delivered main window: header, workspaces, command search, panels, Inspector, overlays, messages, dialogs, themes.
+- [ui-shell.md](implemented/ui-shell.md) — Delivered main window: header, tab strip, workspace modes, Output panel, command search, panels, Inspector, overlays, messages, dialogs, themes.
   Keywords: shell, workspaces, search, panels, inspector, overlays, toasts, dialogs, themes, tokens
 
 ### Utilities

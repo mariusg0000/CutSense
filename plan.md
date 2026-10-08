@@ -59,7 +59,7 @@ Status: APPROVED 2026-10-08 (go; decisions 1..12 and assumptions A..D agreed). O
 | T4 | CAD lock and undo rule in Machining | done |
 | T5 | Regeneration on entering Machining or Output | done |
 | T6 | Output gcode panel and out-of-date state | done |
-| T7 | Specify | pending |
+| T7 | Specify | done |
 
 ### T0 Design
 
