@@ -17,7 +17,7 @@ public partial class MainWindow
 {
     private static readonly string[] ViewTools =
     {
-        "view.fit", "view.xy", "view.xz", "view.yz", "view.perspective", "view.grid", "view.axis", "view.toolpaths", "view.stock",
+        "view.fit", "view.xy", "view.xz", "view.yz", "view.perspective", "view.freeView", "view.grid", "view.axis", "view.toolpaths", "view.stock",
     };
 
     private readonly TextBox _promptBox = new() { PlaceholderText = "x, y or @dx, dy", Width = 150 };

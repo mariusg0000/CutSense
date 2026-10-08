@@ -78,6 +78,9 @@ public sealed class ViewportControl : Control
     /// <summary>True while the CAD geometry is locked: no double-click edit and no free move; selection still works.</summary>
     public bool Locked { get; set; }
 
+    /// <summary>Free View: left drag orbits, middle or Shift+left drag pans; selection, drawing and editing gestures are off.</summary>
+    public bool FreeView { get; set; }
+
     // ------------------------------------------------------------------ commands
 
     /// <param name="repeat">False for edit commands, which never restart under Repeat Commands.</param>
@@ -261,6 +264,12 @@ public sealed class ViewportControl : Control
             case PointerUpdateKind.LeftButtonPressed:
                 _leftDown = true;
                 if (e.ClickCount == 2 && e.KeyModifiers.HasFlag(KeyModifiers.Alt)) { ResetView(); break; }
+                if (FreeView)
+                {
+                    _panning = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+                    _rotating = !_panning;
+                    break;
+                }
                 if (_middleDown && _options.RotationMode == RotationMode.LeftMiddle || _rightDown && _options.RotationMode == RotationMode.LeftRight
                     || _options.RotationMode == RotationMode.AltLeft && e.KeyModifiers.HasFlag(KeyModifiers.Alt))
                 {
@@ -308,7 +317,7 @@ public sealed class ViewportControl : Control
             Camera.Rotate(dx * 0.5, dy * 0.5);
             MarkDirty();
         }
-        else if (_panning && _middleDown)
+        else if (_panning && (_middleDown || FreeView && _leftDown))
         {
             Camera.Pan(dx, dy);
             MarkDirty();
@@ -349,10 +358,11 @@ public sealed class ViewportControl : Control
             if (_freeMove && _dragging && World(_pressPoint) is { } from && World(pos) is { } to)
                 EditCommands.Move(_ws, _ws.Selection.ToList(), to.X - from.X, to.Y - from.Y);
             _leftDown = _rotating = _rectSelecting = _freeMove = false;
+            _panning = _middleDown;
         }
         else if (kind == MouseButton.Middle)
         {
-            if (!_dragging && Tool is { } t)
+            if (!_dragging && !FreeView && Tool is { } t)
             {
                 if (t.Preview().Count == 0) _stopRepeat = true;
                 t.Finish();

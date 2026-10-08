@@ -109,6 +109,7 @@ public partial class MainWindow
             _options.ViewProjectionMode = _options.ViewProjectionMode == ProjectionMode.Perspective ? ProjectionMode.Orthographic : ProjectionMode.Perspective;
             _view.ApplyProjection();
         }, null, () => _options.ViewProjectionMode == ProjectionMode.Perspective);
+        Def("view.freeView", "Free View", "F", () => { _view.FreeView = !_view.FreeView; _view.Cursor = new Cursor(_view.FreeView ? StandardCursorType.SizeAll : StandardCursorType.Arrow); }, null, () => _view.FreeView);
         Def("view.filter", "Toolpath View Filter...", "Ctrl+F", () => _ = ToolpathFilterDialog());
 
         // Edit
@@ -170,7 +171,7 @@ public partial class MainWindow
             "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-", "edit.group", "edit.ungroup");
         yield return new Sub("View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
-            "view.snapGrid", "view.snapObject", "view.perspective", "view.workspaceBar", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
+            "view.snapGrid", "view.snapObject", "view.perspective", "view.freeView", "view.workspaceBar", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
         yield return new Sub("Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "tools.reloadPosts");
         yield return new Sub("Help", "help.about");
         yield return "-";
