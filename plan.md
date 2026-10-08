@@ -33,7 +33,7 @@ Make V-carved letters keep straight edges exactly on the drawn outline. Simple m
 - `VCarveGenerator.Prepare`: in Simple, limit = tool reach D/2 / tan(A/2) only (Target Depth ignored); warning when the max skeleton R exceeds D/2.
 - Tests (`VCarveTests.cs`): a 12 mm wide rectangle with a 90 degree V gives depth 6 at the centre and 0 at the edges, with no flat; with Target Depth 2 set, Simple still reaches 6; a too-small tool gives the warning.
 
-### T3 Core: Advanced mode  [ ]
+### T3 Core: Advanced mode  [X]
 - `VCarveGenerator`: Advanced path = inset ring of the region by d * tan(A/2) at Z = surface - d, plus skeleton segments where R < inset radius (simple depth) and corner branches up to the outline.
 - `FlatAreas` returns the inset region in Advanced, for "Flat Areas to Geometry" -> pocket with a flat end mill.
 - Tests: wide rectangle, depth 3, 90 degrees: the ring is inset 3 at Z -3; the flat area equals the inset rectangle; a narrow stroke (< 6 wide) gets the simple depth; a square corner reaches the outline corner at Z 0.

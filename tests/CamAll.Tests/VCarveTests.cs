@@ -195,4 +195,51 @@ public class VCarveTests
         Assert.Equal(-3, Cuts(t).Min(m => m.End.Z), 6);
         Assert.Contains(Cuts(t), m => Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 3) < 0.1);   // floor ring at the limit radius from the wall
     }
+
+    private static Toolpath RunAdvanced(Drawing d, Mop mop)
+    {
+        mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
+        return Run(d, mop);
+    }
+
+    [Fact]
+    public void Advanced_RingIsInsetByDepthAtTargetDepth()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 30));
+        var t = RunAdvanced(d, mop);
+        var ring = Cuts(t).Where(m => Math.Abs(m.End.Z + 3) < 1e-6).ToList();
+        Assert.NotEmpty(ring);
+        Assert.All(ring, m => Assert.True(Math.Min(Math.Min(m.End.X, 30 - m.End.X), Math.Min(m.End.Y, 30 - m.End.Y)) > 3 - 1e-6));
+        Assert.Contains(ring, m => Math.Abs(m.End.X - 3) < 1e-6 && Math.Abs(m.End.Y - 3) < 1e-6);
+        Assert.DoesNotContain(Cuts(t), m => m.End.Z < -3 - 1e-6);
+    }
+
+    [Fact]
+    public void Advanced_CornerRisesToTheOutlineCorner()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 30));
+        var t = RunAdvanced(d, mop);
+        Assert.Contains(t.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X) < 1e-6 && Math.Abs(m.End.Y) < 1e-6 && Math.Abs(m.End.Z) < 1e-6);
+    }
+
+    [Fact]
+    public void Advanced_NarrowStrokeKeepsTheSkeletonDepth()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(4, 40));
+        var t = RunAdvanced(d, mop);
+        Assert.Equal(-2, Cuts(t).Min(m => m.End.Z), 2);
+    }
+
+    [Fact]
+    public void Advanced_FlatAreaIsTheInsetRegion()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 30));
+        mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var flat = Assert.Single(VCarveGenerator.FlatAreas(d, ctx, null));
+        Assert.Equal(3, flat.Points.Min(q => q.Position.X), 6);
+        Assert.Equal(27, flat.Points.Max(q => q.Position.X), 6);
+        Assert.Equal(3, flat.Points.Min(q => q.Position.Y), 6);
+        Assert.Equal(27, flat.Points.Max(q => q.Position.Y), 6);
+    }
 }

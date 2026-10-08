@@ -18,7 +18,7 @@ public static class VCarveGenerator
 {
     private const double Eps = 1e-9;
 
-    private sealed record Plan(List<Polyline> Region, Skeleton Skeleton, double TanHalf, double Limit, bool ClearFlats);
+    private sealed record Plan(List<Polyline> Region, Skeleton Skeleton, double TanHalf, double Limit, bool ClearFlats, bool Advanced);
 
     public static Toolpath Generate(Drawing drawing, MopContext ctx, ToolLibrary? tools)
     {
@@ -41,7 +41,10 @@ public static class VCarveGenerator
         caps.Add(maxDepth);
 
         foreach (var cap in caps)
+        {
+            if (plan.Advanced) CarveOutline(w, plan, cap, surface, tolerance);
             foreach (var tour in tours) Carve(w, plan, tour, cap, surface);
+        }
 
         var flat = FlatRegion(plan, tolerance);
         if (flat.Count > 0 && plan.ClearFlats)
@@ -88,7 +91,8 @@ public static class VCarveGenerator
         var region = Shapes2D.UnionRegions(closed, tolerance);
         var inlay = ctx.GetEnum<InlayMode>(MopProp.InlayMode);
         if (simple && inlay == InlayMode.None) limit = double.PositiveInfinity;   // only the cutter reach limits a simple V-carve
-        var clearFlats = ctx.GetEnum<FlatBottomClearing>(MopProp.FlatBottomClearing) == FlatBottomClearing.SameTool || inlay == InlayMode.Female;
+        var advanced = !simple;
+        var clearFlats = !advanced && (ctx.GetEnum<FlatBottomClearing>(MopProp.FlatBottomClearing) == FlatBottomClearing.SameTool || inlay == InlayMode.Female);
         if (inlay == InlayMode.Male)
         {
             var margin = ctx.GetDouble(MopProp.InlayMargin);
@@ -117,7 +121,7 @@ public static class VCarveGenerator
             path.Warnings.Add($"{ctx.Mop.Name}: the depth limit is not below the Stock Surface; no toolpath was created.");
             return null;
         }
-        return new Plan(region, skeleton, tanHalf, limit, clearFlats);
+        return new Plan(region, skeleton, tanHalf, limit, clearFlats, advanced);
     }
 
     /// <summary>The region inset by the radius the cutter cuts at the depth limit; empty when no skeleton node is wider.</summary>
@@ -209,10 +213,36 @@ public static class VCarveGenerator
             tips.Add(new Tip(node.X, node.Y, Math.Min(raw1, c)));
             previous = node;
         }
+        // Advanced: the outline ring already cuts where the tip is at the cap; keep only the rising and narrow parts.
+        var from = 0;
+        for (var i = 1; i <= tips.Count; i++)
+        {
+            var dropped = i < tips.Count && plan.Advanced && tips[i].Depth >= c - Eps && tips[i - 1].Depth >= c - Eps;
+            if (i < tips.Count && !dropped) continue;
+            if (i - from > 1 || !plan.Advanced) CutTips(w, tips.GetRange(from, i - from), surface);
+            from = i;
+        }
+    }
+
+    private static void CutTips(PathWriter w, List<Tip> tips, double surface)
+    {
         var start = new Point3(tips[0].X, tips[0].Y, surface - tips[0].Depth);
         w.LinkTo(start, start.Z);
         for (var i = 1; i < tips.Count; i++)
             w.Line(new Point3(tips[i].X, tips[i].Y, surface - tips[i].Depth), FeedKind.Cut);
+    }
+
+    /// <summary>Advanced: the tip runs around the outline inset by depth * tan(A/2), so the cut's top edge is the outline.</summary>
+    private static void CarveOutline(PathWriter w, Plan plan, double cap, double surface, double tolerance)
+    {
+        var depth = Math.Min(plan.Limit, cap);
+        foreach (var ring in Shapes2D.Offset(plan.Region, -depth * plan.TanHalf, tolerance))
+        {
+            var shape = ring;
+            if (w.Current is { } at && shape.Closed) shape = shape.RotateToLength(shape.Project(at, tolerance).Length);
+            w.LinkTo(shape.Points[0].Position, surface - depth);
+            w.Follow(shape, surface - depth, FeedKind.Cut);
+        }
     }
 
     private static void ClearFlat(PathWriter w, MopContext ctx, Plan plan, List<Polyline> flat, double z, double tolerance)
