@@ -5,7 +5,7 @@ HOW: Entity classes and commands are in Core (`Model/Entities.cs`, `Session/Draw
 
 ## Scope
 
-P1 delivered: Polyline, Line, Circle, Arc, Ellipse, Spline, Rectangle, Text, Point list, Region entities; mouse drawing with Repeat Commands; transforms (move, rotate, resize, align, mirror, array, polar array, matrix), shape operations (explode, join, offset, open offset, union/subtract/intersect, trim, fillet, intersection points, break), polyline edits (reverse, clean, break at points, set start, arc fit, remove overlaps), conversions to Region and Polylines, measure and extremas.
+P1 delivered: Polyline, Line, Circle, Arc, Ellipse, Spline, Rectangle, Text, Point list, Region entities; mouse drawing (drawing tools stay active until Select); transforms (move, rotate, resize, align, mirror, array, polar array, matrix), shape operations (explode, join, offset, open offset, union/subtract/intersect, trim, fillet, intersection points, break), polyline edits (reverse, clean, break at points, set start, arc fit, remove overlaps), conversions to Region and Polylines, measure and extremas.
 Not delivered: Shift+drag freehand move, surfaces, bitmaps, script entities.
 
 ## Behavior and Contracts

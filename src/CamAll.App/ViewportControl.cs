@@ -100,13 +100,21 @@ public sealed class ViewportControl : Control
         InvalidateVisual();
     }
 
-    /// <summary>Esc: cancels the command; with no command, clears the selection.</summary>
+    /// <summary>Esc: cancels the step in progress and keeps the drawing tool; with nothing in progress it leaves the tool; with no tool, clears the selection.</summary>
     public void Escape()
     {
         if (Tool is { } t)
         {
+            var inProgress = t.Preview().Count > 0;
             t.Cancel();
-            EndTool();
+            if (inProgress && _toolFactory is { } f)
+            {
+                Tool = f();
+                Tool.Move(_cursor ?? Point3.Origin);
+                ToolChanged?.Invoke();
+                InvalidateVisual();
+            }
+            else EndTool();
         }
         else if (_ws.Selection.Count > 0) _ws.Select(Array.Empty<Entity>());
     }
@@ -131,7 +139,7 @@ public sealed class ViewportControl : Control
     {
         if (t.Done)
         {
-            if (_options.RepeatCommands && _toolFactory is { } f && !_stopRepeat)
+            if (_toolFactory is { } f && !_stopRepeat)
             {
                 Tool = f();
                 Tool.Move(_cursor ?? Point3.Origin);

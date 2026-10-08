@@ -56,9 +56,9 @@ Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../impl
 
 ### [ ] Scenario 5: text engraving (P1)
 
-**Description:** Draw - Text with a multi-line editor; the command repeats until Cancel when Repeat Commands is on (and does not when off); double click to edit the text later; select the text, Machining - Engrave with Depth Increment 0.3 and Tool Profile V-Cutter; generate toolpaths and produce gcode.
+**Description:** Draw - Text with a multi-line editor; the Text tool stays active and repeats until Select or Esc; double click to edit the text later; select the text, Machining - Engrave with Depth Increment 0.3 and Tool Profile V-Cutter; generate toolpaths and produce gcode.
 
-**Acceptance:** with the default style's Auto Target Depth and a V-Cutter, the Target Depth is one Depth Increment below the stock surface (-0.3); an engrave MOP on text with a stick font follows the centre line; Repeat Commands off ends the command after one text.
+**Acceptance:** with the default style's Auto Target Depth and a V-Cutter, the Target Depth is one Depth Increment below the stock surface (-0.3); an engrave MOP on text with a stick font follows the centre line; the Text tool stays active after one text until Select or a second Esc.
 
 ### [ ] Scenario 6: heightmap from a bitmap (P2)
 

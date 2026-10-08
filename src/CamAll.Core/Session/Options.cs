@@ -151,9 +151,6 @@ public sealed class Options
     [Option("Interaction", "Points snap to control points, centres and intersections.")]
     public bool SnapToPoints { get; set; } = true;
 
-    [Option("Interaction", "Drawing commands repeat until Esc or middle click.")]
-    public bool RepeatCommands { get; set; }
-
     [Option("Interaction", "View rotation gesture: Alt+left drag, hold middle then drag left, or hold right then drag left.")]
     public RotationMode RotationMode { get; set; } = RotationMode.AltLeft;
 

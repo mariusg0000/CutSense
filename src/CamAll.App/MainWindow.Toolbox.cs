@@ -64,7 +64,7 @@ public partial class MainWindow
         flyout.Opening += (_, _) =>
         {
             var ws = Workspaces[_workspace].Id;
-            all = _cmds.Where(kv => WorkspaceOf(kv.Key) is not { } w || w == ws).Select(kv => new CommandEntry(kv.Key, kv.Value.Title, PathOf(kv.Key), null, true)).ToList();
+            all = _cmds.Where(kv => kv.Key != "tool.select" && (WorkspaceOf(kv.Key) is not { } w || w == ws)).Select(kv => new CommandEntry(kv.Key, kv.Value.Title, PathOf(kv.Key), null, true)).ToList();
             box.Text = "";
             Update();
         };

@@ -56,6 +56,10 @@ public partial class MainWindow
     {
         _toolbox.Children.Clear();
         _toolboxButtons.Clear();
+        var select = CommandButton("tool.select"); // fixed first button, not part of the saved list
+        select.Focusable = false;
+        _toolboxButtons.Add(select);
+        _toolbox.Children.Add(select);
         foreach (var id in ToolboxIds.Where(_cmds.ContainsKey))
         {
             var b = CommandButton(id);

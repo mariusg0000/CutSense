@@ -24,3 +24,4 @@ Details: [ui-shell.md](../implemented/ui-shell.md), [ui-workspace.md](../design/
 - Regeneration on entry instead of live in Design: Design edits stay fast and Machining is always current; Design may show stale toolpaths, accepted without a marker.
 - The gcode text and its document revision are kept in memory only; the out-of-date status compares revisions. Saving it in the drawing file was left out of scope.
 - A MOP whose entity was deleted in Design is not handled yet (deferred).
+- Drawing tools are sticky and the Select tool is the fixed first toolbox button: a tool chosen from the toolbox otherwise fell back to selection after one use, which forced a re-pick for every object. The Repeat Commands option was removed because it only duplicated this behaviour. Edit commands stay one-shot because they capture the selection when they start.

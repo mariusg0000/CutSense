@@ -1,6 +1,6 @@
 # Active Task
 
-Status: completed
+Status: completed (follow-up request: sticky tools, Select button, Sim placeholder, Active Tool menu fix)
 
 ## Task
 Workspace modes: the Design, Machining, Output tabs become real modes with one toolbox each (filtered picker), a tab strip with an Active Tool button above the left panel, CAD lock and undo rule in Machining, toolpath regeneration on entering Machining or Output, and an Output gcode panel with an out-of-date state. Simulator postponed.

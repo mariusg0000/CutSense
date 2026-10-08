@@ -46,7 +46,6 @@ Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemen
 
 **Description:** (P1 unless stated)
 - **Snap to Grid** (also View menu, Ctrl+G): points snap to minor grid units. **Snap to Points:** snap to control points, centres, and other significant points.
-- **Repeat Commands:** drawing commands repeat until Esc or middle click.
 - **Rotation Mode:** how the view is rotated: **Alt+Left** (Alt held, drag with left button), **Left+Middle** (press middle then drag left; middle may be released), **Left+Right** (press right then left and drag; right may be released). Default proposed Alt+Left.
 - **Selected Entity Focus:** when selecting a drawing object, expand and scroll the tree to it; Ctrl+Tab toggles tree focus ([ui-workspace.md](ui-workspace.md)); Alt+Tab is not used because the operating system owns it.
 - **Holding Tab Drag Toolpath Refresh:** if true, tabs are re-applied to toolpaths while being dragged; otherwise at the next toolpath generation ([cam-toolpath-features.md](cam-toolpath-features.md)).

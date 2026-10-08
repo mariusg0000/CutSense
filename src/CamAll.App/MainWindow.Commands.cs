@@ -134,7 +134,7 @@ public partial class MainWindow
         Tool("draw.line", "Line", null, () => new LineTool(_ws));
         Def("draw.bitmap", "Bitmap...", null, () => _ = InsertBitmap());
         Tool("draw.ellipse", "Ellipse", null, () => new EllipseTool(_ws));
-        Def("draw.repeat", "Repeat Commands", null, () => _options.RepeatCommands = !_options.RepeatCommands, null, () => _options.RepeatCommands);
+        Def("tool.select", "Select", null, () => _view.EndTool(), null, () => _view.Tool is null);
 
         // Machining
         foreach (var type in Enum.GetValues<MopType>())

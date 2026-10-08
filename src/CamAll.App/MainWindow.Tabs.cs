@@ -4,6 +4,7 @@
 // call UpdateTabs. The Active Tool menu is the "All tools" content of the current workspace.
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using CamAll.Core.Session;
@@ -15,7 +16,7 @@ public partial class MainWindow
 {
     private readonly string?[] _lastCommand = new string?[Workspaces.Length];
     private readonly List<ToggleButton> _stripTabs = new(), _railTabs = new();
-    private readonly List<ToggleButton> _activeTools = new();
+    private readonly List<Button> _activeTools = new();
     private readonly List<TextBlock> _activeToolTexts = new();
     private readonly List<ContentControl> _activeToolIcons = new();
     private readonly StackPanel _railTabHost = new() { Spacing = 2, Margin = new Thickness(0, 4, 0, 6) };
@@ -26,10 +27,12 @@ public partial class MainWindow
         var grid = new UniformGrid { Rows = 1 };
         for (var i = 0; i < Workspaces.Length; i++) grid.Children.Add(TabButton(i, false));
         grid.Children.Add(ActiveToolButton(false));
+        grid.Children.Add(SimButton(false));
         ((Border)_tabStrip).Child = grid;
 
         for (var i = 0; i < Workspaces.Length; i++) _railTabHost.Children.Add(TabButton(i, true));
         _railTabHost.Children.Add(ActiveToolButton(true));
+        _railTabHost.Children.Add(SimButton(true));
         _railTabHost.Children.Add(new Border { Height = 1, Margin = new Thickness(6, 2) }.Use(Border.BackgroundProperty, "Divider"));
         UpdateTabs();
         return _tabStrip;
@@ -48,16 +51,26 @@ public partial class MainWindow
         return b;
     }
 
-    private ToggleButton ActiveToolButton(bool rail)
+    /// <summary>Placeholder for the postponed simulator; always disabled.</summary>
+    private static ToggleButton SimButton(bool rail)
     {
-        var b = new ToggleButton { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Focusable = false };
+        var b = new ToggleButton { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Focusable = false, IsEnabled = false };
+        b.Classes.Add("subtle");
+        b.Content = rail ? Icons.Of("ws.sim", 22) : Stacked(Icons.Of("ws.sim", 20), "Sim");
+        ToolTip.SetTip(b, "Simulator (not available yet)");
+        return b;
+    }
+
+    private Button ActiveToolButton(bool rail)
+    {
+        var b = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Focusable = false };
         b.Classes.Add("subtle");
         var icon = new ContentControl { HorizontalAlignment = HorizontalAlignment.Center, Height = 20 };
         var text = new TextBlock { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis, HorizontalAlignment = HorizontalAlignment.Center };
         if (rail) b.Content = icon;
         else b.Content = new StackPanel { Spacing = 1, Children = { new TextBlock { Text = "Active Tool", FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center }.Use(TextBlock.ForegroundProperty, "TextMuted"), icon, text } };
         var flyout = new MenuFlyout();
-        flyout.Opening += (_, _) => FillAllTools(flyout);
+        b.AddHandler(InputElement.PointerPressedEvent, (_, _) => FillAllTools(flyout), Avalonia.Interactivity.RoutingStrategies.Tunnel); // filled before the flyout opens: items added in Opening are not measured
         b.Flyout = flyout;
         _activeTools.Add(b);
         _activeToolIcons.Add(icon);
@@ -92,7 +105,7 @@ public partial class MainWindow
             _activeToolIcons[i].Content = id is null ? null : Icons.Of(id, 20);
             _activeToolTexts[i].Text = cmd is null ? "None" : ShortLabel(cmd.Title);
             ToolTip.SetTip(_activeTools[i], tip);
-            _activeTools[i].IsChecked = cmd is not null && _view.Tool is { } t && Translations.T(t.Name) == cmd.Title;
+            _activeTools[i].Classes.Set("active", cmd is not null && _view.Tool is { } t && Translations.T(t.Name) == cmd.Title);
         }
     }
 
