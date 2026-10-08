@@ -16,6 +16,9 @@ public abstract class Entity
 
     /// <summary>Display only: a hidden entity is not drawn, picked, printed or exported, but is still machined.</summary>
     public bool Visible { get; set; } = true;
+
+    /// <summary>ID of the <see cref="EntityGroup"/> this entity belongs to; 0 = none.</summary>
+    public int GroupId { get; set; }
     public Matrix4 Transform { get; set; } = Matrix4.Identity;
 
     /// <summary>Properties of the file this version does not know; written back unchanged.</summary>

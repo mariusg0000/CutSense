@@ -355,7 +355,12 @@ public sealed class Workspace
         if (cs.IsEmpty) return;
         var layer = cs.Layer ?? Drawing.ActiveLayer;
         LayerOf(cs.Replaced.Select(r => r.Old).Concat(cs.Removed));
-        foreach (var (old, @new) in cs.Replaced) @new.Id = old.Id;
+        foreach (var (old, @new) in cs.Replaced)
+        {
+            @new.Id = old.Id;
+            @new.GroupId = old.GroupId;
+            @new.Visible = old.Visible;
+        }
         var removed = cs.Removed.Select(e => (Entity: e, Layer: LayerOfEntity(e), Index: LayerOfEntity(e).Entities.IndexOf(e)))
             .OrderBy(x => x.Index).ToList();
         var before = _selection.ToList();
@@ -509,6 +514,9 @@ public sealed class Workspace
         _selection.AddRange(list);
         SelectionChanged?.Invoke();
     }
+
+    /// <summary>Selects the entities and every other member of their groups (what a click in the view does).</summary>
+    public void SelectExpanded(IEnumerable<Entity> entities) => Select(GroupCommands.Expand(Drawing, entities));
 
     public void ToggleSelection(Entity entity)
     {

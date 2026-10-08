@@ -102,7 +102,7 @@ public static class EntityTransform
         m[0, 0] == 1 && m[0, 1] == 0 && m[0, 2] == 0 && m[1, 0] == 0 && m[1, 1] == 1 && m[1, 2] == 0
         && m[2, 0] == 0 && m[2, 1] == 0 && m[2, 2] == 1;
 
-    /// <summary>An exact copy (same type, Transform and Tag, ID 0).</summary>
+    /// <summary>An exact copy (same type, Transform and Tag, ID 0; visible and ungrouped).</summary>
     public static Entity Copy(Entity e)
     {
         Entity r;

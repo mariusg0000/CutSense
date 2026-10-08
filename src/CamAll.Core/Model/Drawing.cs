@@ -80,6 +80,19 @@ public sealed class Drawing
 
     public IEnumerable<Entity> AllEntities => Layers.SelectMany(l => l.Entities);
 
+    /// <summary>Groups in creation order; ones without members are ignored (see <see cref="EntityGroup"/>).</summary>
+    public List<EntityGroup> Groups { get; } = new();
+
+    /// <summary>Highest group ID ever assigned; saved so IDs are not reused after a reload.</summary>
+    public int LastGroupId { get; set; }
+
+    public EntityGroup? FindGroup(int id) => id == 0 ? null : Groups.FirstOrDefault(g => g.Id == id);
+
+    public EntityGroup? GroupOf(Entity entity) => FindGroup(entity.GroupId);
+
+    /// <summary>Members in drawing order.</summary>
+    public IEnumerable<Entity> GroupMembers(EntityGroup group) => AllEntities.Where(e => e.GroupId == group.Id);
+
     public Entity? FindEntity(int id) => AllEntities.FirstOrDefault(e => e.Id == id);
 
     /// <summary>Adds a layer and makes it active.</summary>

@@ -43,6 +43,8 @@ public static class DrawingFile
             ["toolpathVisibility"] = d.ToolpathVisibility.ToString(),
             ["cacheConflictAction"] = d.CacheConflictAction.ToString(),
             ["lastEntityId"] = d.LastEntityId,
+            ["lastGroupId"] = d.LastGroupId,
+            ["groups"] = new JsonArray(d.Groups.Where(g => d.GroupMembers(g).Any()).Select(g => (JsonNode)new JsonObject { ["id"] = g.Id, ["name"] = g.Name }).ToArray()),
             ["activeLayer"] = d.Layers.IndexOf(d.ActiveLayer),
             ["layers"] = new JsonArray(d.Layers.Select(LayerToJson).ToArray()),
             ["machining"] = MachiningJson.ToJson(d.Machining),
@@ -67,6 +69,7 @@ public static class DrawingFile
     {
         var o = new JsonObject { ["id"] = e.Id, ["type"] = e.TypeName, ["tag"] = e.Tag };
         if (!e.Visible) o["visible"] = false;
+        if (e.GroupId != 0) o["group"] = e.GroupId;
         if (!e.Transform.IsIdentity) o["transform"] = new JsonArray(e.Transform.ToArray().Select(v => (JsonNode)v).ToArray());
         switch (e)
         {
@@ -134,6 +137,11 @@ public static class DrawingFile
         d.SetActiveLayer(d.Layers[Math.Clamp(active, 0, d.Layers.Count - 1)]);
         if (Take(root, "machining") is JsonObject machining) d.Machining = MachiningJson.FromJson(machining);
         d.LastEntityId = lastId;
+        d.LastGroupId = Int(root, "lastGroupId", 0);
+        if (Take(root, "groups") is JsonArray groups)
+            foreach (var g in groups.OfType<JsonObject>()) d.Groups.Add(new EntityGroup(Int(g, "id", 0), Str(g, "name", "")));
+        foreach (var e in d.AllEntities.Where(e => d.FindGroup(e.GroupId) is null)) e.GroupId = 0;
+        d.LastGroupId = Math.Max(d.LastGroupId, d.Groups.Select(g => g.Id).DefaultIfEmpty().Max());
         d.Extra = root;
         return d;
     }
@@ -229,6 +237,7 @@ public static class DrawingFile
         e.Id = id;
         e.Tag = Str(o, "tag", "");
         e.Visible = Bool(o, "visible", true);
+        e.GroupId = Int(o, "group", 0);
         if (Take(o, "transform") is JsonArray t) e.Transform = new Matrix4(t.Select(v => v!.GetValue<double>()).ToArray());
         e.Extra = o;
         return e;
