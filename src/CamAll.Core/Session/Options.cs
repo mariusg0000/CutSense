@@ -152,6 +152,18 @@ public sealed class Options
     [Option("Files", "Native file used for new drawings and for non-native files opened.")]
     public string DrawingTemplate { get; set; } = "";
 
+    [Option("Files", "Gerber import: merge all files into one unioned layer.")]
+    public bool GerberFlatten { get; set; }
+
+    [Option("Files", "Gerber import: subtract clear-polarity shapes from the shapes before them.")]
+    public bool GerberSubtractLayers { get; set; } = true;
+
+    [Option("Files", "Gerber import: union the shapes of each layer.")]
+    public bool GerberUnionLayers { get; set; }
+
+    [Option("Files", "Gerber import: union each trace into an outline; off keeps traces as line and arc sections.")]
+    public bool GerberUnionTraces { get; set; }
+
     [Option("Files", "Units of new drawings; a template overrides it.")]
     public Units DrawingUnits { get; set; } = Units.Mm;
 

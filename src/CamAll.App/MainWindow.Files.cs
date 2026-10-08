@@ -140,6 +140,26 @@ public partial class MainWindow
         }
     }
 
+    private async Task ImportGerber()
+    {
+        if (!await ConfirmDiscard()) return;
+        var paths = await Dialogs.OpenFiles(this, "Import Gerber and drill files", ("Gerber and drill files", "*"));
+        if (paths.Count == 0) return;
+        try
+        {
+            var o = _options;
+            var import = GerberFiles.Read(paths, new GerberOptions(o.GerberFlatten, o.GerberSubtractLayers, o.GerberUnionLayers, o.GerberUnionTraces));
+            _ws.Adopt(import.Drawing);
+            _ws.Log(Severity.Info, $"Imported {paths.Count} file(s): {import.Drawing.AllEntities.Count()} entities.", null, 2);
+            foreach (var w in import.Warnings.Distinct()) _ws.Log(Severity.Warning, w);
+            _view.ResetView();
+        }
+        catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
+        {
+            _ws.Log(Severity.Error, $"Cannot import Gerber files: {e.Message}");
+        }
+    }
+
     private void ImportDxfFile(string path)
     {
         var import = DxfReader.Read(File.ReadAllText(path), Path.GetFileNameWithoutExtension(path));

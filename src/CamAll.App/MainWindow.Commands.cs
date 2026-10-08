@@ -45,6 +45,7 @@ public partial class MainWindow
         Def("file.save", "Save", "Ctrl+S", () => _ = SaveDrawing(false));
         Def("file.saveas", "Save As...", "Ctrl+Shift+S", () => _ = SaveDrawing(true));
         Def("file.importDxf", "Import DXF...", null, () => _ = ImportDxf());
+        Def("file.importGerber", "Import Gerber...", null, () => _ = ImportGerber());
         Def("file.exportDxf", "Export DXF...", null, () => _ = ExportDxf());
         Def("file.exportStl", "Export STL...", null, () => _ = ExportStl(), () => SurfaceCommands.Visible(_ws.Drawing).Count > 0);
         Def("surf.mesh", "From Mesh File...", null, () => _ = InsertMesh());
@@ -121,7 +122,7 @@ public partial class MainWindow
     /// <summary>Application menu: File commands and application-level items; the rest is on the workspace bars and in the search.</summary>
     private IEnumerable<object> AppMenuSpec()
     {
-        foreach (var id in new[] { "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.exportDxf", "file.exportStl", "-" }) yield return id;
+        foreach (var id in new[] { "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.importGerber", "file.exportDxf", "file.exportStl", "-" }) yield return id;
         yield return new Sub("Recent Files");
         yield return "-";
         yield return new Sub("Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",

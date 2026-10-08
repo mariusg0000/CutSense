@@ -1,6 +1,6 @@
 # Active Task
 
-Status: UI redesign completed; P2 backlog next (user go given 2026-10-08: "continua ce ai inceput si apoi stick to the plan"; U1 done)
+Status: P2 backlog in progress (P2-4 done)
 
 ## Task
 UI redesign of CamAll: modern, ergonomic shell with three themes (Dark, Warm, Cool). P2/P3 work is paused until it is done (user, 2026-10-08).
@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P2-3 committed (401 tests pass). Next: P2-4 Gerber and Excellon import (plan.md backlog), then P2-5..P2-7, then P3. Each task gets its own plan section, commit and compaction.
+P2-4 committed (408 tests pass; gaps: macro apertures, G74, Excellon slots/zero-suppression; Gerber icon reuses the DXF one). Next: P2-5 STEP import (kernel choice pending in platform-architecture.md; pick a pure-C# approach, KISS), then P2-6, P2-7, P3. Each task gets its own plan section, commit and compaction.

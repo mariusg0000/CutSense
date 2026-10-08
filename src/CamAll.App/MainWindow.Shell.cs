@@ -76,7 +76,7 @@ public partial class MainWindow
     {
         ("ws.design", "Design", new[]
         {
-            new Group("Import", "file.importDxf", "surf.mesh", "surf.bitmap"),
+            new Group("Import", "file.importDxf", "file.importGerber", "surf.mesh", "surf.bitmap"),
             new Group("Create", "draw.polyline", "draw.rectangle", "draw.circle", "draw.arc", "draw.ellipse", "draw.spline", "draw.line", "draw.points", "draw.text", "draw.bitmap",
                 new Sub("More", "draw.repeat", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents")),
             new Group("Modify", "sh.join", "sh.explode", "sh.offset", "sh.fillet", "sh.trim", "sh.break",

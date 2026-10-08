@@ -92,6 +92,15 @@ public static class Dialogs
         return files.Count > 0 ? files[0].TryGetLocalPath() : null;
     }
 
+    public static async Task<List<string>> OpenFiles(Window owner, string title, params (string Name, string Pattern)[] filters)
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title, AllowMultiple = true, FileTypeFilter = Filters(filters),
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
+    }
+
     public static async Task<string?> SaveFile(Window owner, string title, string suggestedName, string? folder, params (string Name, string Pattern)[] filters)
     {
         var options = new FilePickerSaveOptions { Title = title, SuggestedFileName = suggestedName, FileTypeChoices = Filters(filters), ShowOverwritePrompt = true };
