@@ -672,8 +672,8 @@ public sealed class ViewportControl : Control
             if (mop.StartPoint is { } sp && Camera.IsTopView && (SelectedMops.Contains(mop) || _ws.Toolpaths.ContainsKey(mop)))
                 context.DrawEllipse(null, red, Screen(sp), 4, 4);
         foreach (var mop in SelectedMops.Where(m => m.TabPoints.Count > 0))
-            foreach (var t in mop.TabPoints)
-                context.DrawRectangle(null, new Pen(Brushes.Gold, 1.5), new Rect(Screen(t).X - 5, Screen(t).Y - 5, 10, 10));
+            foreach (var tab in mop.TabPoints)
+                context.DrawRectangle(null, new Pen(Brushes.Gold, 1.5), new Rect(Screen(tab).X - 5, Screen(tab).Y - 5, 10, 10));
         if (Camera.IsTopView && _ws.Drawing.Machining.MachiningOrigin is { } mo)
         {
             var o = Screen(mo);

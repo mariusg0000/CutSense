@@ -499,3 +499,24 @@ public class TabTests
         Assert.Equal(new Point3(1, 2, 3), Assert.Single(back.Machining.Parts[0].Mops[0].TabPoints));
     }
 }
+
+public class CornerOvercutTests
+{
+    [Fact]
+    public void InsideSquare_OvercutVisitsEachCornerPoint()
+    {
+        var d = new Drawing();
+        var rect = d.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 20, Height = 20 });
+        var mop = d.Machining.AddMop(MopType.Profile, new[] { rect.Id });
+        mop.Properties.SetValue(MopProp.ToolDiameter, 4.0);
+        mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
+        mop.Properties.SetValue(MopProp.InsideOutside, "Inside");
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new StyleResolver(new[] { new StyleLibrary("Standard-mm") }));
+        var plain = ProfileGenerator.Generate(d, ctx, null);
+        Assert.DoesNotContain(plain.Moves, m => Math.Abs(m.End.X) < 1e-6 && Math.Abs(m.End.Y) < 1e-6);
+        mop.Properties.SetValue(MopProp.CornerOvercut, true);
+        var cut = ProfileGenerator.Generate(d, ctx, null);
+        foreach (var (x, y) in new[] { (0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0) })
+            Assert.Contains(cut.Moves, m => Math.Abs(m.End.X - x) < 1e-6 && Math.Abs(m.End.Y - y) < 1e-6);
+    }
+}
