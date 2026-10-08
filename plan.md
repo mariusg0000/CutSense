@@ -233,7 +233,7 @@ P3 (each task: design check in specs/design, code, tests, commit; compact betwee
 - P3-6 [done] Plugins: .NET assemblies with menu commands (MOP types not delivered).
 - P3-7 [done] User-remappable shortcuts via shortcuts.json (no in-app editor).
 - P3-8 [done] Localisation: Language option, translations/<Language>.json (English text as key), applied to command and menu titles (download command not delivered).
-- P3-9 Specify: Implemented documents, Design marks, index, project-context.
+- P3-9 Specify: done (Implemented docs, Design marks, index, project-context already reflect P3-1..P3-8).
 
 ### U3 notes (deviations, for the U7 report)
 - Header is a row inside the window (native decorations kept), not a custom-drawn title bar.
