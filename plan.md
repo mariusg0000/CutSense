@@ -160,7 +160,7 @@ Milestones M3 to M5 can proceed without the UI; M6 is independent of M3 to M5.
 | T18 | Selection, snapping, drawing tools | done |
 | T19 | Edit commands UI | done |
 | T20 | Config and Tools menu | done |
-| T21 | P1 acceptance | todo |
+| T21 | P1 acceptance | done |
 | T22 | Specify | todo |
 
 Source coverage matrix of the specification task: `plan-specs-archive.md`.

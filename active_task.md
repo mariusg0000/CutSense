@@ -10,7 +10,7 @@ Implement phase P1 of CamAll (C# / .NET 8, Avalonia, OpenGL, Clipper2) from `spe
 - Plan: `plan.md` (milestones M0 to M9, tasks T0 to T22), approved. Decisions: D1 SDK installed per user (done), D2 git initialised, commit after each task, D3 engine first, UI at M7.
 
 ## Workflow stage
-Implement/Test per task; Specify at milestone end. T0 to T20 done.
+Implement/Test per task; Specify at milestone end. T0 to T21 done.
 
 ## Resources
 - Subagents: none yet.
