@@ -83,7 +83,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: theme, dark, warm, cool, tokens, contrast, styling, icons, dialogs, ergonomics
 - [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
   Keywords: viewport, rotate, pan, zoom, planes, selection, snapping, toolpaths, filter, printing
-- [~] [ui-workspace.md](design/ui-workspace.md) — Main window shell, workspaces, command search, Browser, Libraries, Inspector, status bar, messages, and shortcuts.
+- [~] [ui-workspace.md](design/ui-workspace.md) — Main window shell, workspace modes, tab strip, toolboxes, command search, Browser, Libraries, Inspector, status bar, messages, and shortcuts.
   Keywords: workspace, shell, workspaces, search, browser, inspector, menus, messages, shortcuts, layout
 
 ### Utilities

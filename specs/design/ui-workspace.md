@@ -19,10 +19,10 @@ Rationale: the first layout (menu bar of ten long menus, one row of text buttons
 
 **Description:** (P1) Regions:
 1. **Title bar** (custom, drawn by the application, with native window buttons): application menu button, Undo, Redo, Save, the document name with a modified marker, the command search field, and the theme switch.
-2. **Workspace bar:** tabs **Design**, **Machining**, **Output**, and below the active tab its command groups (see Workspaces).
+2. **Workspace bar:** optional, below the title bar, full width; the command groups of the active tab (see Workspaces). The tabs themselves are in the tab strip (item 4, see Tab strip and Active Tool).
 3. **Activity rail:** a narrow vertical strip at the far left with icon buttons for the side panels **Browser**, **Libraries**, **Messages** (with an unread count badge). Clicking the active panel's icon collapses the side panel.
-4. **Side panel:** left of the view, shows the selected rail panel; resizable.
-5. **Drawing view:** the 3D view (see [ui-viewport.md](ui-viewport.md)) with floating overlays: the drawing palette (left edge), the view controls (top right), and the command HUD (bottom centre, only while a command runs).
+4. **Side panel:** left of the view, shows the selected rail panel; resizable, minimum width 260 px. Above the rail and the side panel, stretched over their full width, the tab strip (tabs **Design**, **Machining**, **Output** and the Active Tool button).
+5. **Drawing view:** the 3D view (see [ui-viewport.md](ui-viewport.md)) with floating overlays: the toolbox of the active tab (left edge), the view controls (top right), and the command HUD (bottom centre, only while a command runs).
 6. **Inspector:** right of the view, properties of the current selection; resizable and collapsible.
 7. **Status bar:** see Status bar.
 8. **Context menu:** right-click in the view, the Browser, or the Inspector; entries depend on the target.
@@ -163,9 +163,9 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 **Acceptance:** with a missing translation key the English text is shown.
 
-### [X] Configurable toolbox
+### [~] Configurable toolbox
 
-**Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one for all workspaces. It lists command buttons (icon from the command definition). A minimal default set of 13 is shown at first start: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Profile, Pocket, Drill, Generate. The last button, **All tools**, opens a drop-down with every command, grouped as in the workspaces (plugin commands included), so no command is lost. The user can add a command (a picker with search over all commands), remove a button, move it up or down, and reset to the default, through an always-visible "+" button and a right-click menu on any toolbox button. The toolbox is persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs stay in the title area.
+**Description:** The drawing palette (left edge of the view, layout item 5) is a user-configurable toolbox, one per workspace tab (see Workspace modes). Delivered: one toolbox for all workspaces (as described below). Pending: one toolbox per tab with its own default (Design: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Join; Machining: Profile, Pocket, Drill, Engrave, V-Carve, Auto tabs, Generate; Output: Produce, Edit Gcode, Export DXF); the "+" picker of a tab lists only that tab's commands plus the neutral commands (file, edit, view, tools, help, which belong to no workspace); All tools leaves the toolbox and is replaced by the Active Tool menu (see Tab strip and Active Tool). Delivered behaviour: it lists command buttons (icon from the command definition). A minimal default set of 13 is shown at first start: Polyline, Rectangle, Circle, Arc, Line, Text, Move, Rotate, Offset, Profile, Pocket, Drill, Generate. The last button, **All tools**, opens a drop-down with every command, grouped as in the workspaces (plugin commands included), so no command is lost. The user can add a command (a picker with search over all commands), remove a button, move it up or down, and reset to the default, through an always-visible "+" button and a right-click menu on any toolbox button. The toolbox is persistent (saved with the other layout options). Commands that no longer exist (for example a removed plugin) are skipped. When the view is too short, the toolbox wraps into a second column. The workspace bar (item 2) is optional: hidden by default, toggled by a persistent command "Workspace bar"; the workspace tabs stay in the title area.
 
 **Acceptance:** the default set is shown on first start; add, remove, move and reset survive a restart; every command is reachable from All tools; the toolbox stays inside the view; hiding the workspace bar frees its height.
 
@@ -173,7 +173,39 @@ Rationale: a fixed message strip took view height while mostly empty; notificati
 
 **Approval:** approved 2026-10-08 (user "go"; assumptions: one toolbox for all workspaces, edit = add/remove/reorder only, reorder by menu not drag and drop, no custom icon or label).
 
-Rationale: the bars use much vertical space and many commands are rarely used; keeping only the needed commands within reach, with the rest one dropdown away, frees space without removing functionality.
+Rationale: the bars use much vertical space and many commands are rarely used; keeping only the needed commands within reach, with the rest one dropdown away, frees space without removing functionality. One toolbox per tab: the tab matches the task (drawing, machining, output), so the tools shown fit it.
+
+Approval (per-tab toolboxes): approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
+
+### [ ] Workspace modes
+
+**Description:** The tabs are modes of work, not only command sets. Design = CAD, Machining = CAM, Output = gcode and export.
+- **Toolboxes:** one per tab (see Configurable toolbox); CAD commands never appear in the Machining toolbox or picker and the reverse.
+- **CAD lock in Machining:** selection, zoom and pan work; every CAD modification is blocked (Design commands, drawing tools, Inspector edits of entities, double-click entity edit, dragging points, cut, paste, delete of entities). MOP, Part and holding-tab edits are allowed; Delete still removes MOPs and Parts. CAD buttons are shown disabled; a blocked command gives the status-bar message "Not available in Machining (CAD is locked)".
+- **Undo in Machining:** Undo is allowed only when the last undo step was recorded in Machining, so Machining never reverts a CAD change; Redo follows the same rule. In Design and Output undo is unrestricted.
+- **Regeneration:** no automatic regeneration while in Design; toolpaths drawn there are the last generated ones (they may be stale, no extra marker). Entering Machining or Output regenerates when the document changed since the last generation and MOPs exist. Inside Machining the debounced auto-regeneration (option Auto regenerate toolpaths) stays.
+- **Output view:** the drawing view stays (it shows the toolpaths); a gcode panel is docked under it, visible only in Output: a status line ("Up to date" or "Out of date, produce again"), the Produce button, and the last produced gcode as read-only monospace text. Output keeps the last gcode and the document revision it was produced from; after any later change the status is out of date and Produce stays available. Editing stays in the Edit Gcode dialog.
+- Not covered here: the handling of a MOP whose referenced entity was deleted in Design (decided later); the gcode simulator (later, as a separate tab).
+
+**Acceptance:** each tab shows its own default toolbox; the picker of a tab never lists another tab's commands; in Machining no CAD change is possible by any path while selection works; Undo in Machining never reverts a CAD change; after a Design edit, entering Machining shows regenerated toolpaths; Output shows "Out of date" after any change following the last Produce.
+
+**Approval:** approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
+
+Rationale: locking CAD in Machining protects the geometry that MOPs and toolpaths reference; the undo rule keeps that lock intact; regenerating on entry keeps Design edits fast and Machining always current; the out-of-date notice prevents sending old gcode to the machine.
+
+### [ ] Tab strip and Active Tool
+
+**Description:** The tabs **Design**, **Machining**, **Output** leave the title area (the header has one row) and form a strip above the left area (rail and side panel), stretched over its full width; each tab is a rectangular button with the icon above the text.
+- **Active Tool:** a button right of the tabs, same shape and size; the label "Active Tool" on top, the icon and title of the active command below. It shows the last command used from any source (toolbox, menu, command search, shortcut), remembered per tab, and is highlighted while that tool runs. A click opens a menu with the current tab's commands plus the neutral ones; choosing one runs it once without adding it to the toolbox.
+- When the side panel is hidden (rail toggle or narrow window), the tabs and Active Tool move into the rail as icon-only buttons stacked at the top. Side panel text that does not fit ends with an ellipsis.
+- The optional workspace bar stays below the header, full width, following the active tab.
+- A Sim tab is added later with the simulator, not as a disabled placeholder.
+
+**Acceptance:** the header has one row; Active Tool shows the last command per tab and its menu runs any valid command of the tab without changing the toolbox; with the side panel hidden the tabs stay reachable in the rail.
+
+**Approval:** approved 2026-10-08 (user "go", plan `plan.md` Workspace modes).
+
+Rationale: the tab strip frees a full-width header row; Active Tool lets a rarely used command run once without changing the toolbox.
 
 ### [ ] Help and update check
 

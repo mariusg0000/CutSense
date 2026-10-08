@@ -1,22 +1,22 @@
 # Active Task
 
-Status: completed
+Status: in progress, T1 next
 
 ## Task
-Configurable toolbox: the overlay palette over the drawing becomes user-configurable (add, remove, reorder, persistent, minimal default); all commands reachable through an "All tools" dropdown; the top workspace bars become optional and hidden by default.
+Workspace modes: the Design, Machining, Output tabs become real modes with one toolbox each (filtered picker), a tab strip with an Active Tool button above the left panel, CAD lock and undo rule in Machining, toolpath regeneration on entering Machining or Output, and an Output gcode panel with an out-of-date state. Simulator postponed.
 
 ## Class and plan
-- Class: feature (new capability and persisted settings), full Workflow.
-- Plan: `plan.md` (tasks T0..T4, decisions assumed, findings). Previous plans are complete and kept in git history.
-- Design: recorded in `specs/design/ui-workspace.md` (Configurable toolbox, `[ ]`).
+- Class: feature (new capability, persisted settings, changed UI structure), full Workflow.
+- Plan: `plan.md` (decisions 1..12, assumptions A..D, tasks T0..T7, findings). Approved 2026-10-08 ("go").
+- Previous plan (configurable toolbox) is complete; kept in git history.
 
 ## Workflow stage
-Plan approved. Compaction before T0 done at the boundary; then work T0..T4, one commit each.
+T0 (design) done and committed; compaction before T1.
 
 ## Resources
-- Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99 with `/tmp/claude-1000/gui/start.sh` and `shot.sh`; `run.sh` starts the app.
+- Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99 with `/tmp/claude-1000/gui/start.sh` and `shot.sh`; `run.sh` starts the app; close the app with Ctrl+Q so options are saved.
 - Subagents: none.
-- `malz_cad6.pdf` (reference manual, untracked) is not part of the task; do not commit it unless asked.
+- `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
 
 ## Next action
-All tasks done.
+After "Continue": do T1 (Core: toolbox per workspace, undo scope) per plan.md: `ToolboxLayout.Defaults` per workspace id, `Reset(ids, workspaceId)`, `Options.Toolboxes`; `UndoStack.Scope`, `NextUndoScope`, `NextRedoScope`; back up options file and remove obsolete `Toolbox` key; tests; full test run; commit.
