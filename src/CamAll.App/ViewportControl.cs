@@ -690,7 +690,7 @@ public sealed class ViewportControl : Control
                     using (var widthCtx = widths.Open())
                     {
                         Point3? at = null;
-                        foreach (var m in path.Moves)
+                        foreach (var m in path.FollowUp is null ? path.Moves : path.Moves.Concat(path.FollowUp.Moves))
                         {
                             if (at is { } from)
                             {

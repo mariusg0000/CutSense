@@ -64,7 +64,7 @@ public static class MopProp
     public const string CustomScript = nameof(CustomScript);
     public const string Tolerance = nameof(Tolerance);
     public const string VCarveMode = nameof(VCarveMode);
-    public const string FlatBottomClearing = nameof(FlatBottomClearing);
+    public const string FlatClearingTool = nameof(FlatClearingTool);
     public const string FlatClearingStepOver = nameof(FlatClearingStepOver);
     public const string InlayMode = nameof(InlayMode);
     public const string InlayMargin = nameof(InlayMargin);
@@ -167,7 +167,7 @@ public static class MopSchema
         new(MopProp.CustomScript, "", D),
         new(MopProp.Tolerance, 0.01, V),
         new(MopProp.VCarveMode, "Simple", V),
-        new(MopProp.FlatBottomClearing, "None", V),
+        new(MopProp.FlatClearingTool, 0.0, V),
         new(MopProp.FlatClearingStepOver, 0.4, V),
         new(MopProp.InlayMode, "None", V),
         new(MopProp.InlayMargin, 5.0, V),

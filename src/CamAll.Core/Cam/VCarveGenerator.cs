@@ -10,8 +10,9 @@
 // are taken, and at a dead end the walk retraces its steps to the nearest junction with unvisited
 // edges, so a tree is one chain. A pass limits depth to a cap (segments crossing the cap are split);
 // passes repeat the whole path. Where R exceeds the limit radius the path runs flat at the limit:
-// those flat areas are listed in Info and cleared by pocket-like rings with Flat Bottom Clearing
-// "SameTool". Errors (wrong tool profile or angle) are Warnings that start with "Error:".
+// those flat areas are cleared by pocket-like rings of the Flat Clearing Tool (a flat end mill from
+// the library), which go into Toolpath.FollowUp at the flat depth, inset by that tool's radius;
+// Female inlay without it is a warning. Errors (wrong tool profile or angle) are Warnings that start with "Error:".
 using CamAll.Core.Geometry;
 using CamAll.Core.Model;
 
@@ -21,7 +22,7 @@ public static class VCarveGenerator
 {
     private const double Eps = 1e-9;
 
-    private sealed record Plan(List<Polyline> Region, Skeleton Skeleton, double TanHalf, double Limit, bool ClearFlats, bool Advanced);
+    private sealed record Plan(List<Polyline> Region, Skeleton Skeleton, double TanHalf, double Limit, bool Advanced);
 
     public static Toolpath Generate(Drawing drawing, MopContext ctx, ToolLibrary? tools)
     {
@@ -49,10 +50,13 @@ public static class VCarveGenerator
             foreach (var tour in tours) Carve(w, plan, tour, cap, surface);
         }
 
-        var flat = FlatRegion(plan, tolerance);
-        if (flat.Count > 0 && plan.ClearFlats)
-            ClearFlat(w, ctx, plan, flat, surface - plan.Limit, tolerance);
         w.Retract();
+        var flat = FlatRegion(plan, tolerance);
+        var flatTool = ctx.ResolveTool(tools, MopProp.FlatClearingTool);
+        if (flatTool.Entry is null && ctx.GetEnum<InlayMode>(MopProp.InlayMode) == InlayMode.Female)
+            path.Warnings.Add($"{ctx.Mop.Name}: a Female inlay needs a Flat Clearing Tool for its floor.");
+        else if (flatTool.Entry is { } entry && flat.Count > 0)
+            ClearFlat(path, ctx, plan, flat, entry, surface - plan.Limit, tolerance);
         path.Info.Add($"Depth {maxDepth:0.###}; toolpath length {path.CutLength:0.###}.");
         return path;
     }
@@ -94,7 +98,6 @@ public static class VCarveGenerator
         var inlay = ctx.GetEnum<InlayMode>(MopProp.InlayMode);
         if (simple && inlay == InlayMode.None) limit = double.PositiveInfinity;   // only the cutter reach limits a simple V-carve
         var advanced = !simple;
-        var clearFlats = !advanced && (ctx.GetEnum<FlatBottomClearing>(MopProp.FlatBottomClearing) == FlatBottomClearing.SameTool || inlay == InlayMode.Female);
         if (inlay == InlayMode.Male)
         {
             var margin = ctx.GetDouble(MopProp.InlayMargin);
@@ -123,7 +126,7 @@ public static class VCarveGenerator
             path.Warnings.Add($"{ctx.Mop.Name}: the depth limit is not below the Stock Surface; no toolpath was created.");
             return null;
         }
-        return new Plan(region, skeleton, tanHalf, limit, clearFlats, advanced);
+        return new Plan(region, skeleton, tanHalf, limit, advanced);
     }
 
     /// <summary>The region inset by the radius the cutter cuts at the depth limit; empty when no skeleton node is wider.</summary>
@@ -247,12 +250,26 @@ public static class VCarveGenerator
         }
     }
 
-    private static void ClearFlat(PathWriter w, MopContext ctx, Plan plan, List<Polyline> flat, double z, double tolerance)
+    private static void ClearFlat(Toolpath path, MopContext ctx, Plan plan, List<Polyline> flat, Tool tool, double z, double tolerance)
     {
-        var step = Math.Max(ctx.GetDouble(MopProp.FlatClearingStepOver), 0.05) * 2 * plan.Limit * plan.TanHalf;
-        var tester = new Shapes2D.PointTester(Shapes2D.Offset(flat, 2 * tolerance, tolerance), tolerance);
+        if (tool.Profile == ToolProfile.VCutter || tool.Profile == ToolProfile.Lathe)
+        {
+            path.Warnings.Add($"Error: {ctx.Mop.Name}: the Flat Clearing Tool must be a flat tool, not a {tool.Profile}.");
+            return;
+        }
+        var radius = tool.Diameter / 2;
+        var area = Shapes2D.Offset(flat, -radius, tolerance);
+        if (area.Count == 0)
+        {
+            path.Warnings.Add($"{ctx.Mop.Name}: the Flat Clearing Tool is too wide for the flat area; it is not cleared.");
+            return;
+        }
+        var follow = new Toolpath();
+        var w = new PathWriter(follow, ctx.GetDouble(MopProp.ClearancePlane), ctx.GetDouble(MopProp.MaxCrossoverDistance) * tool.Diameter);
+        var step = Math.Max(ctx.GetDouble(MopProp.FlatClearingStepOver), 0.05) * tool.Diameter;
+        var tester = new Shapes2D.PointTester(Shapes2D.Offset(area, 2 * tolerance, tolerance), tolerance);
         var first = true;
-        foreach (var piece in RegionFill.Fill(flat, RegionFillStyle.OutsideOffsets, step, tolerance))
+        foreach (var piece in RegionFill.Fill(area, RegionFillStyle.OutsideOffsets, step, tolerance))
         {
             var shape = piece.Path;
             if (w.Current is { } at && shape.Closed) shape = shape.RotateToLength(shape.Project(at, tolerance).Length);
@@ -263,5 +280,8 @@ public static class VCarveGenerator
             first = false;
             w.Follow(shape, z, FeedKind.Cut);
         }
+        w.Retract();
+        path.FollowUp = follow;
+        path.FollowUpTool = tool.Index;
     }
 }

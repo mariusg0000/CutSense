@@ -36,6 +36,12 @@ public sealed class Toolpath
     /// <summary>When set, the post processor writes this text instead of the moves (NC File MOP).</summary>
     public string? VerbatimText { get; set; }
 
+    /// <summary>A second toolpath cut with another tool after this one (V-Carve flat clearing); null when none.</summary>
+    public Toolpath? FollowUp { get; set; }
+
+    /// <summary>Tool number of the library tool that cuts the `FollowUp` path.</summary>
+    public int FollowUpTool { get; set; }
+
     /// <summary>Informational messages of the generation (depth limit, counts); not problems.</summary>
     public List<string> Info { get; } = new();
 

@@ -34,6 +34,26 @@ internal static class TestTools
         mop.Properties.SetValue(MopProp.ToolNumber, (double)index);
     }
 
+    /// <summary>Adds a flat end mill to the MOP's private library and makes it the V-Carve Flat Clearing Tool; returns its number.</summary>
+    public static int AddFlat(Mop mop, double diameter)
+    {
+        var lib = Of(mop)!;
+        var index = lib.Tools.Max(t => t.Index) + 1;
+        lib.Add(new Tool { Index = index, Diameter = diameter, Profile = ToolProfile.EndMill });
+        mop.Properties.SetValue(MopProp.FlatClearingTool, (double)index);
+        return index;
+    }
+
+    /// <summary>Same for a workspace MOP: the tool joins the workspace mm library.</summary>
+    public static int InstallFlat(CamAll.Core.Session.Workspace ws, Mop mop, double diameter)
+    {
+        var lib = ws.Libraries.Tools.First(t => t.Name == "Default-mm");
+        var index = lib.Tools.Max(t => t.Index) + 1;
+        lib.Add(new Tool { Index = index, Diameter = diameter, Profile = ToolProfile.EndMill });
+        mop.Properties.SetValue(MopProp.FlatClearingTool, (double)index);
+        return index;
+    }
+
     public static ToolLibrary? Of(Mop mop) => Libraries.TryGetValue(mop, out var lib) ? lib : null;
 
     /// <summary>mm library: 1 end mill 6, 2 V 90° Ø12, 3 V 60° Ø6, 4 drill 3, 5 lathe tool.</summary>

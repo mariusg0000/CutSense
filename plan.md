@@ -104,7 +104,7 @@ Make MOP parameters simple, intuitive and ergonomic:
     - Missing-tool errors.
     - A new V-Carve MOP gets the first V cutter.
 
-### T3 Core: V-Carve Flat Clearing Tool  [ ]
+### T3 Core: V-Carve Flat Clearing Tool  [X]
 - `Cam/Options.cs`: remove `FlatBottomClearing`.
 - Schema:
   - `FlatClearingTool` (tool number, 0 = None) for V-Carve.

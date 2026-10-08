@@ -76,6 +76,9 @@ public sealed class MopContext
     /// <summary>Tool data of the library entry chosen by the MOP's tool number; Entry is null when there is none.</summary>
     public ResolvedTool ResolveTool(ToolLibrary? library) => ToolLookup.Resolve(library, ToolNumber);
 
+    /// <summary>Tool data of the library entry whose number is the value of `property` (0 = none).</summary>
+    public ResolvedTool ResolveTool(ToolLibrary? library, string property) => ToolLookup.Resolve(library, (int)GetDouble(property));
+
     /// <summary>Error text when the MOP's tool is not in the library, else null.</summary>
     public string? ToolError(ToolLibrary? library)
     {

@@ -210,15 +210,17 @@ public class AcceptanceTests
     }
 
     [Fact]
-    public void Scenario9_FlatBottomNoneLeavesCentreUncutAndSameToolClearsIt()
+    public void Scenario9_FlatBottomNoneLeavesCentreUncutAndFlatToolClearsIt()
     {
         var ws = CarveSetup(-3);
         var mop = ws.Drawing.Machining.Parts[0].Mops[0];
         ws.GenerateToolpaths();
         var none = ws.Toolpaths[mop];
         Assert.DoesNotContain(Cuts(none), m => Math.Abs(m.End.X - 5) < 0.3 && Math.Abs(m.End.Y - 20) < 0.3 && m.End.Z < -2.9);
-        mop.Properties.SetValue(MopProp.FlatBottomClearing, "SameTool");
+        var flat = TestTools.InstallFlat(ws, mop, 3);
         ws.GenerateToolpaths();
-        Assert.Contains(Cuts(ws.Toolpaths[mop]), m => Math.Abs(m.End.Z + 6) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
+        var follow = ws.Toolpaths[mop].FollowUp!;
+        Assert.Contains(follow.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 6) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
+        Assert.Equal(flat, ws.Toolpaths[mop].FollowUpTool);
     }
 }

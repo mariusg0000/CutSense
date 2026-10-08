@@ -42,6 +42,8 @@ public static class GcodeProducer
                     continue;
                 }
                 jobs.Add(new MopJob(p, m, ctx, path, ctx.ToolNumber, ctx.ResolveTool(tools)));
+                if (path.FollowUp is { } follow)
+                    jobs.Add(new MopJob(p, m, ctx, follow, path.FollowUpTool, ToolLookup.Resolve(tools, path.FollowUpTool)));
             }
             if (mop is null && p.Nesting.Method != NestMethod.None) Nest(drawing, p, jobs, first);
         }

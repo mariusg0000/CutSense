@@ -61,17 +61,23 @@ public class VCarveTests
     }
 
     [Fact]
-    public void CutterReach_FlatAreaIsLeftWithNoneAndClearedWithSameTool()
+    public void CutterReach_FlatAreaIsLeftWithNoneAndClearedByTheFlatTool()
     {
         var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
         var none = Run(d, mop);
         Assert.Equal(-3, Cuts(none).Min(m => m.End.Z), 6);
         Assert.DoesNotContain(none.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X - 5) < 0.3 && Math.Abs(m.End.Y - 20) < 0.3 && m.End.Z < -2.9);
 
-        mop.Properties.SetValue(MopProp.FlatBottomClearing, "SameTool");
-        var same = Run(d, mop);
-        Assert.Contains(same.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 5.4) < 0.1);
-        Assert.True(same.CutLength > none.CutLength);
+        Assert.Null(none.FollowUp);
+        var flat = TestTools.AddFlat(mop, 3);
+        var t = Run(d, mop);
+        Assert.Equal(flat, t.FollowUpTool);
+        Assert.Equal(none.CutLength, t.CutLength, 6);                           // the V path is unchanged
+        var follow = t.FollowUp!;
+        Assert.All(follow.Moves.Where(m => m.Feed == FeedKind.Cut), m => Assert.Equal(-3, m.End.Z, 6));
+        Assert.Contains(follow.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.X - 4.5) < 0.01);
+        // The 3 mm tool stays inside the flat floor (x 3..17): its centre is at least 1.5 from the floor edge.
+        Assert.All(follow.Moves.Where(m => m.Feed == FeedKind.Cut), m => Assert.InRange(m.End.X, 4.5 - 1e-6, 15.5 + 1e-6));
     }
 
     [Fact]
@@ -188,9 +194,11 @@ public class VCarveTests
     {
         var (d, mop) = Setup(90, 40, -3, Rect(20, 20));
         mop.Properties.SetValue(MopProp.InlayMode, "Female");
+        TestTools.AddFlat(mop, 2);
         var t = Run(d, mop);
         Assert.Equal(-3, Cuts(t).Min(m => m.End.Z), 6);
-        Assert.Contains(Cuts(t), m => Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 3) < 0.1);   // floor ring at the limit radius from the wall
+        // Floor ring: the limit radius 3 from the wall plus the 1 mm flat tool radius.
+        Assert.Contains(t.FollowUp!.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 3) < 1e-6 && Math.Abs(m.End.X - 4) < 0.1);
     }
 
     private static Toolpath RunAdvanced(Drawing d, Mop mop)
@@ -238,5 +246,42 @@ public class VCarveTests
         Assert.Equal(27, flat.Points.Max(q => q.Position.X), 6);
         Assert.Equal(3, flat.Points.Min(q => q.Position.Y), 6);
         Assert.Equal(27, flat.Points.Max(q => q.Position.Y), 6);
+    }
+
+    [Fact]
+    public void FlatTool_GcodeChangesToolForTheClearing()
+    {
+        var ws = new CamAll.Core.Session.Workspace();
+        var rect = Rect(20, 40);
+        ws.AddEntity(rect);
+        var mop = ws.AddMop(MopType.VCarve, new Entity[] { rect });
+        TestTools.Install(ws, mop, 6.0, ToolProfile.VCutter, 90);
+        var v = Convert.ToInt32(mop.Properties.Get(MopProp.ToolNumber).Value);
+        var flat = TestTools.InstallFlat(ws, mop, 3);
+        var text = ws.ProduceGcode().Text;
+        var first = text.IndexOf("T" + v, StringComparison.Ordinal);
+        var second = text.IndexOf("T" + flat, first + 1, StringComparison.Ordinal);
+        Assert.True(first >= 0 && second > first, text[..Math.Min(text.Length, 600)]);
+    }
+
+    [Fact]
+    public void FemaleWithoutFlatTool_Warns()
+    {
+        var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
+        mop.Properties.SetValue(MopProp.InlayMode, "Female");
+        Assert.Contains(Run(d, mop).Warnings, w => w.Contains("Flat Clearing Tool"));
+    }
+
+    [Fact]
+    public void Advanced_FlatToolClearsTheCentreInsideTheInset()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(30, 60));
+        TestTools.AddFlat(mop, 4);
+        var t = RunAdvanced(d, mop);
+        var cuts = t.FollowUp!.Moves.Where(m => m.Feed == FeedKind.Cut).ToList();
+        Assert.All(cuts, m => Assert.Equal(-3, m.End.Z, 6));
+        Assert.Contains(cuts, m => Math.Abs(m.End.X - 15) < 1);
+        Assert.Equal(5, cuts.Min(m => m.End.X), 6);
+        Assert.All(cuts, m => Assert.InRange(m.End.X, 5 - 1e-6, 25 + 1e-6));     // inset 3 plus the 2 mm tool radius
     }
 }

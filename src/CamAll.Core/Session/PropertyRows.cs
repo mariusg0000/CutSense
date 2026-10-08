@@ -314,7 +314,7 @@ public static class PropertyRows
         [MopProp.LeadInType] = typeof(LeadMoveType), [MopProp.LeadOutType] = typeof(LeadMoveType),
         [MopProp.TabMethod] = typeof(TabMethod), [MopProp.TabStyle] = typeof(TabStyle),
         [MopProp.RegionFillStyle] = typeof(RegionFillStyle), [MopProp.DrillingMethod] = typeof(DrillingMethod),
-        [MopProp.VCarveMode] = typeof(VCarveMode), [MopProp.FlatBottomClearing] = typeof(FlatBottomClearing), [MopProp.InlayMode] = typeof(InlayMode),
+        [MopProp.VCarveMode] = typeof(VCarveMode), [MopProp.InlayMode] = typeof(InlayMode),
         [MopProp.Profile3DMethod] = typeof(Profile3DMethod), [MopProp.StartCorner] = typeof(StartCorner),
         [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod), [MopProp.FlipAxis] = typeof(FlipAxis), [MopProp.ArcCenterMode] = typeof(NcArcCenterMode), [MopProp.DistanceMode] = typeof(NcDistanceMode), [MopProp.LatheCutDirection] = typeof(LatheCutDirection),
     };
@@ -347,7 +347,7 @@ public static class PropertyRows
         _ when name.StartsWith("Tab") => "Holding tabs",
         _ when name.StartsWith("Custom") => "Custom gcode",
         MopProp.DrillingMethod or MopProp.HoleDiameter or MopProp.PeckDistance or MopProp.RetractHeight or MopProp.Dwell or MopProp.SpiralFlatBase or MopProp.DrillLeadOut or MopProp.DrillLeadOutLength => "Drilling",
-        MopProp.VCarveMode or MopProp.FlatBottomClearing or MopProp.FlatClearingStepOver or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
+        MopProp.VCarveMode or MopProp.FlatClearingTool or MopProp.FlatClearingStepOver or MopProp.InlayMode or MopProp.InlayMargin or MopProp.InlayGap or MopProp.Tolerance => "V-Carve",
         MopProp.Profile3DMethod or MopProp.Resolution or MopProp.StartCorner or MopProp.ScanlineGradientThreshold or MopProp.RoughingFinishing => "3D Profile",
         MopProp.SideProfileMethod or MopProp.SideProfileValue or MopProp.AdjustCutWidth => "Side profile",
         MopProp.BoundaryMethod or MopProp.BoundaryMargin or MopProp.ClipMinX or MopProp.ClipMinY or MopProp.ClipMaxX or MopProp.ClipMaxY => "Boundary",
