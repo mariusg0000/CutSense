@@ -85,6 +85,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Ui
 
+- [ ] [ui-stages.md](design/ui-stages.md) — Stage-based window redesign: fixed stage navigation, stage bar with customizable toolbox, Project and Properties panels, shared Preview & Export result.
+  Keywords: stages, stagebar, toolbox, hud, properties, project, preview, export, revision, lock
 - [X] [ui-theme.md](design/ui-theme.md) — Themes Dark, Warm and Cool, semantic colour tokens, control styling, icons, dialogs, and ergonomics rules.
   Keywords: theme, dark, warm, cool, tokens, contrast, styling, icons, dialogs, ergonomics
 - [~] [ui-viewport.md](design/ui-viewport.md) — 3D view: navigation, selection, snapping, grid, display toggles, toolpath rendering, filter, printing.
