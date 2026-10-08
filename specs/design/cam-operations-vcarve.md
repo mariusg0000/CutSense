@@ -27,13 +27,13 @@ Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../impl
 
 ### [ ] Depth from width
 
-**Description:** (P1) Along the skeleton, the tip Z is Stock Surface minus R / tan(A/2), where R is the distance to the nearest boundary. The effective depth limit is the smaller of: Stock Surface minus **Target Depth** (the user limit; Auto may take the stock thickness), and the depth at which the cut diameter equals Tool Diameter, which is (Tool Diameter / 2) / tan(A/2). When the cutter limit is the smaller, a message states it. At convex corners the skeleton reaches the corner at depth 0, giving sharp corners; at concave corners the groove is rounded by the cutter's own geometry as expected.
+**Description:** (P1) Along the skeleton, the tip Z is Stock Surface minus R / tan(A/2), where R is the distance to the nearest boundary. The effective depth limit is the depth at which the cut diameter equals Tool Diameter, which is (Tool Diameter / 2) / tan(A/2) (Simple mode ignores Target Depth; Inlay keeps it as a limit). When the cutter limit applies, a message states it. At convex corners the skeleton reaches the corner at depth 0, giving sharp corners; at concave corners the groove is rounded by the cutter's own geometry as expected.
 
 **Acceptance:** with a 90 degree cutter of Tool Diameter 12, a 10 wide, 40 long rectangle, Stock Surface 0 and Target Depth -6, the centre line is at Z=-5; the skeleton branch to the corner (0, 0) passes (2, 2) at Z=-2. With a 60 degree cutter and a stroke 6 wide (Tool Diameter 12), the centre depth is 3 / tan(30 degrees), about 5.196.
 
 **Rationale:** with the tip on the skeleton, the cutter's side touches the boundary exactly; the outline stays exact, which is what a V-carve is for.
 
-### [ ] Simple and Advanced modes
+### [X] Simple and Advanced modes
 
 **Description:** (P1) **V-Carve Mode** is **Simple** (default) or **Advanced**.
 - **Simple:** the tip follows the skeleton at R / tan(A/2) with no Target Depth limit, so the walls always meet the outline and the edges stay straight. Only the cutter's own reach (Tool Diameter / 2 / tan(A/2)) limits the depth; where a shape is wider than the cutter can cut, a warning says so instead of leaving a flat floor. Depth Increment passes cap the intermediate passes; the final pass is not capped. Inlay modes work as before.
@@ -41,11 +41,13 @@ Implemented (P1 part, remaining parts not built): [cam-p1-operations.md](../impl
 
 **Acceptance:** Simple, 90 degree cutter of Tool Diameter 12, 12 wide rectangle, Target Depth -2: the centre depth is 6 and the edges are at depth 0. Advanced, 90 degree cutter, 30 wide rectangle, Target Depth -3: the path ring is inset 3 at Z=-3, the flat area is the 24 wide inset rectangle, a stroke 4 wide is cut at its skeleton depth 2, and a square corner reaches the outline corner at Z=0.
 
+**Implemented:** [cam-p1-operations.md](../implemented/cam-p1-operations.md)
+
 **Rationale:** a depth limit in the skeleton mode flattens the groove and rounds the letter edges where the stroke is wider than the limit allows; users who need a fixed depth get it in Advanced mode, where the carving geometry makes the depth independent of the stroke width. A separate flat tool gives a better floor than the V tip.
 
 ### [ ] Flat areas and limits
 
-**Description:** (P1) In Simple mode this section applies only with an explicit limit set by the previous section's mode rules in Advanced; the text below describes the depth-limited clamp used by Inlay and by the tool reach limit. Where R exceeds the depth limit times tan(A/2), the groove would be deeper or wider than allowed; the path is clamped at the limit depth and a **flat area** results (the region of the shape inset by that distance, which the clamped path alone does not clear). The property **Flat Bottom Clearing** chooses what happens: **None** (flat areas are left uncut and counted in a message) or **Same Tool** (the V cutter itself clears the flat area at the limit depth, as a pocket pass whose cut diameter is the cutter's diameter at that depth). **Flat Clearing StepOver** (fraction of that cut diameter; proposed default 0.4) sets the passes' spacing. The context command **Flat Areas to Geometry** inserts the flat areas as regions in the active layer, so a Pocket with a flat end mill can clear them for a better floor than the V tip gives; for that use set Flat Bottom Clearing to None.
+**Description:** (P1) This section describes the depth-limited clamp used by Inlay and by the cutter reach limit; Advanced mode replaces it with the outline ring of the previous section. Where R exceeds the depth limit times tan(A/2), the groove would be deeper or wider than allowed; the path is clamped at the limit depth and a **flat area** results (the region of the shape inset by that distance, which the clamped path alone does not clear). The property **Flat Bottom Clearing** chooses what happens: **None** (flat areas are left uncut and counted in a message) or **Same Tool** (the V cutter itself clears the flat area at the limit depth, as a pocket pass whose cut diameter is the cutter's diameter at that depth). **Flat Clearing StepOver** (fraction of that cut diameter; proposed default 0.4) sets the passes' spacing. The context command **Flat Areas to Geometry** inserts the flat areas as regions in the active layer, so a Pocket with a flat end mill can clear them for a better floor than the V tip gives; for that use set Flat Bottom Clearing to None.
 
 **Acceptance:** a 90 degree cutter of Tool Diameter 12, Target Depth -3, on a 20 wide, 40 long rectangle: the centre line is at Z=-3; the point (5, 20) is within 3 of a path point at Z=-3 with Same Tool and not with None (the centre line covers only X from 7 to 13); Flat Areas to Geometry gives a 14 wide, 34 long region; a 6 wide stroke has no flat area.
 

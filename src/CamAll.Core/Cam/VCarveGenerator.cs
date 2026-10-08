@@ -1,6 +1,9 @@
 // WHAT: Toolpath generator of the V-Carve MOP (cam-operations-vcarve.md): the tip of a V cutter
-// follows the medial axis of the closed source shapes at depth R / tan(A/2), clamped to a depth
-// limit, with optional depth passes, flat-area clearing and female/male inlay.
+// follows the medial axis of the closed source shapes at depth R / tan(A/2), with optional depth
+// passes and female/male inlay. VCarveMode Simple limits depth only by the cutter reach
+// (D/2 / tan(A/2), with a warning); Advanced cuts the outline inset by d*tan(A/2) at Target Depth d,
+// uses the skeleton depth where strokes are thinner, rises along corner branches to the outline and
+// leaves the inset region as the flat area for a separate flat end mill.
 // HOW: Overlapping sources are merged as regions (holes kept). Male inlay carves the band between
 // the shape and the shape grown by Inlay Margin. The Skeleton gives nodes (X, Y, R); each connected
 // part is walked from a surface end (R = 0) or, for a loop, its shallowest node: unvisited edges

@@ -10,7 +10,7 @@ P1 delivered. Not delivered: 3D operations (P2), lathe (P3), nesting, NC file ba
 ## Behavior and Contracts
 
 - Depth levels follow Depth Increment and Final Depth Increment; Auto Target Depth is one Depth Increment below the stock surface (or the stock thickness when a stock is defined).
-- Profile: inside/outside/on, tabs, lead moves, Clearance Plane. Pocket: region fills with islands, Roughing Clearance (negative over-cuts). Drill: canned cycle (one Drill move per point with its bottom), spiral mill, custom script. Engrave: centre line of any source. V-Carve: skeleton-based depth, depth limit with message, flat-bottom clearing (None / Same Tool / Flat Areas to Geometry), inlay female/male.
+- Profile: inside/outside/on, tabs, lead moves, Clearance Plane. Pocket: region fills with islands, Roughing Clearance (negative over-cuts). Drill: canned cycle (one Drill move per point with its bottom), spiral mill, custom script. Engrave: centre line of any source. V-Carve: skeleton-based depth, `VCarveMode` Simple (default; depth R / tan(A/2) limited only by the cutter reach D/2 / tan(A/2), warning when a stroke is wider; Target Depth ignored; Flat Bottom Clearing still applies) or Advanced (V cutter on the outline inset by d*tan(A/2) at Target Depth, skeleton depth for thinner strokes, corner branches rising to the outline; Flat Areas to Geometry returns the inset region for a Pocket with a flat end mill; Flat Bottom Clearing ignored), flat-bottom clearing (None / Same Tool / Flat Areas to Geometry), inlay female/male.
 - Styles and tools are libraries edited on the System tab (`LibraryRows`); style rows show Default/Auto/Value state.
 - Toolpath generation is single-threaded.
 

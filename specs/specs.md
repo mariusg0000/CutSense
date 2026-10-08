@@ -40,8 +40,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: operations, parts, properties, primitive-ids, stock, depths, feedrates, clearance, tool, optimisation
 - [~] [cam-operations-lathe.md](design/cam-operations-lathe.md) — Turning operation: profile lines, lathe-specific properties, stock and origin conventions, post and tool needs.
   Keywords: lathe, turning, radius, diameter, facing, roughing, finishing, stock, spindle, post-processor
-- [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, flat areas, depth passes, and inlay.
-  Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, female, male, lettering, depth-limit
+- [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, Simple and Advanced modes, flat areas, depth passes, and inlay.
+  Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, simple, advanced, lettering, depth-limit
 - [~] [cam-styles-libraries.md](design/cam-styles-libraries.md) — CAM styles with inheritance, style and tool libraries, tool properties, naming macros, and management.
   Keywords: styles, libraries, tools, inheritance, defaults, resolution, naming, macros, materials, cache
 - [ ] [cam-toolpath-features.md](design/cam-toolpath-features.md) — Lead in and out moves, holding tabs, tab scales, and side profiles.

@@ -42,7 +42,7 @@ Make V-carved letters keep straight edges exactly on the drawn outline. Simple m
 - Build; the "A" document (`~/Untitled.camall`) in Simple and in Advanced (+ pocket MOP with a flat end mill from flat areas), shown in the simulator; straight edges on the outline; screenshots.
 - Full suite via test-runner.
 
-### T5 Specs  [ ]
+### T5 Specs  [X]
 - `specs/implemented/cam-p1-operations.md` (V-Carve section), design marks `[X]`, `specs/specs.md` keywords/descriptions, decision record (Simple without depth limit; Advanced outline + separate flat tool).
 
 ## Dependencies
