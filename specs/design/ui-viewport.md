@@ -27,6 +27,16 @@ Implemented (P1 part, remaining parts not built): [ui-config-app.md](../implemen
 
 **Acceptance:** the view orientation can be restored to XY with one gesture; zooming keeps the point under the cursor fixed.
 
+### [ ] Free View mode
+
+**Description:** A toggle (ViewTools button, Ctrl+K command, F key) switches the viewport, in the CAD and the CAM workspace alike, to Free View: left drag orbits freely, middle drag or Shift+left drag pans, the wheel zooms toward the cursor. Selection, drawing and editing gestures are disabled while it is on; the Rotation Mode gesture is unchanged outside it. Leaving Free View keeps the rotated orientation (Home or View - Reset restores XY).
+
+**Acceptance:** with Free View on, a plain left drag rotates the view and selects nothing; with it off the previous gestures apply.
+
+**Approval:** approved 2026-10-08.
+
+**Rationale:** the default rotation needs Alt (or a second button) held, which is awkward for inspecting 3D toolpaths and models; the Sim tab already orbits with a plain left drag.
+
 ### [ ] Standard view planes
 
 **Description:** (P1) View - XY (top, default), XZ (front), YZ (side) plane switches. Only the XY plane accepts drawing input with the mouse in P1.
