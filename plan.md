@@ -154,7 +154,7 @@ Make MOP parameters simple, intuitive and ergonomic:
 - `App/PropertyGrid.cs`: remove the state button, reset button and style hint code.
 - System tab (`App/MainWindow.Tools.cs`): "CAM Styles" becomes "Presets" (list, rename, delete, values view).
 
-### T6 Data transform  [ ]
+### T6 Data transform  [X]
 - Back up to `~/CamAll-backup-2026-10-08/` the following:
   - `~/.config/CamAll/styles`.
   - `~/.config/CamAll/tools`.
