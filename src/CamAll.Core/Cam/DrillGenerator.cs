@@ -61,7 +61,8 @@ public static class DrillGenerator
     private static List<Hole> CollectHoles(Drawing drawing, Mop mop, List<string> warnings)
     {
         var holes = new List<Hole>();
-        foreach (var id in mop.PrimitiveIds)
+        SourceShapes.GroupWarnings(drawing, mop, warnings);
+        foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
             switch (entity)

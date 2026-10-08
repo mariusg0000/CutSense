@@ -427,7 +427,11 @@ public sealed class Workspace
         var previous = machining.ActivePart;
         var part = previous ?? new Part($"Part{machining.Parts.Count + 1}");
         var mop = new Mop(type, $"{type}{machining.AllMops.Count(m => m.Type == type) + 1}");
-        mop.PrimitiveIds.AddRange(sources.Select(e => e.Id));
+        var list = sources.ToList();
+        var whole = list.Where(e => e.GroupId != 0).Select(e => e.GroupId).Distinct()
+            .Where(g => Drawing.FindGroup(g) is { } group && Drawing.GroupMembers(group).All(list.Contains)).ToList();
+        mop.GroupIds.AddRange(whole);
+        mop.PrimitiveIds.AddRange(list.Where(e => !whole.Contains(e.GroupId)).Select(e => e.Id));
         if (type == MopType.Lathe)
         {
             mop.Properties.SetValue(MopProp.WorkPlane, "XZ");

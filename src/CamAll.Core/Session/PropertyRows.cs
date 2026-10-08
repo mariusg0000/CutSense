@@ -371,6 +371,8 @@ public static class PropertyRows
             Choice(ws, "General", "Style", "CAM style that supplies the properties left at Default.", StyleNames(ws), () => mop.Style, v => mop.Style = v),
             Str(ws, "General", "Primitive IDs", "IDs of the source entities, comma separated.", () => string.Join(", ", mop.PrimitiveIds),
                 v => SetIds(mop.PrimitiveIds, v), adv: true),
+            Str(ws, "General", "Group IDs", "IDs of the source groups, comma separated; members are machined and membership changes are followed.", () => string.Join(", ", mop.GroupIds),
+                v => SetIds(mop.GroupIds, v), adv: true),
             Str(ws, "General", "Start Point", "Requested start of the operation as X, Y, Z; blank lets the generator choose.",
                 () => mop.StartPoint is { } s ? RowText.Point(s) : "", v => mop.StartPoint = string.IsNullOrWhiteSpace(v) ? null : RowText.ParsePoint(v), adv: true),
             Str(ws, "General", "Tag", "Free notes stored with the MOP.", () => mop.Tag, v => mop.Tag = v, adv: true, multi: true),

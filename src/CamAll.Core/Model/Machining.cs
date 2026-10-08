@@ -48,6 +48,9 @@ public sealed class Mop
     /// <summary>IDs of the source entities.</summary>
     public List<int> PrimitiveIds { get; } = new();
 
+    /// <summary>IDs of source groups; members are resolved at generation, so membership changes are followed.</summary>
+    public List<int> GroupIds { get; } = new();
+
     public string Style { get; set; } = "";
     public string Tag { get; set; } = "";
 
@@ -62,6 +65,14 @@ public sealed class Mop
 
     /// <summary>Source IDs that no longer exist in the drawing; the next generation warns about them.</summary>
     public List<int> MissingSources(Drawing d) => PrimitiveIds.Where(id => d.FindEntity(id) is null).ToList();
+
+    /// <summary>Group IDs that no longer exist (or have no members) in the drawing.</summary>
+    public List<int> MissingGroups(Drawing d) => GroupIds.Where(id => d.FindGroup(id) is not { } g || !d.GroupMembers(g).Any()).ToList();
+
+    /// <summary>Source entity IDs: the Primitive IDs, then the members of the source groups; no duplicates.</summary>
+    public List<int> SourceIds(Drawing d) => PrimitiveIds
+        .Concat(GroupIds.Select(d.FindGroup).OfType<EntityGroup>().SelectMany(g => d.GroupMembers(g).Select(e => e.Id)))
+        .Distinct().ToList();
 
     /// <summary>Reset to defaults: every property goes back to the Default state.</summary>
     public void ResetToDefaults() => Properties = new PropertySet();

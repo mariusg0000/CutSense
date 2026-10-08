@@ -9,10 +9,17 @@ namespace CamAll.Core.Cam;
 
 public static class SourceShapes
 {
+    /// <summary>Warns about source groups that no longer exist.</summary>
+    public static void GroupWarnings(Drawing drawing, Mop mop, ICollection<string> warnings)
+    {
+        foreach (var id in mop.MissingGroups(drawing)) warnings.Add($"Source group {id} no longer exists.");
+    }
+
     public static List<Polyline> Collect(Drawing drawing, Mop mop, ICollection<string> warnings, double tolerance)
     {
         var shapes = new List<Polyline>();
-        foreach (var id in mop.PrimitiveIds)
+        GroupWarnings(drawing, mop, warnings);
+        foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
             if (entity is null)

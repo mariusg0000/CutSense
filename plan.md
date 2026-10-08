@@ -34,7 +34,7 @@ Status: APPROVED 2026-10-08 (user "go"; the user left and asked for the best dec
 | T0 | Design: record the requirements in `specs/design/` | done |
 | T1 | Core: `Entity.Visible`, effective visibility everywhere, persistence, toggle with undo, Inspector row, tests | done |
 | T2 | Core: groups model, persistence, group/ungroup/delete/copy rules with undo, selection expansion, tests | done |
-| T3 | Core: MOP sources by group (`GroupIds`, `SourceIds`, generators, persistence, AddMop, Inspector), tests | pending |
+| T3 | Core: MOP sources by group (`GroupIds`, `SourceIds`, generators, persistence, AddMop, Inspector), tests | done |
 | T4 | App: Browser (eye on entities, Groups node, menus, selection sync), commands Group/Ungroup/Hide/Show, view selection of groups | pending |
 | T5 | App: GUI verification and fixes (Design and Machining), toolbox/command search entries, icons | pending |
 | T6 | Specify: implemented docs, design marks `[X]`, index, decision record; full tests; `Status: completed` | pending |

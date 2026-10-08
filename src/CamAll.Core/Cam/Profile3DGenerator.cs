@@ -88,7 +88,8 @@ public static class Profile3DGenerator
     private static List<(Point3 A, Point3 B, Point3 C)> Collect(Drawing drawing, Mop mop, List<string> warnings)
     {
         var tris = new List<(Point3, Point3, Point3)>();
-        foreach (var id in mop.PrimitiveIds)
+        SourceShapes.GroupWarnings(drawing, mop, warnings);
+        foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
             if (entity is null) warnings.Add($"Source object {id} no longer exists.");

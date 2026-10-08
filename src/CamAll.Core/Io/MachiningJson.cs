@@ -81,6 +81,7 @@ internal static class MachiningJson
             ["primitiveIds"] = new JsonArray(m.PrimitiveIds.Select(i => (JsonNode)i).ToArray()),
             ["properties"] = PropertySetJson.ToJson(m.Properties),
         };
+        if (m.GroupIds.Count > 0) o["groupIds"] = new JsonArray(m.GroupIds.Select(i => (JsonNode)i).ToArray());
         if (m.StartPoint is { } start) o["startPoint"] = Pt(start);
         if (m.TabPoints.Count > 0) o["tabPoints"] = new JsonArray(m.TabPoints.Select(p => (JsonNode)Pt(p)).ToArray());
         return Merge(m.Extra, o);
@@ -146,6 +147,7 @@ internal static class MachiningJson
         foreach (var t in Take(o, "tabPoints") as JsonArray ?? new JsonArray())
             m.TabPoints.Add(new Point3(t![0]!.GetValue<double>(), t[1]!.GetValue<double>(), t[2]!.GetValue<double>()));
         foreach (var id in Take(o, "primitiveIds") as JsonArray ?? new JsonArray()) m.PrimitiveIds.Add(id!.GetValue<int>());
+        foreach (var id in Take(o, "groupIds") as JsonArray ?? new JsonArray()) m.GroupIds.Add(id!.GetValue<int>());
         m.Properties = PropertySetJson.FromJson(Take(o, "properties") as JsonObject ?? new JsonObject());
         m.Extra = o;
         return m;
