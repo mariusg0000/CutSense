@@ -3,6 +3,8 @@
 WHAT: Defines machining operations (MOPs) in general: types, insertion, source-object assignment, context-menu commands, the properties shared by all or most MOPs, and the Part object that groups MOPs.
 HOW: A MOP is a document object referencing source entities by ID and producing toolpaths. Property values resolve through Default/Auto/Value states and the style chain ([document-model.md](document-model.md), [cam-styles-libraries.md](cam-styles-libraries.md)). Type-specific properties are in [cam-operations-2d.md](cam-operations-2d.md), [cam-operations-3d.md](cam-operations-3d.md), [cam-operations-lathe.md](cam-operations-lathe.md), and [cam-ncfile-backplot.md](cam-ncfile-backplot.md); shared toolpath features in [cam-toolpath-features.md](cam-toolpath-features.md).
 
+> Superseded in part by [cam-parameters-presets.md](cam-parameters-presets.md): presets replace styles, two value states, tool chosen from the library.
+
 ## Scope
 
 Everything common to MOPs and Parts. Drawing-wide machining options and gcode creation are in [gcode-output.md](gcode-output.md). The Part's nesting composite is detailed in [cam-nesting.md](cam-nesting.md).

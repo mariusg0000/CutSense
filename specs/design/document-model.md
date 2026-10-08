@@ -3,6 +3,8 @@
 WHAT: Defines the drawing document: its tree (layers, entities, machining, parts, MOPs), units, identifiers, the property value-state system, templates, the native file, and undo.
 HOW: One document is one drawing. Entities are referenced from MOPs by numeric ID. Machining parameters are resolved from explicit values, styles, or automatic computation, and the resolved results are cached in the document so it is self-contained. Overall conventions are in [product-overview.md](product-overview.md).
 
+> Superseded in part by [cam-parameters-presets.md](cam-parameters-presets.md): presets replace styles, two value states, tool chosen from the library.
+
 ## Scope
 
 Covers the in-memory and on-disk structure of a drawing, plus drawing-level and layer-level properties. Entity types are in [cad-entities.md](cad-entities.md); MOP types in [cam-operations-common.md](cam-operations-common.md); system-wide libraries in [cam-styles-libraries.md](cam-styles-libraries.md).

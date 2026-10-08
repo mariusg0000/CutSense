@@ -42,6 +42,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
   Keywords: lathe, turning, radius, diameter, facing, roughing, finishing, stock, spindle, post-processor
 - [~] [cam-operations-vcarve.md](design/cam-operations-vcarve.md) — V-Carve operation: depth from shape width with a V cutter, Simple and Advanced modes, flat areas, depth passes, and inlay.
   Keywords: vcarve, skeleton, medial-axis, vee-angle, flat-areas, inlay, simple, advanced, lettering, depth-limit
+- [ ] [cam-parameters-presets.md](design/cam-parameters-presets.md) — Presets instead of styles, two value states, tool chosen from the library, V-Carve flat clearing tool, and the MOP Inspector.
+  Keywords: preset, inherited, own-value, tool-library, inspector, mop, flat-clearing, segmented, placeholder, parameters
 - [~] [cam-styles-libraries.md](design/cam-styles-libraries.md) — CAM styles with inheritance, style and tool libraries, tool properties, naming macros, and management.
   Keywords: styles, libraries, tools, inheritance, defaults, resolution, naming, macros, materials, cache
 - [ ] [cam-toolpath-features.md](design/cam-toolpath-features.md) — Lead in and out moves, holding tabs, tab scales, and side profiles.

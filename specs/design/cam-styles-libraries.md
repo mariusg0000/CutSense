@@ -3,6 +3,8 @@
 WHAT: Defines CAM Styles (reusable default parameter sets with inheritance), style libraries, tool libraries, their properties, naming macros, and the System-tab management commands.
 HOW: Styles and tools live in system-wide library files outside any drawing, shown in the System tab ([ui-workspace.md](ui-workspace.md)). Drawings reference them by name, but cache every resolved value in the document ([document-model.md](document-model.md)), so a drawing stays reproducible without the libraries.
 
+> Superseded in part by [cam-parameters-presets.md](cam-parameters-presets.md): presets replace styles, two value states, tool chosen from the library.
+
 ## Scope
 
 Library content, lookup rules, and management commands. The value-state system (Default/Auto/Value) and the property cache conflict dialog are specified in [document-model.md](document-model.md); this document gives the lookup chain they rely on. Library file locations are in [config-system.md](config-system.md).

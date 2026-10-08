@@ -1,12 +1,12 @@
 # Active Task
 
-Status: completed
+Status: in progress
 
 ## Request
-V-Carve fix: edges must stay straight on the outline. Simple mode (default): skeleton, no depth limit (only tool reach). Advanced mode: cutter around the outline at Target Depth; flat interior via Flat Areas to Geometry + Pocket with a flat end mill. Approved 2026-10-08 ("go, executa tot planul"). Scope and tasks: `plan.md`; design: `specs/design/cam-operations-vcarve.md` (requirement "Simple and Advanced modes").
+MOP parameters redesign: presets replace styles (MOP only), two states (Own/Inherited), tool chosen from the library (diameter/profile/angle as info), V-Carve Flat Clearing Tool (separate flat tool in the same MOP), dedicated MOP Inspector. Approved 2026-10-08 ("go, executa tot planul"). Scope and tasks: `plan.md`; design: `specs/design/cam-parameters-presets.md`.
 
 ## Workflow stage
-T0-T5 done; all tasks complete.
+T0 design recorded (cam-parameters-presets.md, cross-notes in 4 design docs, index). Next: compaction, then T1.
 
 ## Subagents
 None.
@@ -15,4 +15,4 @@ None.
 None.
 
 ## Next action
-None. Plan complete.
+T1 per plan.md (Core presets and two-state properties). Each task close: tests pass, update plan/active_task, commit on main, compaction. Specs implemented at T8. Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Previous plan (V-Carve modes) completed and committed.

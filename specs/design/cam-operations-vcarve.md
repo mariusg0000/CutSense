@@ -3,6 +3,8 @@
 WHAT: Defines the V-Carve machining operation: carving closed 2D shapes (lettering, logos, outlines) with a V-shaped cutter whose depth follows the local width of the shape, flat-bottom handling where the shape is wider than the cutter or depth limit allows, and inlay (female and male) cuts.
 HOW: The tool tip follows the medial axis (skeleton) of the shape. At a point whose distance to the nearest boundary is R, a cutter with included angle A cuts exactly that width when its tip is at depth R / tan(A/2) below the Stock Surface; the walls of the carved groove then meet the shape outline at the surface. The result is a 3D path of straight moves. The MOP follows the common model of [cam-operations-common.md](cam-operations-common.md). The skeleton routine belongs to the geometry kernel ([platform-architecture.md](platform-architecture.md)).
 
+> Flat Clearing Tool replaces Flat Bottom Clearing (Same Tool removed): see [cam-parameters-presets.md](cam-parameters-presets.md).
+
 ## Scope
 
 All P1. Sources are closed 2D shapes only. Open shapes, 3D lines, and surfaces are not sources (a message names ignored entities). Carving with a flat or ball cutter is a Pocket or Engrave job ([cam-operations-2d.md](cam-operations-2d.md)). Relief carving of meshes is the 3D Profile ([cam-operations-3d.md](cam-operations-3d.md)).
