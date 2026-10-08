@@ -81,7 +81,7 @@ Implemented (P1 part, remaining parts not built): [gcode-output.md](../implement
 
 **Acceptance:** a command that copies the file produces the copy after posting; a failing command is reported in the message window.
 
-### [ ] Rotary
+### [~] Rotary
 
 **Description:** (P3) Group Rotary: **Axis Of Spin** (axis about which the stock is rotated), **Rotary Axis** (letter of the 4th axis), **Rotary Wrap** (true converts all toolpaths to lines only and wraps them around the rotary axis). The radius comes from each MOP's Stock Surface; the toolpath width must not exceed 2 x PI x stock surface. The post processor should omit the axis register of the unused linear axis (for example no X when spinning about Y). Shipped examples: RotaryX and RotaryY.
 

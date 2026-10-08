@@ -53,6 +53,7 @@ public sealed partial class GcodePost
 
     // The move being written: register values (NaN = not part of the move) and the arc angles.
     private readonly Dictionary<char, double> _move = new();
+    private double _wrapRadius;
     private (double Start, double Sweep, double Radius, double K) _arc;
 
     private GcodePost(Drawing drawing, PostDefinition post, IReadOnlyList<MopJob> jobs, DateTime now)
@@ -408,6 +409,7 @@ public sealed partial class GcodePost
         Point3 Machine(Point3 p) => ToMachine(job, p);
         var hasCutSections = _post.Text("Start Cut").Length > 0 || _post.Text("End Cut").Length > 0;
         var surface = job.Context.GetDouble(MopProp.StockSurface);
+        _wrapRadius = _post.Bool("Options", "Rotary Wrap", false) && surface > 0 ? surface : 0;
         var moves = job.Path.Moves;
         Point3? prev = null;
         for (var i = 0; i < moves.Count; i++)
@@ -507,11 +509,21 @@ public sealed partial class GcodePost
     /// <summary>Writes a rapid or feed move from the template of that name; blank when no coordinate changes.</summary>
     private string WriteMove(string template, double x, double y, double z, double f)
     {
+        var turn = (Letter: char.ToLowerInvariant(_post.Value("Options", "Rotary Axis", "A")[0]), Angle: double.NaN);
+        if (_wrapRadius > 0)
+        {
+            // Rotary Wrap: the unrolled coordinate becomes the angle of the rotary axis (arc length / radius).
+            var spinX = _post.Value("Options", "Axis Of Spin", "X") == "X";
+            turn.Angle = (spinX ? y : x) / _wrapRadius * 180 / Math.PI;
+            if (spinX) y = double.NaN;
+            else x = double.NaN;
+        }
         var changed = false;
-        foreach (var (reg, v) in new[] { ('x', x), ('y', y), ('z', z) })
+        foreach (var (reg, v) in new[] { ('x', x), ('y', y), ('z', z), (turn.Letter, turn.Angle) })
             if (!double.IsNaN(v) && _last.GetValueOrDefault(reg) != Fmt(v)) changed = true;
         if (!changed) return "";
         SetMove(x, y, z, f);
+        _move[turn.Letter] = turn.Angle;
         var line = Expand(_post.Value("Moves", template, ""));
         if (!double.IsNaN(x)) _pos[0] = x;
         if (!double.IsNaN(y)) _pos[1] = y;
@@ -533,7 +545,7 @@ public sealed partial class GcodePost
         var length = Math.Abs(sweep) * radius;
         var dz = m.End.Z - from.Z;
         var mode = _post.Value("Options", "Arc Output", "Normal");
-        var asLines = mode == "ConvertToLines" || (mode == "HelixConvertToLines" && Math.Abs(dz) > 1e-9)
+        var asLines = _wrapRadius > 0 || mode == "ConvertToLines" || (mode == "HelixConvertToLines" && Math.Abs(dz) > 1e-9)
             || length < _post.Double("Options", "Min Arc Length", 1e-4) || radius > _post.Double("Options", "Max Arc Radius", 1e6);
         if (asLines)
         {

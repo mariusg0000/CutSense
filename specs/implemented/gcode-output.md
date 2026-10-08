@@ -17,3 +17,10 @@ P1 delivered. Post files are edited externally (Tools - Edit post in text editor
 - `src/CamAll.Core/Post/`, `src/CamAll.Core/Session/GcodeDestination.cs`, `src/CamAll.App/MainWindow.Files.cs`
 - Design: [gcode-output.md](../design/gcode-output.md), [gcode-postprocessor.md](../design/gcode-postprocessor.md)
 - Tests: `PostTests.cs` (scenario 1 plate)
+
+## Rotary wrap (P3)
+
+- Post options `Rotary Wrap`, `Axis Of Spin` (X or Y) and `Rotary Axis` (register letter). With wrap on, every move of a MOP is written as lines (arcs are flattened) and the unrolled coordinate (Y for spin about X, X for spin about Y) becomes the rotary angle in degrees, arc length / radius, radius = the MOP's Stock Surface; that linear register is omitted. Z is unchanged.
+- Shipped `RotaryX` (spin X, axis A) and `RotaryY` (spin Y, axis B) posts add the rotary register to their Moves.
+- Gaps: drill cycles and Script moves are not wrapped; the 2 x PI x radius width limit is not checked; a long line is interpolated linearly in the angle, not subdivided.
+- Source: `src/CamAll.Core/Post/GcodePost.cs` (`WriteMove`), `src/CamAll.Core/Post/DefaultPosts.cs`.

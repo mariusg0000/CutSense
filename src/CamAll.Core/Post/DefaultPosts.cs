@@ -117,6 +117,8 @@ public static class DefaultPosts
         Add Line Numbers=false
         """;
 
+    private const string RotaryMoves = "[Moves]\nRapid={$_g0} {$_x} {$_y} {$_z} {$_a}\nFeed Move={$_g1} {$_x} {$_y} {$_z} {$_a} {$_f}";
+
     private static PostDefinition Make(string name, string header, string footer, string options, string numbering, string extra = "") =>
         PostDefinition.Parse(name, string.Join("\n\n", Common, header, footer, options, numbering, extra));
 
@@ -157,6 +159,10 @@ public static class DefaultPosts
         Make("Lathe", GenericHeader.Replace("{$arccentermode}\n", ""), GenericFooter,
             GenericOptions + "\nLathe X Mode=Diameter\nLathe Tool Radius Offset=false", NoNumbers,
             "[Moves]\nRapid={$_g0} {$_x} {$_z}\nFeed Move={$_g1} {$_x} {$_z} {$_f}\n\n[MOP]\n{$comment}{$mop.name}{$endcomment}\n{$toolchange}\n{$workplane}\n{$xmode}\n{$mop.header}\n{$spindle} {$s}\n{$blocks}\n{$mop.footer}\n\n[G Codes]\nX Mode Diameter=G7\nX Mode Radius=G8"),
+        Make("RotaryX", GenericHeader.Replace("{$arccentermode}\n", ""), GenericFooter,
+            GenericOptions + "\nRotary Wrap=true\nAxis Of Spin=X\nRotary Axis=A", NoNumbers, RotaryMoves),
+        Make("RotaryY", GenericHeader.Replace("{$arccentermode}\n", ""), GenericFooter,
+            GenericOptions + "\nRotary Wrap=true\nAxis Of Spin=Y\nRotary Axis=B", NoNumbers, RotaryMoves.Replace("{$_a}", "{$_b}")),
         Make("Mach3-Simulator", GenericHeader.Replace("{$cbfile.header}", "{$comment}STOCK/BLOCK,{$stock.width},{$stock.length},{$stock.height},{$stock_x},{$stock_y},{$stock_z}{$endcomment}\n{$cbfile.header}")
             .Replace("{$distancemode}", "{$distancemode}\nG54"), GenericFooter, GenericOptions, NoNumbers),
     };

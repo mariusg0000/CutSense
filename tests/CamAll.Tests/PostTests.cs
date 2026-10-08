@@ -409,7 +409,7 @@ public class PostTests
             Assert.Contains("G21", result.Text.ToUpperInvariant());
             Assert.Contains("T1 M6", result.Text.ToUpperInvariant().Replace("N0020 ", "").Replace("N0030 ", ""));
         }
-        Assert.Equal(new[] { "Generic", "Mach3", "LinuxCNC", "Fanuc", "Lathe", "Mach3-Simulator" }, DefaultPosts.Shipped().Select(p => p.Name));
+        Assert.Equal(new[] { "Generic", "Mach3", "LinuxCNC", "Fanuc", "Lathe", "RotaryX", "RotaryY", "Mach3-Simulator" }, DefaultPosts.Shipped().Select(p => p.Name));
     }
 
     [Fact]
@@ -421,10 +421,33 @@ public class PostTests
             PostFiles.InstallShipped(folder);
             File.WriteAllText(System.IO.Path.Combine(folder, "Own.campp"), "[Post File]\nhi\n");
             var posts = PostFiles.LoadAll(folder);
-            Assert.Equal(7, posts.Count);
+            Assert.Equal(9, posts.Count);
             Assert.Contains(posts, p => p.Name == "Own" && p.Text("Post File") == "hi");
         }
         finally { Directory.Delete(folder, true); }
+    }
+
+    // ------------------------------------------------------------ rotary wrap
+
+    [Theory]
+    [InlineData("RotaryX", "A")]
+    [InlineData("RotaryY", "B")]
+    public void RotaryWrapTurnsUnrolledDirectionIntoAngle(string post, string letter)
+    {
+        var (d, mop) = Setup();
+        mop.Properties.SetValue(MopProp.StockSurface, 10.0);
+        var spinX = post == "RotaryX";
+        var path = Path(w =>
+        {
+            w.Rapid(new Point3(0, 0, 5));
+            w.Line(spinX ? new Point3(5, Math.PI * 10, -1) : new Point3(Math.PI * 10, 5, -1), FeedKind.Cut);
+        });
+        var p = DefaultPosts.Shipped().First(x => x.Name == post);
+        var text = GcodePost.Produce(d, p, new[] { Job(d, mop, path) }, Now).Text;
+        var feed = Lines(text).Last(l => l.StartsWith("G1"));
+        Assert.Contains(spinX ? "X5" : "Y5", feed);
+        Assert.Contains($"{letter}180", feed);
+        Assert.DoesNotContain(spinX ? "Y" : "X", feed.Replace("X5", "").Replace("Y5", ""));
     }
 }
 
@@ -589,7 +612,7 @@ public class SystemFolderTests
             var libs = system.LoadLibraries();
             Assert.Equal(new[] { "Standard-in", "Standard-mm" }, libs.Styles.Select(l => l.Name).OrderBy(n => n));
             Assert.Equal(new[] { "Default-in", "Default-mm" }, libs.Tools.Select(l => l.Name).OrderBy(n => n));
-            Assert.Equal(6, libs.Posts.Count);
+            Assert.Equal(8, libs.Posts.Count);
             Assert.NotNull(libs.Tools.First(l => l.Name == "Default-mm").Find(4));
             File.WriteAllText(System.IO.Path.Combine(system.Post, "Generic.campp"), "[Post File]\nedited\n");
             system.EnsureCreated();

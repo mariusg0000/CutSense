@@ -228,7 +228,7 @@ P3 (each task: design check in specs/design, code, tests, commit; compact betwee
 - P3-1 [done] NC file back-plot (Core NcInterpreter, NcFileGenerator, ToolpathGeometry, Toolpath.VerbatimText; Open of .nc/.ngc/.txt/.tap/.gcode; gaps in implemented/cam-ncfile-backplot.md): gcode interpreter in Core, NC File MOP, toolpath to geometry (cam-ncfile-backplot.md).
 - P3-2 [done] Nesting (Core Nesting, NestPlacement, producer expansion, outlines; gaps in implemented/cam-nesting.md): grid, iso-grid, manual, point-list copies of a Part's MOPs (cam-nesting.md).
 - P3-3 [done] Lathe turning MOP (Core LatheGenerator, post ToMachine, Lathe post; gaps in implemented/cam-operations-lathe.md).
-- P3-4 Rotary: post wrapping of an axis (gcode-postprocessor.md).
+- P3-4 [done] Rotary: post wrapping of an axis (gcode-postprocessor.md).
 - P3-5 Scripting and P3-6 plugins (cad-scripting.md).
 - P3-7 User-remappable shortcuts.
 - P3-8 Localisation.

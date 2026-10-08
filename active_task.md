@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P3-3 committed (447 tests pass). Next: P3-4 Rotary post wrapping (plan.md P3 list, gcode-postprocessor.md design). One commit per task, compact between tasks.
+P3-4 committed (449 tests pass). Next: P3-5 Scripting (cad-scripting.md). One commit per task, compact between tasks.
