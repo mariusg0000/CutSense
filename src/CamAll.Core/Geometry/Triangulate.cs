@@ -1,5 +1,5 @@
 // WHAT: Ear-clipping triangulation of a simple polygon (no holes) in XY.
-// HOW: Works on the point indices of the input ring in counter-clockwise order; a ring that cannot be
+// HOW: Points on the border of a candidate ear (collinear or duplicated bridge vertices) do not block it. Works on the point indices of the input ring in counter-clockwise order; a ring that cannot be
 // clipped further (degenerate or self-touching) stops with the triangles found so far.
 namespace CamAll.Core.Geometry;
 
@@ -38,5 +38,5 @@ public static class Triangulate
     private static double Cross(Point3 a, Point3 b, Point3 c) => (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
 
     private static bool Inside(Point3 p, Point3 a, Point3 b, Point3 c) =>
-        Cross(a, b, p) >= -1e-12 && Cross(b, c, p) >= -1e-12 && Cross(c, a, p) >= -1e-12;
+        Cross(a, b, p) > 1e-12 && Cross(b, c, p) > 1e-12 && Cross(c, a, p) > 1e-12;
 }

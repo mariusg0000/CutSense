@@ -12,12 +12,13 @@ namespace CamAll.Core.Io;
 
 public static class MeshFiles
 {
-    public static readonly string[] Extensions = { ".stl", ".3ds", ".raw" };
+    public static readonly string[] Extensions = { ".stl", ".3ds", ".raw", ".stp", ".step" };
 
     public static bool IsMesh(string path) => Extensions.Contains(Path.GetExtension(path).ToLowerInvariant());
 
-    /// <summary>Surfaces of a mesh file; `warnings` receives skipped-line messages of text files.</summary>
-    public static List<SurfaceEntity> Read(string path, List<string>? warnings = null)
+    /// <summary>Surfaces of a mesh file; `warnings` receives skipped-line messages of text files. STEP files use the
+    /// chord deviation `stepResolution` in `inch` or millimetre units.</summary>
+    public static List<SurfaceEntity> Read(string path, List<string>? warnings = null, double stepResolution = 0.05, bool inch = false)
     {
         var bytes = File.ReadAllBytes(path);
         try
@@ -26,6 +27,7 @@ public static class MeshFiles
             {
                 ".stl" => new List<SurfaceEntity> { ReadStl(bytes) },
                 ".3ds" => Read3ds(bytes),
+                ".stp" or ".step" => StepFiles.Read(path, stepResolution, inch, warnings),
                 _ => new List<SurfaceEntity> { ReadText(File.ReadAllLines(path), warnings) },
             };
             return list.Where(s => s.TriangleCount > 0).ToList();

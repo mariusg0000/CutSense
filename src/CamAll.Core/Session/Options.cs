@@ -152,6 +152,9 @@ public sealed class Options
     [Option("Files", "Native file used for new drawings and for non-native files opened.")]
     public string DrawingTemplate { get; set; } = "";
 
+    [Option("Files", "STEP import: chord deviation of curved faces, in drawing units.")]
+    public double StepResolution { get; set; } = 0.05;
+
     [Option("Files", "Gerber import: merge all files into one unioned layer.")]
     public bool GerberFlatten { get; set; }
 

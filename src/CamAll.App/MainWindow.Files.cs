@@ -39,7 +39,7 @@ public partial class MainWindow
     private async Task OpenDrawing()
     {
         if (!await ConfirmDiscard()) return;
-        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW triangles", "*.raw"), ("All files", "*"));
+        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW triangles", "*.raw"), ("STEP files", "*.step"), ("STP files", "*.stp"), ("All files", "*"));
         if (path is not null) await OpenPath(path, confirmed: true);
     }
 
@@ -104,7 +104,7 @@ public partial class MainWindow
     private void OpenMesh(string path)
     {
         var warnings = new List<string>();
-        var surfaces = MeshFiles.Read(path, warnings);
+        var surfaces = MeshFiles.Read(path, warnings, _options.StepResolution, _options.DrawingUnits == Units.Inch);
         if (surfaces.Count == 0) throw new InvalidOperationException("The file holds no triangles.");
         var drawing = new Drawing(Path.GetFileNameWithoutExtension(path)) { Units = _options.DrawingUnits };
         foreach (var s in surfaces) drawing.AddEntity(s);
@@ -115,9 +115,9 @@ public partial class MainWindow
 
     private async Task InsertMesh()
     {
-        var path = await Dialogs.OpenFile(this, "Insert surface", ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW and text triangles", "*.raw"), ("All files", "*"));
+        var path = await Dialogs.OpenFile(this, "Insert surface", ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW and text triangles", "*.raw"), ("STEP files", "*.step"), ("STP files", "*.stp"), ("All files", "*"));
         if (path is null) return;
-        try { _ws.Log(Severity.Info, $"Inserted {SurfaceCommands.InsertFromFile(_ws, path)} triangles.", null, 1); }
+        try { _ws.Log(Severity.Info, $"Inserted {SurfaceCommands.InsertFromFile(_ws, path, _options.StepResolution)} triangles.", null, 1); }
         catch (Exception e) when (e is IOException or FileFormatException or InvalidOperationException or UnauthorizedAccessException)
         {
             _ws.Log(Severity.Error, $"Cannot insert {path}: {e.Message}");

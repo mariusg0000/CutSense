@@ -9,10 +9,10 @@ namespace CamAll.Core.Session;
 public static class SurfaceCommands
 {
     /// <summary>Inserts the meshes of an STL, 3DS, RAW or text file; returns the triangle count.</summary>
-    public static int InsertFromFile(Workspace ws, string path)
+    public static int InsertFromFile(Workspace ws, string path, double stepResolution = 0.05)
     {
         var warnings = new List<string>();
-        var surfaces = MeshFiles.Read(path, warnings);
+        var surfaces = MeshFiles.Read(path, warnings, stepResolution, ws.Drawing.Units == Units.Inch);
         foreach (var w in warnings) ws.Log(Severity.Warning, w);
         if (surfaces.Count == 0) throw new InvalidOperationException("The file holds no triangles.");
         var cs = new ChangeSet();
