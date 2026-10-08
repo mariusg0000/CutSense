@@ -75,8 +75,11 @@ public partial class MainWindow
         var output = BuildOutputPanel();
         DockPanel.SetDock(output, Dock.Bottom);
         viewColumn.Children.Add(output);
-        viewColumn.Children.Add(viewHost);
-        viewColumn.Children.Add(BuildSimPanel());
+        // One fill child: the DockPanel gives the last child the remaining space, so the CAD view and the Sim panel share a Grid.
+        var stack = new Grid();
+        stack.Children.Add(viewHost);
+        stack.Children.Add(BuildSimPanel());
+        viewColumn.Children.Add(stack);
         _viewColumnView = viewHost;
         Place(viewColumn, 3);
 
