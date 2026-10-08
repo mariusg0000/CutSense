@@ -26,13 +26,13 @@ public partial class MainWindow
     {
         var grid = new UniformGrid { Rows = 1 };
         for (var i = 0; i < Workspaces.Length; i++) grid.Children.Add(TabButton(i, false));
-        grid.Children.Add(ActiveToolButton(false));
         grid.Children.Add(SimButton(false));
+        grid.Children.Add(ActiveToolButton(false));
         ((Border)_tabStrip).Child = grid;
 
         for (var i = 0; i < Workspaces.Length; i++) _railTabHost.Children.Add(TabButton(i, true));
-        _railTabHost.Children.Add(ActiveToolButton(true));
         _railTabHost.Children.Add(SimButton(true));
+        _railTabHost.Children.Add(ActiveToolButton(true));
         _railTabHost.Children.Add(new Border { Height = 1, Margin = new Thickness(6, 2) }.Use(Border.BackgroundProperty, "Divider"));
         UpdateTabs();
         return _tabStrip;

@@ -198,10 +198,10 @@ Rationale: locking CAD in Machining protects the geometry that MOPs and toolpath
 ### [X] Tab strip and Active Tool
 
 **Description:** The tabs **Design**, **Machining**, **Output** leave the title area (the header has one row) and form a strip above the left area (rail and side panel), stretched over its full width; each tab is a rectangular button with the icon above the text.
-- **Active Tool:** a button right of the tabs, same shape and size; the label "Active Tool" on top, the icon and title of the active command below. It shows the last command used from any source (toolbox, menu, command search, shortcut), remembered per tab, and is highlighted while that tool runs. A click opens a menu with the current tab's commands plus the neutral ones; choosing one runs it once without adding it to the toolbox.
+- **Active Tool:** a button right of the tabs and of the Sim button, same shape and size; the label "Active Tool" on top, the icon and title of the active command below. It shows the last tool (including Select) started from any source (toolbox, menu, command search, shortcut), remembered per tab, and is highlighted while that tool runs; one-shot commands such as Import or Generate do not replace it. A click opens a menu with the current tab's commands plus the neutral ones; choosing one runs it once without adding it to the toolbox.
 - When the side panel is hidden (rail toggle or narrow window), the tabs and Active Tool move into the rail as icon-only buttons stacked at the top. Side panel text that does not fit ends with an ellipsis.
 - The optional workspace bar stays below the header, full width, following the active tab.
-- A **Sim** button (disabled, "not available yet") follows Active Tool; it becomes the Sim tab when the simulator is delivered.
+- A **Sim** button (disabled, "not available yet") sits between the tabs and Active Tool; it becomes the Sim tab when the simulator is delivered.
 
 **Acceptance:** the header has one row; Active Tool shows the last command per tab and its menu runs any valid command of the tab without changing the toolbox; with the side panel hidden the tabs stay reachable in the rail.
 

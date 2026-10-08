@@ -223,12 +223,13 @@ public partial class MainWindow
         if (Blocked(id)) { Notice("Not available in Machining (CAD is locked)"); return; }
         if (cmd.Enabled is { } enabled && !enabled()) return;
         RememberRecent(id);
-        RememberLastCommand(id);
+        var before = _view.Tool;
         try { cmd.Run(); }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or FormatException)
         {
             _ws.Log(Severity.Error, e.Message);
         }
+        if (_view.Tool is not null && _view.Tool != before || id == "tool.select") RememberLastCommand(id); // Active Tool follows tools, not one-shot commands
         _view.MarkDirty();
         UpdateStatus();
     }
