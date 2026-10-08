@@ -191,7 +191,18 @@ public partial class MainWindow
                 Add("Delete", DeleteSelection);
                 break;
             default:
-                if (nodes.Any(o => o is Mop))
+                if (nodes.Count > 1 && nodes.All(o => o is Entity))
+                {
+                    var entities = nodes.Cast<Entity>().ToList();
+                    Add(entities.All(e => e.Visible) ? "Hide" : "Show", () => _ws.ToggleVisible(nodes.ToArray()));
+                    Add("Group selected", () => Run("edit.group"), !CadLocked);
+                    Add("Ungroup", () => Run("edit.ungroup"), entities.Any(e => e.GroupId != 0) && !CadLocked);
+                    menu.Items.Add(new Separator());
+                    Add("Copy", () => Run("edit.copy"));
+                    Add("Cut", () => Run("edit.cut"));
+                    Add("Delete", DeleteSelection);
+                }
+                else if (nodes.Any(o => o is Mop))
                 {
                     Add("Copy", () => Run("edit.copy"));
                     Add("Cut", () => Run("edit.cut"));
