@@ -43,8 +43,9 @@ Steps: preview entry/update, three views, simulator from the preview text, expor
 Verify: tests (T4 cases); exported file byte-equal to the G-code view; MOP change -> Out of date, Export disabled, Update re-enables.
 Delivered notes: views and Update are commands (`out.toolpaths`, `out.gcode`, `out.update`, with `sim.open` as Simulation) in the stage bar and the view context menu; the "Preview out of date" chip is the status-bar notice; opening a file while in the stage refreshes the preview; tree "Produce gcode" on Part/MOP unchanged; `Button.primary:disabled` style added. Screenshots checked at 1280x820 (Toolpaths, G-code, out-of-date, update); Simulation needs a stock (warning shown without one).
 
-## T5 Full verification  [ ]
+## T5 Full verification  [X]
 `test-runner`: build + full suite. Screenshots of three stages in Dark, Warm, Cool at 1024x700. Check acceptance criteria (new_gui.md 12): command reachability by comparing ids against menus and search.
+Delivered notes: suite 662 pass; all 3 stages screenshotted in Dark/Warm/Cool at 1024x700 (Project panel auto-collapsed at that width, by design); search lists every command in `_cmds` (91 ids), so all are reachable.
 
 ## T6 Specifications  [ ]
 Update `ui-workspace.md` (mark superseded requirements), `ui-stages.md` marks `[X]`, `implemented/ui-shell.md`, `implemented/cam-simulator.md`, decision record, `specs.md`, `project-context.md` map line; delete `new_gui.md`.
