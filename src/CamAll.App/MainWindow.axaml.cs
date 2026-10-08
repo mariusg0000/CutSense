@@ -1,4 +1,4 @@
-// WHAT: The main window (ui-workspace.md): menu bar, toolbar, tree + property grid on the left, the
+// WHAT: The main window (ui-workspace.md): header and workspace bar, tree + property grid on the left, the
 // drawing view with the message window below, and the status bar with prompt line and coordinates.
 // HOW: The layout is built in code; behaviour is split over partial files (commands and menus, file
 // operations). All document logic is in Core (Workspace, PropertyRows, DrawTool); this file wires
@@ -98,12 +98,9 @@ public partial class MainWindow : Window
     private Control BuildLayout()
     {
         var root = new DockPanel();
-        var menu = BuildMenu();
-        DockPanel.SetDock(menu, Dock.Top);
-        root.Children.Add(menu);
-        var toolbar = BuildToolbar();
-        DockPanel.SetDock(toolbar, Dock.Top);
-        root.Children.Add(toolbar);
+        var top = BuildShellTop();
+        DockPanel.SetDock(top, Dock.Top);
+        root.Children.Add(top);
 
         var status = new Border
         {
@@ -171,7 +168,7 @@ public partial class MainWindow : Window
         Grid.SetColumn(centre, 2);
         main.Children.Add(centre);
         root.Children.Add(main);
-        return root;
+        return new Grid { Children = { root, BuildSearchLayer() } };
     }
 
     // ------------------------------------------------------------------ events
@@ -218,7 +215,11 @@ public partial class MainWindow : Window
         UpdateStatus();
     }
 
-    private void UpdateTitle() => Title = $"CamAll - {_ws.Title}";
+    private void UpdateTitle()
+    {
+        Title = $"CamAll - {_ws.Title}";
+        _docName.Text = _ws.Title;
+    }
 
     private void UpdateStatus()
     {
@@ -229,7 +230,7 @@ public partial class MainWindow : Window
         if (_stale) _notice.Text = "Toolpaths out of date (Ctrl+T)";
         else if (_notice.Text == "Toolpaths out of date (Ctrl+T)") _notice.Text = "";
         _promptBox.IsEnabled = _view.Tool is not null;
-        foreach (var (button, factoryName) in _toolButtons) button.IsChecked = _view.Tool?.Name == factoryName;
+        RefreshBar();
     }
 
     /// <summary>Shows a short message in the status bar.</summary>

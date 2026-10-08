@@ -191,7 +191,7 @@ Progress:
 |---|------|--------|
 | U1 | Theme system | done (committed) |
 | U2 | Control styles and icons | done (committed) |
-| U3 | Shell and command search | not started |
+| U3 | Shell and command search | done (committed) |
 | U4 | Panels and Inspector | not started |
 | U5 | View overlays and HUD | not started |
 | U6 | Messages, notifications, dialogs | not started |
@@ -225,3 +225,10 @@ P2 remainder, in this order:
 - P2-7 Specify: Implemented documents for P2, Design marks, decision records, index, project-context.
 
 P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, localisation, user-remappable shortcuts; the open P1 items above are done where they fit. Each phase gets its own task list before work starts.
+
+### U3 notes (deviations, for the U7 report)
+- Header is a row inside the window (native decorations kept), not a custom-drawn title bar.
+- Overflow collapses whole groups, not single buttons. Active workspace persistence is left to U4 with the panel state.
+- Search has no synonym list (title and workspace path only). Shortcut uniqueness is enforced at start-up by Def() (throws), not by a unit test, because the command table is private to MainWindow.
+- Digit shortcuts are declared as Ctrl+D1..D3 (Avalonia parses "Ctrl+2" as a different key); shown as Ctrl+1..3.
+- The application menu still carries Edit and View submenus until U4/U5 move them to the Inspector/view controls; units combo sits in the header until the U4 status bar.

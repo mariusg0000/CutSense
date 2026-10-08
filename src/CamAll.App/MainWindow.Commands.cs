@@ -1,9 +1,10 @@
-// WHAT: The command table of the main window: every menu, toolbar and shortcut action is one entry
-// with a title, an optional key gesture, an enabled test and an optional checked state. Also builds
-// the menu bar, toolbar, context menu and handles keyboard input for the drawing view.
+// WHAT: The command table of the main window: every menu, workspace button, search result and
+// shortcut action is one entry with a title, an optional key gesture, an enabled test and an optional
+// checked state. Also builds the application menu, context menu and handles keyboard input.
 // HOW: Menus are built from nested specs of command ids so a command appears once in the table and
-// any number of places (menu, toolbar, context menu). Gestures are matched in OnKeyDown, which
-// ignores keys while a text box has focus; menu items only display the gesture.
+// any number of places (application menu, workspace bar, search, context menu). Gestures are unique
+// (Def throws on a duplicate) and matched in OnKeyDown, which ignores keys while a text box has
+// focus except the workspace and search shortcuts; menu items only display the gesture.
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -24,10 +25,14 @@ public partial class MainWindow
     private sealed record Sub(string Title, params object[] Items);
 
     private readonly Dictionary<string, Cmd> _cmds = new();
-    private readonly List<(ToggleButton Button, string ToolName)> _toolButtons = new();
 
-    private void Def(string id, string title, string? gesture, Action run, Func<bool>? enabled = null, Func<bool>? check = null) =>
-        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, gesture is null ? null : KeyGesture.Parse(gesture), run, enabled, check);
+    private void Def(string id, string title, string? gesture, Action run, Func<bool>? enabled = null, Func<bool>? check = null)
+    {
+        var parsed = gesture is null ? null : KeyGesture.Parse(gesture);
+        if (parsed is not null && _cmds.FirstOrDefault(kv => kv.Key != id && parsed.Equals(kv.Value.Gesture)) is { Key: { } other })
+            throw new InvalidOperationException($"Shortcut {gesture} of '{id}' is already used by '{other}'.");
+        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(title, parsed, run, enabled, check);
+    }
 
     private void BuildCommands()
     {
@@ -35,7 +40,7 @@ public partial class MainWindow
         void Tool(string id, string title, string? key, Func<DrawTool> make) => Def(id, title, key, () => StartDraw(make));
 
         // File
-        Def("file.new", "New", null, () => _ = NewDrawing());
+        Def("file.new", "New", "Ctrl+N", () => _ = NewDrawing());
         Def("file.open", "Open...", "Ctrl+O", () => _ = OpenDrawing());
         Def("file.save", "Save", "Ctrl+S", () => _ = SaveDrawing(false));
         Def("file.saveas", "Save As...", "Ctrl+Shift+S", () => _ = SaveDrawing(true));
@@ -77,6 +82,7 @@ public partial class MainWindow
         Def("edit.selectAllLayer", "Select All On Layer", "Ctrl+Shift+A", () => _ws.SelectAll(activeLayerOnly: true));
         Def("edit.toggleVisible", "Hide/Show Selected", "Space", ToggleVisibility);
 
+        DefineShellCommands();
         DefineEditCommands();
         DefineTreeCommands();
 
@@ -111,40 +117,21 @@ public partial class MainWindow
 
     // ------------------------------------------------------------------ menu
 
-    private Menu BuildMenu()
+    /// <summary>Application menu: File commands and application-level items; the rest is on the workspace bars and in the search.</summary>
+    private IEnumerable<object> AppMenuSpec()
     {
-        var menu = new Menu();
-        foreach (var top in MenuSpec())
-        {
-            var item = ToMenuItem(top);
-            item.SubmenuOpened += (_, _) => RefreshMenu(item);
-            menu.Items.Add(item);
-        }
-        return menu;
-    }
-
-    private IEnumerable<Sub> MenuSpec()
-    {
-        yield return new Sub("_File", "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.exportDxf", "file.exportStl", "-", new Sub("Recent Files"), "-", "file.exit");
-        yield return new Sub("_View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
+        foreach (var id in new[] { "file.new", "file.open", "file.save", "file.saveas", "-", "file.importDxf", "file.exportDxf", "file.exportStl", "-" }) yield return id;
+        yield return new Sub("Recent Files");
+        yield return "-";
+        yield return new Sub("Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",
+            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible");
+        yield return new Sub("View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
             "view.snapGrid", "view.snapObject", "view.perspective", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
-        yield return new Sub("_Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",
-            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-",
-            new Sub("Transform", "tx.move", "tx.rotate", "tx.resize", "tx.align", "tx.mirror", "tx.array", "tx.polar", "-",
-                "tx.centerExtents", "tx.centerPoints", "-", "tx.matrix", "tx.apply"),
-            new Sub("Shape", "sh.explode", "sh.join", "sh.offset", "sh.openOffset", "-", "sh.union", "sh.subtract", "sh.intersect", "-",
-                "sh.trim", "sh.trimInside", "sh.trimOutside", "sh.fillet", "-", "sh.ipoints", "sh.break"),
-            new Sub("Convert", "cv.region", "cv.polylines"),
-            new Sub("Surface", "surf.sliceX", "surf.sliceY", "surf.sliceZ", "surf.silhouette", "-", "surf.invert", "surf.edges", "surf.project"),
-            new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps"),
-            "-", "info.measure");
-        yield return new Sub("_Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse", "-",
-            new Sub("Surface", "surf.mesh", "surf.bitmap", "-", "surf.extrude", "surf.extrudeSolid", "surf.fill"), new Sub("Point List", "pt.divide", "pt.step", "pt.fill", "pt.offsetFill", "pt.centers", "pt.extents"), "-", "draw.repeat");
-        yield return new Sub("_Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "-", "mach.generate", "mach.produce", "mach.editGcode", "-",
-            new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"));
-        yield return new Sub("_Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "info.extremas", "info.measure", "tools.reloadPosts");
-        yield return new Sub("_Help", "help.about");
+        yield return new Sub("Tools", "tools.save", "tools.saveOnExit", "tools.browse", "tools.options", "tools.heightmap", "-", "tools.clearMessages", "tools.reloadPosts");
+        yield return new Sub("Help", "help.about");
+        yield return "-";
+        yield return "file.exit";
     }
 
     private readonly Dictionary<MenuItem, string> _menuIds = new();
@@ -152,6 +139,7 @@ public partial class MainWindow
     private MenuItem ToMenuItem(Sub sub)
     {
         var item = new MenuItem { Header = sub.Title };
+        item.SubmenuOpened += (_, _) => RefreshMenu(item.Items);
         foreach (var entry in sub.Items)
         {
             switch (entry)
@@ -178,6 +166,7 @@ public partial class MainWindow
     {
         var cmd = _cmds[id];
         if (cmd.Enabled is { } enabled && !enabled()) return;
+        RememberRecent(id);
         try { cmd.Run(); }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or FormatException)
         {
@@ -187,18 +176,16 @@ public partial class MainWindow
         UpdateStatus();
     }
 
-    /// <summary>Updates enabled/checked state of the items under `parent` and fills the recent files list.</summary>
-    private void RefreshMenu(MenuItem parent)
+    /// <summary>Updates enabled/checked state of menu items and fills the recent files list.</summary>
+    private void RefreshMenu(IEnumerable<object> items)
     {
-        foreach (var item in parent.Items.OfType<MenuItem>())
+        foreach (var item in items.OfType<MenuItem>())
         {
             if (item.Header as string == "Recent Files") FillRecent(item);
-            if (_menuIds.TryGetValue(item, out var id))
-            {
-                var cmd = _cmds[id];
-                item.IsEnabled = cmd.Enabled?.Invoke() ?? true;
-                if (cmd.Checked is not null) item.IsChecked = cmd.Checked();
-            }
+            if (!_menuIds.TryGetValue(item, out var id)) continue;
+            var cmd = _cmds[id];
+            item.IsEnabled = cmd.Enabled?.Invoke() ?? true;
+            if (cmd.Checked is not null) item.IsChecked = cmd.Checked();
         }
     }
 
@@ -240,74 +227,6 @@ public partial class MainWindow
                 item.IsEnabled = _cmds[_menuIds[item]].Enabled?.Invoke() ?? true;
         };
         menu.Open(_view);
-    }
-
-    // ------------------------------------------------------------------ toolbar
-
-    private Control BuildToolbar()
-    {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, Margin = new Thickness(4) };
-
-        void Btn(string id, string label)
-        {
-            var b = new Button { Content = label, Padding = new Thickness(6, 2) };
-            ToolTip.SetTip(b, _cmds[id].Title + (_cmds[id].Gesture is { } g ? $" ({g})" : ""));
-            b.Click += (_, _) => Run(id);
-            bar.Children.Add(b);
-        }
-
-        void ToolBtn(string id, string label)
-        {
-            var b = new ToggleButton { Content = label, Padding = new Thickness(6, 2) };
-            ToolTip.SetTip(b, _cmds[id].Title + (_cmds[id].Gesture is { } g ? $" ({g})" : ""));
-            b.Click += (_, _) =>
-            {
-                Run(id);
-                UpdateStatus();
-            };
-            bar.Children.Add(b);
-            _toolButtons.Add((b, _cmds[id].Title));
-        }
-
-        void Sep() => bar.Children.Add(new Border { Width = 1, Margin = new Thickness(4, 2) }.Use(Border.BackgroundProperty, "Divider"));
-
-        Btn("file.new", "New");
-        Btn("file.open", "Open");
-        Btn("file.save", "Save");
-        Sep();
-        var units = new ComboBox { ItemsSource = new[] { "mm", "inch" }, SelectedIndex = 0, MinWidth = 70 };
-        ToolTip.SetTip(units, "Drawing units");
-        units.SelectionChanged += (_, _) =>
-        {
-            var want = units.SelectedIndex == 1 ? Units.Inch : Units.Mm;
-            if (_ws.Drawing.Units != want) _ = SwitchUnits(want);
-        };
-        _ws.Changed += () => units.SelectedIndex = _ws.Drawing.Units == Units.Inch ? 1 : 0;
-        bar.Children.Add(units);
-        Sep();
-        Btn("edit.undo", "Undo");
-        Btn("edit.redo", "Redo");
-        Sep();
-        Btn("view.fit", "Fit");
-        Btn("view.grid", "Grid");
-        Btn("view.axis", "Axis");
-        Sep();
-        ToolBtn("draw.polyline", "Polyline");
-        ToolBtn("draw.circle", "Circle");
-        ToolBtn("draw.points", "Points");
-        ToolBtn("draw.rectangle", "Rectangle");
-        ToolBtn("draw.text", "Text");
-        ToolBtn("draw.arc", "Arc");
-        ToolBtn("draw.spline", "Spline");
-        ToolBtn("draw.line", "Line");
-        Sep();
-        Btn("mop.Profile", "Profile");
-        Btn("mop.Pocket", "Pocket");
-        Btn("mop.Engrave", "Engrave");
-        Btn("mop.Drill", "Drill");
-        Btn("mop.VCarve", "V-Carve");
-        Btn("mop.Profile3D", "3D Profile");
-        return new ScrollViewer { Content = bar, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled };
     }
 
     // ------------------------------------------------------------------ actions
@@ -397,7 +316,15 @@ public partial class MainWindow
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
-        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox) return;
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox)
+        {
+            // Only the workspace and search shortcuts work while typing.
+            var global = _cmds.FirstOrDefault(kv => (kv.Key.StartsWith("ws.") || kv.Key == "search.open") && kv.Value.Gesture is { } g && g.Matches(e));
+            if (global.Key is null) return;
+            Run(global.Key);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Escape)
         {
             _view.Escape();
