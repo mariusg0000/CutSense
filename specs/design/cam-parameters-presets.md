@@ -53,11 +53,13 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Implemented:** [cam-p1-operations.md](../implemented/cam-p1-operations.md).
 
-### [ ] V-Carve Simple: Target Depth as optional limit
+### [X] V-Carve Simple: Target Depth as optional limit
 
 **Description:** In Simple mode **Target Depth** is an optional depth limit and its row is shown in both modes. The maximum depth is min(Stock Surface - Target Depth, D/2 / tan(A/2)); a Target Depth that is not below the Stock Surface (the default 0) means no limit, as before. Where the shape is wider than the limit allows, the floor is flat at the limit: the V cutter cuts the outline at that depth and a Flat Clearing Tool clears the floor in depth levels (see above). Without a flat tool and with such a flat floor a warning says it is not cleared. Advanced mode is unchanged. Approved 2026-10-08.
 
 **Acceptance:** Simple, 90 degree V of Ø12, 20 x 40 rectangle, Target Depth -3: maximum depth 3, a flat tool passes at Z -3; Target Depth 0: maximum depth 6 as before; Target Depth -8: limited to 6 by the cutter; no flat tool with a flat floor: warning.
+
+**Implemented:** [cam-p1-operations.md](../implemented/cam-p1-operations.md)
 
 **Rationale:** thin material: Simple otherwise cuts as deep as the cutter reaches and goes through the stock; the outline pass and level clearing now make a limited depth in Simple geometrically correct.
 
@@ -65,7 +67,7 @@ Approval (document scope): approved 2026-10-08 (user: "go, executa tot planul");
 
 **Description:** MOPs are edited in a dedicated Inspector: header with name and Enabled, a Preset dropdown with the save/update buttons, then sections in working order (Tool, Depth, the operation's own fields, Feeds and speeds) and a collapsed **More** section for the rest. Fields appear only when relevant (V-Carve: Target Depth in Advanced mode; Inlay Margin and Gap when Inlay is not None; Flat Clearing StepOver with a flat tool). Choices of two or three options are segmented buttons. Inputs are narrow, right-aligned and show units. Help is a tooltip. Labels are plain (Inlay: None / Female pocket / Male plug). Multi-selection keeps working on the common rows.
 
-**Acceptance:** the V-Carve Inspector in Simple shows no Target Depth and in Advanced shows it; the Tool dropdown lists only V-cutters; there is no state menu or help box.
+**Acceptance:** the V-Carve Inspector shows Target Depth in both modes; the Tool dropdown lists only V-cutters; there is no state menu or help box.
 
 **Implemented:** [cam-p1-operations.md](../implemented/cam-p1-operations.md), [ui-shell.md](../implemented/ui-shell.md).
 

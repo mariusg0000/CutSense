@@ -220,7 +220,7 @@ public class AcceptanceTests
         var flat = TestTools.InstallFlat(ws, mop, 3);
         ws.GenerateToolpaths();
         var follow = ws.Toolpaths[mop].FollowUp!;
-        Assert.Contains(follow.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 6) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
+        Assert.Contains(follow.Moves, m => m.Feed == FeedKind.Cut && Math.Abs(m.End.Z + 3) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
         Assert.Equal(flat, ws.Toolpaths[mop].FollowUpTool);
     }
 }

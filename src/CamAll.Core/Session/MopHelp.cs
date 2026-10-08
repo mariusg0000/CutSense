@@ -11,7 +11,7 @@ public static class MopHelp
     {
         [MopProp.ClearancePlane] = "Z height the tool retracts to for rapid moves between cuts.",
         [MopProp.StockSurface] = "Z of the top of the material; cutting depth levels start here.",
-        [MopProp.TargetDepth] = "Z of the final cutting depth (negative into the stock).",
+        [MopProp.TargetDepth] = "Z of the final cutting depth (negative into the stock). V-Carve Simple: optional limit; 0 or above the surface means no limit.",
         [MopProp.WorkPlane] = "Plane the toolpath is cut in; selects G17, G18 or G19.",
         [MopProp.DepthIncrement] = "Depth of each cutting pass; 0 cuts to the target depth in one pass.",
         [MopProp.FinalDepthIncrement] = "Depth of the last pass; 0 uses the normal increment.",

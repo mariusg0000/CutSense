@@ -96,9 +96,9 @@ public class VCarveTests
     }
 
     [Fact]
-    public void Simple_IgnoresTargetDepthAndKeepsTheEdgesStraight()
+    public void Simple_TargetDepthZeroIsNoLimitAndKeepsTheEdgesStraight()
     {
-        var (d, mop) = Setup(90, 12, -2, Rect(12, 40));
+        var (d, mop) = Setup(90, 12, 0, Rect(12, 40));
         var t = Run(d, mop);
         Assert.Equal(-6, Cuts(t).Min(m => m.End.Z), 6);
         Assert.Empty(t.Warnings);
@@ -106,6 +106,28 @@ public class VCarveTests
         Assert.Empty(VCarveGenerator.FlatAreas(d, ctx, TestTools.Of(mop)));
         // Every cut tip touches both sides: depth equals the distance to the nearest edge.
         Assert.All(Cuts(t), m => Assert.Equal(Math.Min(Math.Min(m.End.X, 12 - m.End.X), Math.Min(m.End.Y, 40 - m.End.Y)), -m.End.Z, 2));
+    }
+
+    [Fact]
+    public void Simple_TargetDepthLimitsTheDepthAndTheFlatToolClearsTheFloor()
+    {
+        var (d, mop) = Setup(90, 12, -3, Rect(20, 40));
+        var none = Run(d, mop);
+        Assert.Equal(-3, Cuts(none).Min(m => m.End.Z), 6);
+        Assert.Contains(none.Warnings, w => w.Contains("Flat Clearing Tool"));
+        TestTools.AddFlat(mop, 3);
+        var t = Run(d, mop);
+        Assert.Empty(t.Warnings);
+        Assert.All(t.FollowUp!.Moves.Where(m => m.Feed == FeedKind.Cut), m => Assert.Equal(-3, m.End.Z, 6));
+    }
+
+    [Fact]
+    public void Simple_TargetDepthBelowTheReachOrZeroDoesNotLimit()
+    {
+        var (d0, m0) = Setup(90, 12, 0, Rect(20, 40));
+        Assert.Equal(-6, Cuts(Run(d0, m0)).Min(m => m.End.Z), 6);
+        var (d, mop) = Setup(90, 12, -8, Rect(20, 40));
+        Assert.Equal(-6, Cuts(Run(d, mop)).Min(m => m.End.Z), 6);
     }
 
     [Fact]
@@ -344,7 +366,7 @@ public class VCarveTests
         var order = simple.Select(r => r.Section).Distinct().ToList();
         Assert.Equal(new[] { "Header", "Tool", "Depth" }, order.Take(3));
         Assert.Equal(new[] { "Feeds and speeds", "More" }, order.TakeLast(2));
-        Assert.DoesNotContain(simple, r => r.Name == "Target Depth");
+        Assert.Contains(simple, r => r.Name == "Target Depth");
         Assert.DoesNotContain(simple, r => r.Name is "Inlay Margin" or "Inlay Gap" or "Flat Clearing Step Over");
         mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
         mop.Properties.SetValue(MopProp.InlayMode, "Female");

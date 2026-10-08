@@ -1,12 +1,12 @@
 # Active Task
 
-Status: in progress
+Status: completed
 
 ## Request
 V-Carve Simple: Target Depth becomes an optional depth limit (thin material); Inspector label wrapping. Approved 2026-10-08 ("go"). Plan: `plan.md`; design: `specs/design/cam-parameters-presets.md` ("V-Carve Simple: Target Depth as optional limit", `[ ]`).
 
 ## Workflow stage
-Design recorded, plan approved. No task started.
+T1-T3 done; full suite 652 passed.
 
 ## Subagents
 None.
@@ -15,4 +15,4 @@ None.
 None.
 
 ## Next action
-Start T1 (core). Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Never modify `~/Untitled.camall`. Task close: tests pass, update plan/active_task, commit on main, compaction.
+None; plan completed.

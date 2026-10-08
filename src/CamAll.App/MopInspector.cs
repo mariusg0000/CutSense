@@ -132,7 +132,7 @@ public sealed class MopInspector : DockPanel
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(4, 1) };
         var dot = new TextBlock { Text = "●", FontSize = 10, Width = 12, VerticalAlignment = VerticalAlignment.Center, Cursor = new Cursor(StandardCursorType.Hand) };
-        var name = new TextBlock { FontSize = 12, Text = row.Name, Width = 118, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+        var name = new TextBlock { FontSize = 12, Text = row.Name, Width = 118, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         ToolTip.SetTip(name, row.Description);
         var label = new StackPanel { Orientation = Orientation.Horizontal, Children = { dot, name } };
         grid.Children.Add(label);

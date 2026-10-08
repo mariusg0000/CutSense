@@ -1,6 +1,6 @@
 // WHAT: Toolpath generator of the V-Carve MOP (cam-operations-vcarve.md): the tip of a V cutter
 // follows the medial axis of the closed source shapes at depth R / tan(A/2), with optional depth
-// passes and female/male inlay. VCarveMode Simple limits depth only by the cutter reach
+// passes and female/male inlay. VCarveMode Simple limits depth by the optional Target Depth and the cutter reach
 // (D/2 / tan(A/2), with a warning); Advanced cuts the outline inset by d*tan(A/2) at Target Depth d,
 // uses the skeleton depth where strokes are thinner, rises along corner branches to the outline and
 // leaves the inset region as the flat area for a separate flat end mill.
@@ -55,6 +55,8 @@ public static class VCarveGenerator
         var flatTool = ctx.ResolveTool(tools, MopProp.FlatClearingTool);
         if (flatTool.Entry is null && ctx.GetEnum<InlayMode>(MopProp.InlayMode) == InlayMode.Female)
             path.Warnings.Add($"{ctx.Mop.Name}: a Female inlay needs a Flat Clearing Tool for its floor.");
+        else if (flatTool.Entry is null && !plan.Advanced && flat.Count > 0 && ctx.GetEnum<InlayMode>(MopProp.InlayMode) == InlayMode.None)
+            path.Warnings.Add($"{ctx.Mop.Name}: the V cutter leaves a flat floor at the depth limit; set a Flat Clearing Tool to clear it.");
         else if (flatTool.Entry is { } entry && flat.Count > 0)
         {
             // Simple mode has no outline pass of its own; the flat tool needs the sloped walls cut down to the floor first.
@@ -101,7 +103,7 @@ public static class VCarveGenerator
         var limit = surface - ctx.GetDouble(MopProp.TargetDepth);
         var region = Shapes2D.UnionRegions(closed, tolerance);
         var inlay = ctx.GetEnum<InlayMode>(MopProp.InlayMode);
-        if (simple && inlay == InlayMode.None) limit = double.PositiveInfinity;   // only the cutter reach limits a simple V-carve
+        if (simple && inlay == InlayMode.None && limit <= 0) limit = double.PositiveInfinity;   // a simple V-carve is limited by Target Depth only when it is below the surface, else by the cutter reach
         var advanced = !simple;
         if (inlay == InlayMode.Male)
         {

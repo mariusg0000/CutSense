@@ -493,7 +493,6 @@ public static class PropertyRows
     /// <summary>Rows that apply only while another property has a given value; null means always shown.</summary>
     private static Func<bool>? VisibleRule(MopContext ctx, string name) => name switch
     {
-        MopProp.TargetDepth when ctx.Mop.Type == MopType.VCarve => () => ctx.GetString(MopProp.VCarveMode) == nameof(VCarveMode.Advanced),
         MopProp.InlayMargin or MopProp.InlayGap => () => ctx.GetString(MopProp.InlayMode) != nameof(InlayMode.None),
         MopProp.FlatClearingStepOver or MopProp.FlatClearingDepthIncrement => () => ctx.GetDouble(MopProp.FlatClearingTool) > 0,
         MopProp.LeadInSpiralAngle => () => ctx.GetString(MopProp.LeadInType) == nameof(LeadMoveType.Spiral),
