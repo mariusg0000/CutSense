@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private readonly ViewportControl _view;
     private readonly DrawingTree _tree;
     private readonly PropertyGrid _grid = new();
+    private readonly MopInspector _mopInspector = new();
     private readonly PropertyGrid _systemGrid = new();
     private readonly TextBlock _mode = new() { Text = "Ready", Margin = new Thickness(8, 0) };
     private readonly TextBlock _notice = new TextBlock { Margin = new Thickness(8, 0) }.Use(TextBlock.ForegroundProperty, "Warning");
@@ -111,6 +112,7 @@ public partial class MainWindow : Window
     {
         UpdateTitle();
         _grid.Refresh();
+        _mopInspector.Refresh();
         _systemGrid.Refresh();
         UpdateStatus();
         RefreshOutput();

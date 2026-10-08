@@ -143,7 +143,7 @@ Make MOP parameters simple, intuitive and ergonomic:
   - Clearing a field resets it.
   - The placeholder shows the preset value.
 
-### T5 App: MOP inspector  [ ]
+### T5 App: MOP inspector  [X]
 - New `App/MopInspector.cs`:
   - Header: name and Enabled.
   - Preset dropdown, with the Save as preset and Update preset buttons (the save asks for a name and a library).

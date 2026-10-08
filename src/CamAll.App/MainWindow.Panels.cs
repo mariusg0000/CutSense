@@ -85,6 +85,7 @@ public partial class MainWindow
 
         Place(_inspSplitter, 4);
         _inspectorHost.Children.Add(_grid);
+        _inspectorHost.Children.Add(_mopInspector);
         _inspectorHost.Children.Add(_systemGrid);
         _inspectorBox.Child = _inspectorHost;
         Place(_inspectorBox, 5);
@@ -169,7 +170,8 @@ public partial class MainWindow
         }
         var libraries = ActivePanel == "Libraries";
         _systemGrid.IsVisible = libraries;
-        _grid.IsVisible = !libraries;
+        _grid.IsVisible = !libraries && !_mopShown;
+        _mopInspector.IsVisible = !libraries && _mopShown;
         _badge.IsVisible = _unread > 0;
         _badgeText.Text = _unread.ToString();
         _inspectorButton.IsChecked = _options.InspectorOpen;
@@ -227,9 +229,16 @@ public partial class MainWindow
         }).ToList();
 
     /// <summary>Shows one node, or the rows common to several nodes of the same type, in the Inspector.</summary>
+    private bool _mopShown;
+
     private void ShowInInspector(IReadOnlyList<object> nodes)
     {
-        if (nodes.Count == 1)
+        _mopShown = nodes.Count == 1 && nodes[0] is Mop;
+        _mopInspector.Show(_ws, _mopShown ? (Mop)nodes[0] : null, this);
+        _grid.IsVisible = !_mopShown && ActivePanel != "Libraries";
+        _mopInspector.IsVisible = _mopShown && ActivePanel != "Libraries";
+        if (_mopShown) _grid.Show(null);
+        else if (nodes.Count == 1)
         {
             var (type, name, icon) = Describe(nodes[0]);
             _grid.Show(() => Locked(nodes[0], PropertyRows.For(_ws, nodes[0])), type, name, icon);
