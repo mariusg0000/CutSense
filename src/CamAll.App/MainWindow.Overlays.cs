@@ -61,7 +61,7 @@ public partial class MainWindow
             _toolboxButtons.Add(b);
             _toolbox.Children.Add(b);
         }
-        if (_toolboxEdit) _toolbox.Children.Add(AddToolButton());
+        _toolbox.Children.Add(AddToolButton());
         _toolbox.Children.Add(AllToolsButton());
     }
 
@@ -78,8 +78,6 @@ public partial class MainWindow
             if (isLast) subs = subs.Append(new Sub("Plugins", _pluginIds.Cast<object>().ToArray()));
             flyout.Items.Add(ToMenuItem(new Sub(title, subs.ToArray())));
         }
-        flyout.Items.Add(new Separator());
-        flyout.Items.Add(CustomizeItem());
         flyout.Items.Add(new Separator());
         foreach (var sub in AppMenuSpec().OfType<Sub>().Where(s => s.Title != "Recent Files")) flyout.Items.Add(ToMenuItem(sub));
         flyout.Opening += (_, _) => RefreshMenu(flyout.Items);

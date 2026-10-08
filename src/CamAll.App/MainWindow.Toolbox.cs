@@ -1,4 +1,4 @@
-// WHAT: Toolbox editing (ui-workspace.md, Configurable toolbox): the "Customize toolbox" mode with a "+" picker,
+// WHAT: Toolbox editing (ui-workspace.md, Configurable toolbox): the always-visible "+" picker,
 // and the right-click menu (Remove, Move up, Move down, Reset toolbox) on every toolbox button.
 // HOW: All edits go through ToolboxLayout on Options.Toolbox, then RebuildToolbox; the options file is written by
 // the existing save-on-exit path. The picker reuses CommandSearch over the command table.
@@ -11,15 +11,6 @@ namespace CamAll.App;
 
 public partial class MainWindow
 {
-    private bool _toolboxEdit;
-
-    private MenuItem CustomizeItem()
-    {
-        var item = new MenuItem { Header = "Customize toolbox...", Icon = _toolboxEdit ? "✓" : null };
-        item.Click += (_, _) => { _toolboxEdit = !_toolboxEdit; RebuildToolbox(); };
-        return item;
-    }
-
     private void AttachToolboxMenu(Button button, string id)
     {
         var menu = new ContextMenu();
