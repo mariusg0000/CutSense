@@ -38,7 +38,7 @@ Make V-carved letters keep straight edges exactly on the drawn outline. Simple m
 - `FlatAreas` returns the inset region in Advanced, for "Flat Areas to Geometry" -> pocket with a flat end mill.
 - Tests: wide rectangle, depth 3, 90 degrees: the ring is inset 3 at Z -3; the flat area equals the inset rectangle; a narrow stroke (< 6 wide) gets the simple depth; a square corner reaches the outline corner at Z 0.
 
-### T4 Verify in app  [ ]
+### T4 Verify in app  [X]
 - Build; the "A" document (`~/Untitled.camall`) in Simple and in Advanced (+ pocket MOP with a flat end mill from flat areas), shown in the simulator; straight edges on the outline; screenshots.
 - Full suite via test-runner.
 

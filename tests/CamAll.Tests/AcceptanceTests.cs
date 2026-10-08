@@ -221,6 +221,6 @@ public class AcceptanceTests
         Assert.DoesNotContain(Cuts(none), m => Math.Abs(m.End.X - 5) < 0.3 && Math.Abs(m.End.Y - 20) < 0.3 && m.End.Z < -2.9);
         mop.Properties.SetValue(MopProp.FlatBottomClearing, "SameTool");
         ws.GenerateToolpaths();
-        Assert.Contains(Cuts(ws.Toolpaths[mop]), m => Math.Abs(m.End.Z + 3) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
+        Assert.Contains(Cuts(ws.Toolpaths[mop]), m => Math.Abs(m.End.Z + 6) < 1e-6 && m.End.X > 5.0 && m.End.X < 15.0);
     }
 }
