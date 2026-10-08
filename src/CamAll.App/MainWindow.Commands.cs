@@ -83,7 +83,7 @@ public partial class MainWindow
         Def("file.exportDxf", "Export DXF...", null, () => _ = ExportDxf());
         Def("file.exportStl", "Export STL...", null, () => _ = ExportStl(), () => SurfaceCommands.Visible(_ws.Drawing).Count > 0);
         Def("surf.mesh", "From Mesh File...", null, () => _ = InsertMesh());
-        Def("file.print", "Print...", "Ctrl+P", PrintDrawing);
+        Def("file.print", "Print...", "Ctrl+Shift+P", PrintDrawing);
         Def("file.exit", "Exit", "Ctrl+Q", Close);
 
         // View

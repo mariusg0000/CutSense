@@ -11,7 +11,7 @@ Delivered: STEP import, Gerber/Excellon import, print. Mesh import is in [cad-su
 
 - STEP: ADVANCED_FACE on plane, cylinder and cone are triangulated in (u,v) into one surface per shell; circle edges are sampled to the STEP Resolution option (chord deviation in drawing units, default 0.05); file length units are converted.
 - Gerber (RS-274X): units, apertures C/R/O/P, D01-D03, G01/G02/G03, G36/G37 regions, LPD/LPC; Excellon: metric/inch tools and hits. One layer per file; drill hits become point lists per tool. Options Flatten, Subtract Layers, Union Layers, Union Traces (Clipper); a trace stays a centre line only with all four off.
-- Print: top view of visible layers with layer colour and pen width, fit to margins, never enlarged, optional border. Options group Print: colour mode, border size, four margins, orientation, line width scale. File - Print (Ctrl+P) opens the temporary PDF.
+- Print: top view of visible layers with layer colour and pen width, fit to margins, never enlarged, optional border. Options group Print: colour mode, border size, four margins, orientation, line width scale. File - Print (Ctrl+Shift+P) opens the temporary PDF.
 
 ## Integration and Constraints
 
