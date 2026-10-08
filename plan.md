@@ -6,7 +6,7 @@ Env: `export PATH=$PATH:~/.dotnet DOTNET_ROOT=~/.dotnet`; never `pkill -f`. Proj
 
 Order: T1 -> T2 -> T3 -> T4 -> T5 -> T6. Each task: implement, tests (delegate full suite to `test-runner`), update `plan.md` and `active_task.md`, commit, then compaction (`need_compaction.md`).
 
-## T1 Behavior fixes  [ ]
+## T1 Behavior fixes  [X]
 Scope: new_gui.md 7.1, 7.2, T1 steps. Files: `Workspace.cs`, `PropertyRows.cs`, `MainWindow.Commands.cs`, `MainWindow.axaml.cs`, `MainWindow.Shell.cs`, `MainWindow.Files.cs`, `MainWindow.Output.cs`, `DrawingTree.cs`, `MainWindow.Tree.cs`, tests.
 1. `ContentRevision`; `Touch()` bumps both; `TouchView()` and `SetView` bump `Revision` only; `Replace`, `RunScripts*`: both; `GenerateToolpaths`: `Revision` only.
 2. Drawing Display rows use `SetView`; `MainWindow.Toggle` uses `TouchView`.

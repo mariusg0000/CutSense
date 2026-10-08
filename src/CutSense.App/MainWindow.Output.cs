@@ -27,7 +27,7 @@ public partial class MainWindow
         return _outputPanel;
     }
 
-    private bool GcodeOutOfDate => _gcodeText is not null && _gcodeRevision != _ws.Revision;
+    private bool GcodeOutOfDate => _gcodeText is not null && _gcodeRevision != _ws.ContentRevision;
 
     private void RefreshOutput()
     {

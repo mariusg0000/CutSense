@@ -145,7 +145,7 @@ public partial class MainWindow
             case Layer layer:
                 AddAsync("New layer...", NewLayer);
                 Add("Set active", () => TreeCommands.SetActive(_ws, layer));
-                Add(layer.Visible ? "Hide" : "Show", () => _ws.ToggleEnabled(new object[] { layer }));
+                Add(layer.Visible ? "Hide" : "Show", () => _ws.ToggleVisible(new object[] { layer }));
                 Add("Hide all but this", () => TreeCommands.HideAllBut(_ws, layer));
                 Add("Show all layers", () => TreeCommands.ShowAll(_ws));
                 menu.Items.Add(new Separator());
@@ -164,6 +164,7 @@ public partial class MainWindow
             case Part part:
                 Add("New part", () => TreeCommands.AddPart(_ws));
                 Add("Set active", () => TreeCommands.SetActivePart(_ws, part));
+                Add(part.Enabled ? "Exclude from machining" : "Include in machining", () => _ws.ToggleEnabled(new object[] { part }));
                 Add("Paste MOPs", () => _ = PasteFromClipboard());
                 Add("Produce gcode", () => _ = ProduceGcode(part, null));
                 Add("Nest to point list", () => NestToPointList(part));
@@ -175,13 +176,13 @@ public partial class MainWindow
                 FillMopMenu(menu, mop, Add, AddAsync);
                 break;
             case EntityGroup group:
-                Add(_ws.Drawing.GroupMembers(group).Any(e => e.Visible) ? "Hide" : "Show", () => _ws.ToggleEnabled(new object[] { group }));
+                Add(_ws.Drawing.GroupMembers(group).Any(e => e.Visible) ? "Hide" : "Show", () => _ws.ToggleVisible(new object[] { group }));
                 Add("Ungroup", () => Run("edit.ungroup"), !CadLocked);
                 AddAsync("Rename...", RenameSelected, !CadLocked);
                 Add("Delete", DeleteSelection);
                 break;
             case Entity entity:
-                Add(entity.Visible ? "Hide" : "Show", () => _ws.ToggleEnabled(new object[] { entity }));
+                Add(entity.Visible ? "Hide" : "Show", () => _ws.ToggleVisible(new object[] { entity }));
                 Add("Group selected", () => Run("edit.group"), Sel().Count > 1 && !CadLocked);
                 Add("Ungroup", () => Run("edit.ungroup"), entity.GroupId != 0 && !CadLocked);
                 menu.Items.Add(new Separator());
@@ -212,7 +213,7 @@ public partial class MainWindow
         add("Move up", () => TreeCommands.Nudge(_ws, mop, -1), index > 0);
         add("Move down", () => TreeCommands.Nudge(_ws, mop, 1), index < part.Mops.Count - 1);
         addAsync("Rename...", RenameSelected, true);
-        add(mop.Enabled ? "Disable" : "Enable", () => _ws.ToggleEnabled(new object[] { mop }), true);
+        add(mop.Enabled ? "Exclude from machining" : "Include in machining", () => _ws.ToggleEnabled(new object[] { mop }), true);
         menu.Items.Add(new Separator());
         add("Generate toolpaths", () => _ws.GenerateToolpaths(mop), true);
         add("Produce gcode", () => _ = ProduceGcode(null, mop), true);

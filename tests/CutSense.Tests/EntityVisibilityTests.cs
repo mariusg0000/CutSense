@@ -58,7 +58,7 @@ public class EntityVisibilityTests
     }
 
     [Fact]
-    public void ToggleEnabled_AppliesToEntitiesWithUndoRedo()
+    public void ToggleVisible_AppliesToEntitiesWithUndoRedo()
     {
         var ws = new Workspace();
         ws.New(Units.Mm);
@@ -67,7 +67,7 @@ public class EntityVisibilityTests
         ws.AddEntity(a);
         ws.AddEntity(b);
         b.Visible = false;
-        ws.ToggleEnabled(new object[] { a, b }); // both take the opposite of the first one's state
+        ws.ToggleVisible(new object[] { a, b }); // both take the opposite of the first one's state
         Assert.False(a.Visible);
         Assert.False(b.Visible);
         ws.UndoLast();

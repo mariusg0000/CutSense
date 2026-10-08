@@ -9,7 +9,7 @@ Redesign the GUI: stages Design / Machining / Preview & Export, stage bar with c
 Toolbox customizable (user decision), horizontal in the stage bar; CAD lock extends to Preview & Export; Export disabled while preview out of date; deferred items listed in `ui-stages.md` Open Questions. User settings file transformed directly with backup (T2).
 
 ## Stage
-Planning done; design recorded. Subagents: none yet.
+T1 done (653 tests pass, committed). Subagents: none active.
 
 ## Next action
-Delete `need_compaction.md` after compaction, then start T1 (Behavior fixes) per `plan.md`.
+After compaction delete `need_compaction.md`, then start T2 (Shell layout) per `plan.md`.

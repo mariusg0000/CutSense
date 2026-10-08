@@ -54,6 +54,9 @@ public sealed class Workspace
     /// <summary>Increases with every change of the document, selection excluded; views use it to refresh caches.</summary>
     public int Revision { get; private set; }
 
+    /// <summary>Increases with changes that affect toolpaths or G-code; display toggles and toolpath generation leave it alone.</summary>
+    public int ContentRevision { get; private set; }
+
     public IReadOnlyList<Entity> Selection => _selection;
 
     public event Action? Changed;
@@ -260,6 +263,7 @@ public sealed class Workspace
         _selection.Clear();
         RunScripts();
         Revision++;
+        ContentRevision++;
         SelectionChanged?.Invoke();
         Changed?.Invoke();
     }
@@ -267,13 +271,17 @@ public sealed class Workspace
     // ------------------------------------------------------------------ changes
 
     /// <summary>Runs an undoable command and marks the document changed.</summary>
-    public void Do(string name, Action @do, Action undo)
+    public void Do(string name, Action @do, Action undo, bool view = false)
     {
         Undo.Execute(name, @do, undo);
-        Touch();
+        if (view) TouchView();
+        else Touch();
     }
 
     public void Set<T>(string name, Func<T> get, Action<T> set, T value) => Do($"Set {name}", () => set(value), RestoreTo(get(), set));
+
+    /// <summary>Like <see cref="Set{T}"/> for display state: leaves <see cref="ContentRevision"/> alone.</summary>
+    public void SetView<T>(string name, Func<T> get, Action<T> set, T value) => Do($"Set {name}", () => set(value), RestoreTo(get(), set), view: true);
 
     private static Action RestoreTo<T>(T old, Action<T> set) => () => set(old);
 
@@ -301,6 +309,15 @@ public sealed class Workspace
     {
         Dirty = true;
         Revision++;
+        ContentRevision++;
+        Changed?.Invoke();
+    }
+
+    /// <summary>For display-only changes (toggles): refreshes views without invalidating toolpaths or G-code.</summary>
+    public void TouchView()
+    {
+        Dirty = true;
+        Revision++;
         Changed?.Invoke();
     }
 
@@ -319,15 +336,14 @@ public sealed class Workspace
     {
         foreach (var e in Drawing.AllEntities.OfType<ScriptEntity>().Where(e => e.ExecuteOnUpdate)) RunScript(e);
         Revision++;
+        ContentRevision++;
     }
 
     /// <summary>Runs the selected script entities on demand (F5).</summary>
     public void RunSelectedScripts()
     {
         foreach (var s in Selection.OfType<ScriptEntity>().ToList()) RunScript(s);
-        Dirty = true;
-        Revision++;
-        Changed?.Invoke();
+        Touch();
     }
 
     /// <summary>Runs a script file against the drawing; the drawing is marked changed.</summary>
@@ -335,9 +351,7 @@ public sealed class Workspace
     {
         if (!ScriptingEnabled) return false;
         var ok = Report(ScriptRunner.RunFile(Drawing, path), Path.GetFileName(path));
-        Dirty = true;
-        Revision++;
-        Changed?.Invoke();
+        Touch();
         return ok;
     }
 
@@ -538,26 +552,40 @@ public sealed class Workspace
         SelectionChanged?.Invoke();
     }
 
-    /// <summary>Hides/shows layers, entities (a group stands for its members) and enables/disables Parts and MOPs (Space): all take the opposite of the first one's state.</summary>
-    public void ToggleEnabled(IEnumerable<object> nodes)
+    /// <summary>Hides/shows layers, entities (a group stands for its members): all take the opposite of the first one's state.</summary>
+    public void ToggleVisible(IEnumerable<object> nodes)
     {
         var list = nodes.SelectMany(n => n is EntityGroup g ? Drawing.GroupMembers(g).Cast<object>() : new[] { n })
-            .Where(n => n is Layer or Part or Mop or Entity).Distinct().ToList();
+            .Where(n => n is Layer or Entity).Distinct().ToList();
         if (list.Count == 0) return;
-        bool Get(object n) => n switch { Layer l => l.Visible, Entity e => e.Visible, Part p => p.Enabled, Mop m => m.Enabled, _ => true };
-        var target = !Get(list[0]);
-        var old = list.Select(Get).ToList();
+        bool Get(object n) => n is Layer l ? l.Visible : ((Entity)n).Visible;
         void Apply(object n, bool v)
         {
-            switch (n)
-            {
-                case Layer l: l.Visible = v; break;
-                case Entity e: e.Visible = v; break;
-                case Part p: p.Enabled = v; break;
-                case Mop m: m.Enabled = v; break;
-            }
+            if (n is Layer l) l.Visible = v;
+            else ((Entity)n).Visible = v;
         }
+        var target = !Get(list[0]);
+        var old = list.Select(Get).ToList();
         Do("Toggle visibility", () => list.ForEach(n => Apply(n, target)), () =>
+        {
+            for (var i = 0; i < list.Count; i++) Apply(list[i], old[i]);
+        });
+    }
+
+    /// <summary>Includes/excludes Parts and MOPs in machining: all take the opposite of the first one's state.</summary>
+    public void ToggleEnabled(IEnumerable<object> nodes)
+    {
+        var list = nodes.Where(n => n is Part or Mop).Distinct().ToList();
+        if (list.Count == 0) return;
+        bool Get(object n) => n is Part p ? p.Enabled : ((Mop)n).Enabled;
+        void Apply(object n, bool v)
+        {
+            if (n is Part p) p.Enabled = v;
+            else ((Mop)n).Enabled = v;
+        }
+        var target = !Get(list[0]);
+        var old = list.Select(Get).ToList();
+        Do("Toggle machining", () => list.ForEach(n => Apply(n, target)), () =>
         {
             for (var i = 0; i < list.Count; i++) Apply(list[i], old[i]);
         });

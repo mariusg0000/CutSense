@@ -83,14 +83,21 @@ public static class PropertyRows
     {
         Category = cat, Name = name, Description = help, Kind = RowKind.Bool, Advanced = adv, Section = section,
         Get = () => RowText.Bool(get()),
-        Set = t => ws.Set(name, get, set, RowText.ParseBool(t)),
+        Set = t => SetFor(ws, cat, name, get, set, RowText.ParseBool(t)),
     };
+
+    /// <summary>Display rows change what is drawn, not what is machined, so they leave the content revision alone.</summary>
+    private static void SetFor<T>(Workspace ws, string cat, string name, Func<T> get, Action<T> set, T value)
+    {
+        if (cat == "Display") ws.SetView(name, get, set, value);
+        else ws.Set(name, get, set, value);
+    }
 
     private static PropertyRow Pick<T>(Workspace ws, string cat, string name, string help, Func<T> get, Action<T> set, bool adv = false) where T : struct, Enum => new()
     {
         Category = cat, Name = name, Description = help, Kind = RowKind.Choice, Advanced = adv, Choices = Enum.GetNames<T>(),
         Get = () => get().ToString(),
-        Set = t => ws.Set(name, get, set, Enum.TryParse<T>(t, true, out var v) ? v : throw new FormatException($"'{t}' is not a valid {name}.")),
+        Set = t => SetFor(ws, cat, name, get, set, Enum.TryParse<T>(t, true, out var v) ? v : throw new FormatException($"'{t}' is not a valid {name}.")),
     };
 
     private static PropertyRow Choice(Workspace ws, string cat, string name, string help, IReadOnlyList<string> choices, Func<string> get, Action<string> set, bool adv = false, string section = "") => new()

@@ -119,6 +119,7 @@ public partial class MainWindow
         Def("edit.selectAll", "Select All", "Ctrl+A", () => _ws.SelectAll());
         Def("edit.selectAllLayer", "Select All On Layer", "Ctrl+Shift+A", () => _ws.SelectAll(activeLayerOnly: true));
         Def("edit.toggleVisible", "Hide/Show Selected", "Space", ToggleVisibility);
+        Def("mach.toggleEnabled", "Include/Exclude in Machining", null, ToggleMachining);
 
         DefineShellCommands();
         DefineEditCommands();
@@ -295,7 +296,7 @@ public partial class MainWindow
     {
         set(!get());
         _view.MarkDirty();
-        _ws.Touch();
+        _ws.TouchView();
     }
 
     private void StartDraw(Func<DrawTool> make)
@@ -349,7 +350,13 @@ public partial class MainWindow
     {
         var nodes = _tree.SelectedObjects.ToList();
         if (nodes.Count == 0) return;
-        _ws.ToggleEnabled(nodes);
+        _ws.ToggleVisible(nodes);
+    }
+
+    private void ToggleMachining()
+    {
+        var nodes = _tree.SelectedObjects.ToList();
+        if (nodes.Count > 0) _ws.ToggleEnabled(nodes);
     }
 
     private void AddMop(MopType type)
@@ -364,7 +371,7 @@ public partial class MainWindow
         _regenerating = true;
         try { _ws.GenerateToolpaths(mop); }
         finally { _regenerating = false; }
-        _generatedRevision = _ws.Revision;
+        _generatedRevision = _ws.ContentRevision;
         _tree.Select(mop, clear: true);
     }
 

@@ -116,7 +116,7 @@ public partial class MainWindow
         var path = await Dialogs.OpenFile(this, "NC File", ("Gcode files", "*.nc"), ("All files", "*"));
         if (path is null) return;
         var mop = _ws.AddNcFileMop(path);
-        _generatedRevision = _ws.Revision;
+        _generatedRevision = _ws.ContentRevision;
         _tree.Select(mop, clear: true);
     }
 
@@ -245,7 +245,7 @@ public partial class MainWindow
             GcodeProducer.Write(path!, result.Text, _options.FileBackups);
             _lastGcode = path;
             _gcodeText = result.Text;
-            _gcodeRevision = _ws.Revision;
+            _gcodeRevision = _ws.ContentRevision;
             RefreshOutput();
             _ws.Log(Severity.Info, $"Gcode written to {path} ({result.Text.Count(c => c == '\n')} lines).", null, 2);
             if (_ws.DiagnosticLevel < 2) Notice($"Gcode written to {path}");

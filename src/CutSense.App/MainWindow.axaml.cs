@@ -64,7 +64,7 @@ public partial class MainWindow : Window
         _regenerate.Tick += (_, _) =>
         {
             _regenerate.Stop();
-            if (_ws.Revision != _generatedRevision) RegenerateNow();
+            if (_ws.ContentRevision != _generatedRevision) RegenerateNow();
         };
         KeyDown += OnKeyDown;
         TextInput += OnTextInput;
@@ -117,7 +117,7 @@ public partial class MainWindow : Window
         RefreshOutput();
         if (_regenerating) return;
         // Design edits stay fast: toolpaths regenerate on entering Machining or Output (SetWorkspace).
-        if (Workspaces[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.Revision != _generatedRevision)
+        if (Workspaces[_workspace].Id == "ws.machining" && _ws.Toolpaths.Count > 0 && _ws.ContentRevision != _generatedRevision)
         {
             if (_options.AutoRegenerateToolpaths)
             {
@@ -136,7 +136,7 @@ public partial class MainWindow : Window
         _regenerating = true;
         try { _ws.GenerateToolpaths(); }
         finally { _regenerating = false; }
-        _generatedRevision = _ws.Revision;
+        _generatedRevision = _ws.ContentRevision;
         _stale = false;
         UpdateStatus();
     }

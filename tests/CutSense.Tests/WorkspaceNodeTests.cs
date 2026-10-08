@@ -41,16 +41,37 @@ public class WorkspaceNodeTests
     }
 
     [Fact]
-    public void ToggleEnabled_FlipsLayerPartAndMop_AndUndoes()
+    public void ToggleVisible_FlipsLayerOnly_ToggleEnabled_FlipsPartAndMopOnly()
     {
         var (ws, mop) = WithMop();
         var layer = ws.Drawing.Layers[0];
         var part = ws.Drawing.Machining.Parts[0];
-        ws.ToggleEnabled(new object[] { layer, part, mop });
+        ws.ToggleVisible(new object[] { layer, part, mop });
         Assert.False(layer.Visible);
+        Assert.True(part.Enabled && mop.Enabled);
+        ws.UndoLast();
+        Assert.True(layer.Visible);
+        ws.ToggleEnabled(new object[] { layer, part, mop });
+        Assert.True(layer.Visible);
         Assert.False(part.Enabled);
         Assert.False(mop.Enabled);
         ws.UndoLast();
-        Assert.True(layer.Visible && part.Enabled && mop.Enabled);
+        Assert.True(part.Enabled);
+    }
+
+    [Fact]
+    public void ContentRevision_FollowsContentChanges_NotDisplayOrGeneration()
+    {
+        var (ws, mop) = WithMop();
+        var content = ws.ContentRevision;
+        var rev = ws.Revision;
+        ws.TouchView();
+        ws.SetView("Show Rapids", () => ws.Drawing.ShowRapids, v => ws.Drawing.ShowRapids = v, !ws.Drawing.ShowRapids);
+        ws.GenerateToolpaths(mop);
+        Assert.Equal(content, ws.ContentRevision);
+        Assert.True(ws.Revision > rev);
+        Assert.True(ws.Dirty);
+        ws.Touch();
+        Assert.Equal(content + 1, ws.ContentRevision);
     }
 }

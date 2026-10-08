@@ -150,14 +150,21 @@ public sealed class DrawingTree : TreeView
         header.Children.Add(Icons.Of(icon, 14));
         if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center }.Use(Border.BorderBrushProperty, "Border"));
         header.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        if (tag is Layer or Part or Mop or Entity or EntityGroup)
+        if (tag is Layer or Entity or EntityGroup)
         {
-            var on = tag switch { Layer l => l.Visible, Part p => p.Enabled, Entity e => e.Visible, EntityGroup g => _ws.Drawing.GroupMembers(g).Any(e => e.Visible), _ => ((Mop)tag).Enabled };
+            var on = tag switch { Layer l => l.Visible, Entity e => e.Visible, _ => _ws.Drawing.GroupMembers((EntityGroup)tag).Any(e => e.Visible) };
             var eye = new Button { Content = Icons.Of(on ? "eye" : "eye.off", 14), Padding = new Thickness(3, 1), MinHeight = 0, MinWidth = 0 };
             eye.Classes.Add("subtle");
             ToolTip.SetTip(eye, on ? "Hide" : "Show");
-            eye.Click += (_, e) => { _ws.ToggleEnabled(new[] { tag }); e.Handled = true; };
+            eye.Click += (_, e) => { _ws.ToggleVisible(new[] { tag }); e.Handled = true; };
             header.Children.Add(eye);
+        }
+        else if (tag is Part or Mop)
+        {
+            var check = new CheckBox { IsChecked = tag is Part p ? p.Enabled : ((Mop)tag).Enabled, MinHeight = 0, MinWidth = 0, Padding = new Thickness(0), Focusable = false };
+            ToolTip.SetTip(check, "Include in machining");
+            check.Click += (_, e) => { _ws.ToggleEnabled(new[] { tag }); e.Handled = true; };
+            header.Children.Insert(0, check);
         }
         var item = new TreeViewItem { Header = header, Tag = tag, IsExpanded = Filter.Length > 0 || !_collapsed.Contains(tag) };
         item.Expanded += (_, e) => { if (e.Source == item) _collapsed.Remove(tag); };

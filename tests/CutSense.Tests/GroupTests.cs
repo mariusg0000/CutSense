@@ -127,11 +127,11 @@ public class GroupTests
     }
 
     [Fact]
-    public void ToggleEnabled_GroupNode_HidesMembers_UndoRestores()
+    public void ToggleVisible_GroupNode_HidesMembers_UndoRestores()
     {
         var (ws, a, b, c) = Sample();
         var g = GroupCommands.Group(ws, new Entity[] { a, b })!;
-        ws.ToggleEnabled(new object[] { g });
+        ws.ToggleVisible(new object[] { g });
         Assert.False(a.Visible);
         Assert.False(b.Visible);
         Assert.True(c.Visible);
