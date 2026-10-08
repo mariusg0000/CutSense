@@ -32,6 +32,7 @@ public sealed class ViewportControl : Control
 
     private Point _pressPoint;
     private bool _dragging;
+    private bool _freeMove;
     private bool _leftDown, _middleDown, _rightDown;
     private bool _rotating, _panning, _rectSelecting;
     private Point _last;
@@ -268,6 +269,11 @@ public sealed class ViewportControl : Control
                     EntityDoubleClicked?.Invoke(hit);
                     break;
                 }
+                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _ws.Selection.Count > 0 && Camera.IsTopView)
+                {
+                    _freeMove = true;
+                    break;
+                }
                 _rectSelecting = true;
                 break;
         }
@@ -324,7 +330,9 @@ public sealed class ViewportControl : Control
                     else _ws.Select(new[] { hit });
                 }
             }
-            _leftDown = _rotating = _rectSelecting = false;
+            if (_freeMove && _dragging && World(_pressPoint) is { } from && World(pos) is { } to)
+                EditCommands.Move(_ws, _ws.Selection.ToList(), to.X - from.X, to.Y - from.Y);
+            _leftDown = _rotating = _rectSelecting = _freeMove = false;
         }
         else if (kind == MouseButton.Middle)
         {
@@ -702,6 +710,18 @@ public sealed class ViewportControl : Control
                 if (_snap.Kind == SnapKind.Grid) context.DrawLine(marker, new Point(s.X - 4, s.Y), new Point(s.X + 4, s.Y));
                 context.DrawRectangle(null, marker, new Rect(s.X - 5, s.Y - 5, 10, 10));
             }
+        }
+        if (_freeMove && _dragging && World(_pressPoint) is { } a && World(_last) is { } b)
+        {
+            var ghost = new Pen(Brushes.DeepSkyBlue, 1.5, DashStyle.Dash);
+            var tol = Math.Max(0.5 / Camera.Scale, 1e-6);
+            foreach (var e in _ws.Selection)
+                foreach (var poly in EntityConvert.ToPolylines(e, tol))
+                {
+                    var pts = poly.Flatten(tol);
+                    for (var i = 1; i < pts.Count; i++)
+                        context.DrawLine(ghost, Screen(new Point3(pts[i - 1].X + b.X - a.X, pts[i - 1].Y + b.Y - a.Y, pts[i - 1].Z)), Screen(new Point3(pts[i].X + b.X - a.X, pts[i].Y + b.Y - a.Y, pts[i].Z)));
+                }
         }
         if (_rectSelecting && _dragging && _leftDown && Tool is null)
         {
