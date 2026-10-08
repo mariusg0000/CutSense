@@ -209,6 +209,7 @@ public partial class MainWindow
         var cmd = _cmds[id];
         if (cmd.Enabled is { } enabled && !enabled()) return;
         RememberRecent(id);
+        RememberLastCommand(id);
         try { cmd.Run(); }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or FormatException)
         {

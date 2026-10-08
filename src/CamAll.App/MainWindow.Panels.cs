@@ -18,6 +18,7 @@ namespace CamAll.App;
 public partial class MainWindow
 {
     private const double MinView = 480;
+    private const double MinSide = 260;
     private static readonly string[] Panels = { "Browser", "Libraries", "Messages" };
 
     private readonly ColumnDefinition _sideCol = new(0, GridUnitType.Pixel);
@@ -44,14 +45,20 @@ public partial class MainWindow
     private Control BuildBody()
     {
         var body = new Grid();
+        body.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        body.RowDefinitions.Add(new RowDefinition(1, GridUnitType.Star));
         body.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+        _sideCol.MinWidth = MinSide;
         body.ColumnDefinitions.Add(_sideCol);
         body.ColumnDefinitions.Add(_sideSplit);
         body.ColumnDefinitions.Add(new ColumnDefinition(1, GridUnitType.Star) { MinWidth = 200 });
         body.ColumnDefinitions.Add(_inspSplit);
         body.ColumnDefinitions.Add(_inspCol);
 
-        body.Children.Add(BuildRail());
+        var strip = BuildTabStrip();
+        Grid.SetColumnSpan(strip, 3);
+        body.Children.Add(strip);
+        Place(BuildRail(), 0);
 
         _panelViews[0] = BuildBrowser();
         _panelViews[1] = BuildSystemTree();
@@ -74,6 +81,8 @@ public partial class MainWindow
         void Place(Control c, int col)
         {
             Grid.SetColumn(c, col);
+            if (col < 3) Grid.SetRow(c, 1);
+            else Grid.SetRowSpan(c, 2);
             body.Children.Add(c);
         }
 
@@ -103,6 +112,7 @@ public partial class MainWindow
         rail.Children.Add(_inspectorButton);
 
         var stack = new StackPanel { Spacing = 2, Margin = new Thickness(0, 4) };
+        stack.Children.Add(_railTabHost);
         for (var i = 0; i < Panels.Length; i++)
         {
             var name = Panels[i];
@@ -161,6 +171,7 @@ public partial class MainWindow
         if (_inspShown) _options.InspectorWidth = _inspCol.Width.Value;
         var available = _width - 44 - 8;
         var side = ActivePanel != "";
+        _options.SidePanelWidth = Math.Max(MinSide, _options.SidePanelWidth);
         var insp = _options.InspectorOpen;
         if (available - (side ? _options.SidePanelWidth : 0) - (insp ? _options.InspectorWidth : 0) < MinView) insp = false;
         if (available - (side ? _options.SidePanelWidth : 0) < MinView) side = false;
@@ -169,6 +180,8 @@ public partial class MainWindow
         _sideCol.Width = new GridLength(side ? _options.SidePanelWidth : 0);
         _inspCol.Width = new GridLength(insp ? _options.InspectorWidth : 0);
         _sideBox.IsVisible = side;
+        _tabStrip.IsVisible = side;
+        _railTabHost.IsVisible = !side;
         _inspectorBox.IsVisible = insp;
         _sideSplitter.IsVisible = side;
         _inspSplitter.IsVisible = insp;

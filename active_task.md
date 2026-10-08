@@ -1,6 +1,6 @@
 # Active Task
 
-Status: in progress, T3 next
+Status: in progress, T4 next
 
 ## Task
 Workspace modes: the Design, Machining, Output tabs become real modes with one toolbox each (filtered picker), a tab strip with an Active Tool button above the left panel, CAD lock and undo rule in Machining, toolpath regeneration on entering Machining or Output, and an Output gcode panel with an out-of-date state. Simulator postponed.
@@ -11,7 +11,7 @@ Workspace modes: the Design, Machining, Output tabs become real modes with one t
 - Previous plan (configurable toolbox) is complete; kept in git history.
 
 ## Workflow stage
-T0, T1, T2 done and committed; compaction before T3.
+T0..T3 done and committed; compaction before T4.
 
 ## Resources
 - Environment: `export PATH=$HOME/.dotnet:$PATH`; solution `CamAll.slnx`; GUI checks under Xvfb :99 with `/tmp/claude-1000/gui/start.sh` and `shot.sh`; `run.sh` starts the app; close the app with Ctrl+Q so options are saved.
@@ -19,4 +19,4 @@ T0, T1, T2 done and committed; compaction before T3.
 - `malz_cad6.pdf` (untracked) is not part of the task; never commit it.
 
 ## Next action
-After "Continue": do T3 (tab strip and Active Tool) per plan.md; GUI screenshots; tests; commit.
+After "Continue": do T4 (CAD lock and undo rule in Machining) per plan.md; GUI checks; tests; commit.

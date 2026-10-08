@@ -106,7 +106,6 @@ public partial class MainWindow
     };
 
     private readonly List<(Button Button, string Id)> _barButtons = new();
-    private readonly List<ToggleButton> _tabs = new();
     private readonly Border _barHost = new();
     private readonly Control[] _bars = new Control[Workspaces.Length];
     private readonly TextBlock _docName = new() { FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
@@ -171,20 +170,10 @@ public partial class MainWindow
         };
         Put(_theme, 6);
 
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(8, 0) };
         for (var i = 0; i < Workspaces.Length; i++)
-        {
-            var index = i;
-            var tab = new ToggleButton { Content = Workspaces[i].Title, FontWeight = FontWeight.SemiBold, MinWidth = 92, HorizontalContentAlignment = HorizontalAlignment.Center };
-            tab.Classes.Add("subtle");
-            ToolTip.SetTip(tab, Workspaces[i].Title + " (" + GestureText(_cmds[Workspaces[i].Id].Gesture) + ")");
-            tab.Click += (_, _) => SetWorkspace(index);
-            _tabs.Add(tab);
-            tabs.Children.Add(tab);
             _bars[i] = BuildWorkspaceBar(i == Workspaces.Length - 1 && _pluginIds.Count > 0
                 ? Workspaces[i].Groups.Append(new Group("Plugins", _pluginIds.Cast<object>().ToArray())).ToArray()
                 : Workspaces[i].Groups);
-        }
         _barHost.BorderThickness = new Thickness(0, 1, 0, 1);
         _barHost.Use(Border.BorderBrushProperty, "Divider").Use(Border.BackgroundProperty, "SurfaceRaised");
         _barHost.IsVisible = _options.ShowWorkspaceBar;
@@ -192,7 +181,6 @@ public partial class MainWindow
 
         var top = new StackPanel();
         top.Children.Add(header);
-        top.Children.Add(tabs);
         top.Children.Add(_barHost);
         return top;
     }
@@ -299,7 +287,7 @@ public partial class MainWindow
         _workspace = index;
         _barHost.Child = _bars[index];
         RebuildToolbox();
-        for (var i = 0; i < _tabs.Count; i++) _tabs[i].IsChecked = i == index;
+        UpdateTabs();
         _view.Focus();
     }
 
@@ -313,6 +301,7 @@ public partial class MainWindow
             if (button is not ToggleButton toggle) continue;
             toggle.IsChecked = cmd.Checked is not null ? cmd.Checked() : (_view.Tool is { } t && Translations.T(t.Name) == cmd.Title);
         }
+        UpdateTabs();
         if (_theme.SelectedIndex != (int)_options.Theme) _theme.SelectedIndex = (int)_options.Theme;
     }
 

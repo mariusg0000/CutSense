@@ -65,18 +65,6 @@ public partial class MainWindow
             _toolbox.Children.Add(b);
         }
         _toolbox.Children.Add(AddToolButton());
-        _toolbox.Children.Add(AllToolsButton());
-    }
-
-    private Button AllToolsButton()
-    {
-        var b = new Button { Content = Icons.Of("app.more", 18), Focusable = false };
-        b.Classes.Add("subtle");
-        ToolTip.SetTip(b, "All tools");
-        var flyout = new MenuFlyout();
-        flyout.Opening += (_, _) => FillAllTools(flyout);
-        b.Flyout = flyout;
-        return b;
     }
 
     /// <summary>All tools content: the current workspace's groups (plus Plugins on the last), then the application menus.</summary>
