@@ -1,21 +1,20 @@
-# Plan: V-Carve flat clearing in depth levels
+# Plan: V-Carve Simple: Target Depth as optional limit
 
-Objective: the flat clearing of a V-Carve MOP cuts in depth levels with its own increment, each island starting at its own height, the V pass cuts the sloped walls in Simple too, and the viewport shows the flat tool's width. Design: `specs/design/cam-parameters-presets.md` ("V-Carve flat clearing in depth levels"). Approved 2026-10-08 ("scrie plan.md si go").
+Objective: in V-Carve Simple, Target Depth is an optional depth limit (thin material), its Inspector row shows in both modes; the Inspector shows long labels fully. Design: `specs/design/cam-parameters-presets.md` ("V-Carve Simple: Target Depth as optional limit", `[ ]`). Approved 2026-10-08 ("go").
 
-Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Project Status development.
+Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Project Status development. `malz_cad6.pdf` stays untracked.
 
-## T1 Core: property and levels  [X] (suite 650 passing)
-- `MopSchema`: `FlatClearingDepthIncrement` (V, default 0); `MopHelp` text; `PropertyRows`: Section "V-Carve", unit mm, visible only with Flat Clearing Tool.
-- `VCarveGenerator`: Simple with a flat tool and a flat region also runs `CarveOutline` at cap = limit (before the clearing). `ClearFlat` loops levels c = k * increment (then limit); remaining = `Shapes2D.Offset(region, -(2*limit - c) * t)`, skip when empty; centres = `Offset(region, -(c*t + r))` intersected with `Offset(remaining, +r)`; rings via `RegionFill` at Z = surface - c; one `PathWriter`, retract at the end.
-- Tests (`VCarveTests.cs`, from the design acceptance): levels Z -1/-2/-3; level -1 inside the region inset by 5; centres in x 4.5..15.5; increment 0 gives one pass; narrow island skipped at upper levels; V Depth Increment does not change clearing; no flat tool unchanged. Update existing tests that assumed a single pass.
-- Verify: filtered `dotnet test`, then full suite via test-runner.
+## T1 Core: Simple limit  [ ]
+- `VCarveGenerator` plan: Simple with inlay None: limit = Surface - TargetDepth when > 0, else infinite; then the cutter reach limit as now. Warning when a flat floor remains and no Flat Clearing Tool (Simple).
+- `PropertyRows`: Target Depth row visible in both modes; `MopHelp` text.
+- Tests (`VCarveTests.cs`): Ø12 90deg 20x40, TD -3 -> max depth 3 and flat tool pass at Z -3; TD 0 -> depth 6; TD -8 -> 6; no flat tool + flat floor -> warning. Update tests that assumed otherwise.
+- Verify: filtered `dotnet test`, full suite via test-runner.
 
-## T2 App: cut width  [X] (build ok, suite 650 passing; GUI check not run)
-- `ViewportControl`: cut width of the `FollowUp` moves uses the Flat Clearing Tool diameter (separate width batch).
-- Check in the app (screenshots): Untitled.camall copy with Flat Clearing Tool 3 mm: levels, widths, inspector row visibility. Window origin: use absolute coordinates (see previous runs).
+## T2 App: Inspector labels  [ ]
+- `MopInspector.Line`: name wraps to a second line instead of ellipsis, same column width. Verify: build.
 
-## T3 Specs  [X]
-- `cam-p1-operations.md`, `cam-operations-vcarve.md`, `cam-parameters-presets.md` (mark `[X]`), `specs.md` if needed, decision record only if a significant choice emerges.
+## T3 Specs  [ ]
+- `cam-operations-vcarve.md`, `cam-parameters-presets.md` (mark `[X]`), `cam-p1-operations.md`, `specs.md` if needed.
 
 ## Dependencies
 T1 -> T2 -> T3.

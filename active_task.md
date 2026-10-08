@@ -1,12 +1,12 @@
 # Active Task
 
-Status: completed
+Status: in progress
 
 ## Request
-V-Carve flat clearing fixes (user: flat clearing ignores the tool diameter and clears wrongly): own depth increment for the flat tool (the MOP Depth Increment is for the V cutter only), levels computed from the material the V pass leaves (each island starts at its own height), Simple mode cuts the sloped walls with a V contour pass when a flat tool is set, viewport cut width of the follow-up path from the flat tool. Approved 2026-10-08 ("scrie plan.md si go"). Plan: `plan.md`; design: `specs/design/cam-parameters-presets.md` ("V-Carve flat clearing in depth levels", `[ ]`).
+V-Carve Simple: Target Depth becomes an optional depth limit (thin material); Inspector label wrapping. Approved 2026-10-08 ("go"). Plan: `plan.md`; design: `specs/design/cam-parameters-presets.md` ("V-Carve Simple: Target Depth as optional limit", `[ ]`).
 
 ## Workflow stage
-T1 delivered (core property FlatClearingDepthIncrement, levels in VCarveGenerator.ClearFlat, Simple outline pass, Shapes2D.IntersectRegions, tests). One transient Scenario9 determinism failure seen once mid-edit; not reproduced in 3 full runs. Findings: `ViewportControl.CutDiameter` uses the MOP (V) tool for the FollowUp moves; `VCarveGenerator.ClearFlat` clears one pass at the floor and Simple has no contour V pass. Test file for repro: scratchpad `t.camall` is disposable; `~/Untitled.camall` is the user's file (do not modify).
+Design recorded, plan approved. No task started.
 
 ## Subagents
 None.
@@ -15,4 +15,4 @@ None.
 None.
 
 ## Next action
-None. T1-T3 done. Note: T2 GUI check (viewport widths, inspector row) was not run.
+Start T1 (core). Env: `export PATH=$PATH:~/.dotnet`; never `pkill -f`. Never modify `~/Untitled.camall`. Task close: tests pass, update plan/active_task, commit on main, compaction.
