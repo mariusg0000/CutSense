@@ -43,7 +43,7 @@ public partial class MainWindow
                 _ws.Log(Severity.Warning, $"{ShortcutFile.FileName}: '{wanted}' of '{id}' is not a key gesture; default kept.");
             }
         }
-        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(Translations.T(title), parsed, run, enabled, check);
+        _cmds[Icons.Has(id) ? id : throw new InvalidOperationException($"Command '{id}' has no icon.")] = new Cmd(Translations.T(title), parsed, run, () => !Blocked(id) && (enabled?.Invoke() ?? true), check);
     }
 
     private Dictionary<string, string> _shortcuts = new();
@@ -204,9 +204,23 @@ public partial class MainWindow
         return item;
     }
 
+    /// <summary>Machining locks the CAD geometry (plan decision 3) and undoes only its own steps (decision 4).</summary>
+    private bool CadLocked => Workspaces[_workspace].Id == "ws.machining";
+
+    private static readonly string[] CadEditIds = { "edit.cut", "edit.paste", "edit.pasteFormat" };
+
+    private bool Blocked(string id)
+    {
+        if (!CadLocked) return false;
+        if (id == "edit.undo") return _ws.Undo.NextUndoScope != "ws.machining";
+        if (id == "edit.redo") return _ws.Undo.NextRedoScope != "ws.machining";
+        return WorkspaceOf(id) == "ws.design" || CadEditIds.Contains(id);
+    }
+
     private void Run(string id)
     {
         var cmd = _cmds[id];
+        if (Blocked(id)) { Notice("Not available in Machining (CAD is locked)"); return; }
         if (cmd.Enabled is { } enabled && !enabled()) return;
         RememberRecent(id);
         RememberLastCommand(id);
@@ -304,7 +318,7 @@ public partial class MainWindow
 
     private async void EditEntity(Entity e)
     {
-        if (e is not TextEntity t) return;
+        if (CadLocked || e is not TextEntity t) return;
         var text = await Dialogs.Ask(this, "Text", "Text:", t.Text, multiline: true);
         if (text is not null && text != t.Text) _ws.Set("Text", () => t.Text, v => t.Text = v, text);
     }
@@ -312,6 +326,13 @@ public partial class MainWindow
     private void DeleteSelection()
     {
         var nodes = _tree.SelectedObjects.ToList();
+        if (CadLocked)
+        {
+            nodes = nodes.Where(o => o is Mop or Part).ToList();
+            if (nodes.Count > 0) _ws.DeleteNodes(nodes);
+            else Notice("Not available in Machining (CAD is locked)");
+            return;
+        }
         if (nodes.Any(o => o is Mop or Part or Layer) && _ws.Selection.Count == 0)
         {
             _ws.DeleteNodes(nodes);

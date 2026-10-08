@@ -208,18 +208,25 @@ public partial class MainWindow
         _ => (node.GetType().Name, "", "node.entity"),
     };
 
+    /// <summary>In Machining the rows of entities and layers are shown read-only.</summary>
+    private List<PropertyRow> Locked(object node, List<PropertyRow> rows) =>
+        !CadLocked || node is not (Entity or Layer) ? rows : rows.Select(r => new PropertyRow
+        {
+            Category = r.Category, Name = r.Name, Description = r.Description, Kind = r.Kind, Choices = r.Choices, Advanced = r.Advanced, Get = r.Get,
+        }).ToList();
+
     /// <summary>Shows one node, or the rows common to several nodes of the same type, in the Inspector.</summary>
     private void ShowInInspector(IReadOnlyList<object> nodes)
     {
         if (nodes.Count == 1)
         {
             var (type, name, icon) = Describe(nodes[0]);
-            _grid.Show(() => PropertyRows.For(_ws, nodes[0]), type, name, icon);
+            _grid.Show(() => Locked(nodes[0], PropertyRows.For(_ws, nodes[0])), type, name, icon);
         }
         else if (nodes.Count > 1 && nodes.All(n => n.GetType() == nodes[0].GetType()))
         {
             var (type, _, icon) = Describe(nodes[0]);
-            _grid.Show(() => PropertyRows.Common(nodes.Select(n => PropertyRows.For(_ws, n)).ToList()), $"{type} x{nodes.Count}", "", icon);
+            _grid.Show(() => PropertyRows.Common(nodes.Select(n => Locked(n, PropertyRows.For(_ws, n))).ToList()), $"{type} x{nodes.Count}", "", icon);
         }
         else _grid.Show(null);
     }

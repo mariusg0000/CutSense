@@ -285,6 +285,10 @@ public partial class MainWindow
     private void SetWorkspace(int index)
     {
         _workspace = index;
+        _view.Locked = CadLocked;
+        if (CadLocked && _view.Tool is not null) _view.EndTool();
+        _ws.Undo.Scope = Workspaces[index].Id;
+        ShowInInspector(_tree.SelectedObjects.ToList());
         _barHost.Child = _bars[index];
         RebuildToolbox();
         UpdateTabs();

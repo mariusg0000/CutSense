@@ -75,6 +75,9 @@ public sealed class ViewportControl : Control
     /// <summary>Double click on an entity (text editing).</summary>
     public event Action<Entity>? EntityDoubleClicked;
 
+    /// <summary>True while the CAD geometry is locked: no double-click edit and no free move; selection still works.</summary>
+    public bool Locked { get; set; }
+
     // ------------------------------------------------------------------ commands
 
     /// <param name="repeat">False for edit commands, which never restart under Repeat Commands.</param>
@@ -264,12 +267,12 @@ public sealed class ViewportControl : Control
                     AfterToolStep(t);
                     break;
                 }
-                if (e.ClickCount == 2 && World(pos) is { } dw && Picking.Pick(_ws.Drawing, dw, Tolerance) is { } hit)
+                if (!Locked && e.ClickCount == 2 && World(pos) is { } dw && Picking.Pick(_ws.Drawing, dw, Tolerance) is { } hit)
                 {
                     EntityDoubleClicked?.Invoke(hit);
                     break;
                 }
-                if (e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _ws.Selection.Count > 0 && Camera.IsTopView)
+                if (!Locked && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && _ws.Selection.Count > 0 && Camera.IsTopView)
                 {
                     _freeMove = true;
                     break;

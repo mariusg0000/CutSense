@@ -102,6 +102,7 @@ public partial class MainWindow
     private async Task RenameSelected()
     {
         var node = _tree.SelectedObjects.First();
+        if (CadLocked && node is Layer) { Notice("Not available in Machining (CAD is locked)"); return; }
         if (await Dialogs.Ask(this, "Rename", "New name:", TreeCommands.NameOf(node)) is { } name)
             try { TreeCommands.Rename(_ws, node, name); }
             catch (ArgumentException e) { Notice(e.Message); }
@@ -149,7 +150,7 @@ public partial class MainWindow
                 Add("Show all layers", () => TreeCommands.ShowAll(_ws));
                 menu.Items.Add(new Separator());
                 Add("Select all on layer", () => _ws.Select(layer.Entities.ToList()));
-                Add("Move selection here", () => TreeCommands.MoveToLayer(_ws, Sel(), layer), HasSel());
+                Add("Move selection here", () => TreeCommands.MoveToLayer(_ws, Sel(), layer), HasSel() && !CadLocked);
                 Add("Clear layer", () => _ws.DeleteEntities(layer.Entities.ToList()), layer.Entities.Count > 0);
                 menu.Items.Add(new Separator());
                 AddAsync("Rename...", RenameSelected);
@@ -226,6 +227,7 @@ public partial class MainWindow
 
     private async Task NewLayer()
     {
+        if (CadLocked) { Notice("Not available in Machining (CAD is locked)"); return; }
         if (await Dialogs.Ask(this, "New layer", "Name:", $"Layer{_ws.Drawing.Layers.Count + 1}") is { } name && name.Trim() != "")
             TreeCommands.AddLayer(_ws, name.Trim());
     }
