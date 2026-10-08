@@ -39,8 +39,7 @@ public sealed class PropertyGrid : DockPanel
             Child = _help,
             Height = 70,
             BorderThickness = new Thickness(0, 1, 0, 0),
-            BorderBrush = Brushes.Gray,
-        };
+        }.Use(Border.BorderBrushProperty, "Divider");
         SetDock(helpBox, Dock.Bottom);
         Children.Add(helpBox);
         Children.Add(new ScrollViewer { Content = _rows, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled });
@@ -89,7 +88,7 @@ public sealed class PropertyGrid : DockPanel
     private static Control Category(string title, Control content)
     {
         var label = new TextBlock { Text = "\u25be " + title, FontWeight = FontWeight.SemiBold, Margin = new Thickness(6, 3), FontSize = 12 };
-        var header = new Border { Background = new SolidColorBrush(Color.FromRgb(232, 234, 238)), Child = label, Cursor = new Cursor(StandardCursorType.Hand) };
+        var header = new Border { Child = label, Cursor = new Cursor(StandardCursorType.Hand) }.Use(Border.BackgroundProperty, "SurfaceRaised");
         header.PointerPressed += (_, _) =>
         {
             content.IsVisible = !content.IsVisible;
@@ -138,7 +137,7 @@ public sealed class PropertyGrid : DockPanel
     {
         if (row.IsReadonly)
         {
-            var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = Brushes.Gray };
+            var t = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis }.Use(TextBlock.ForegroundProperty, "TextMuted");
             void Read() => t.Text = row.Get();
             Read();
             _refreshers.Add(Read);
@@ -189,7 +188,7 @@ public sealed class PropertyGrid : DockPanel
                 void Read()
                 {
                     if (!box.IsFocused) box.Text = row.Get();
-                    if (row.HasState && row.GetState!() == PropState.Default) box.Foreground = Brushes.Gray;
+                    if (row.HasState && row.GetState!() == PropState.Default) box.Use(TextBox.ForegroundProperty, "TextMuted");
                     else box.ClearValue(TextBox.ForegroundProperty);
                 }
                 Read();

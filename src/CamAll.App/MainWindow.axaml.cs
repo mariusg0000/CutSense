@@ -28,7 +28,7 @@ public partial class MainWindow : Window
     private readonly PropertyGrid _systemGrid = new();
     private readonly ListBox _messages = new();
     private readonly TextBlock _mode = new() { Text = "Ready", Margin = new Thickness(8, 0) };
-    private readonly TextBlock _notice = new() { Margin = new Thickness(8, 0), Foreground = Brushes.Orange };
+    private readonly TextBlock _notice = new TextBlock { Margin = new Thickness(8, 0) }.Use(TextBlock.ForegroundProperty, "Warning");
     private readonly TextBlock _coords = new() { Margin = new Thickness(8, 0), Text = "" };
     private readonly TextBlock _prompt = new() { Margin = new Thickness(8, 4), IsHitTestVisible = false, FontSize = 14 };
     private readonly TextBox _promptBox = new() { PlaceholderText = "Type coordinates: x, y or @dx, dy", MinWidth = 220 };
@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         Height = 820;
         BuildCommands();
         Content = BuildLayout();
+        this.Use(BackgroundProperty, "Background").Use(ForegroundProperty, "Text");
 
         _tree.NodeSelected += ShowNode;
         _tree.MopDropped += (mop, part, index) => TreeCommands.MoveMop(_ws, mop, part, index);
@@ -106,9 +107,9 @@ public partial class MainWindow : Window
 
         var status = new Border
         {
-            BorderBrush = Brushes.Gray, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 3),
+            BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 3),
             Child = new DockPanel { LastChildFill = false },
-        };
+        }.Use(Border.BorderBrushProperty, "Divider");
         var statusPanel = (DockPanel)status.Child;
         DockPanel.SetDock(_coords, Dock.Right);
         DockPanel.SetDock(_promptBox, Dock.Right);
@@ -130,7 +131,7 @@ public partial class MainWindow : Window
         };
         var left = new Grid { RowDefinitions = new RowDefinitions("*,4,*") };
         left.Children.Add(treeTabs);
-        var splitL = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brushes.Gray };
+        var splitL = new GridSplitter { ResizeDirection = GridResizeDirection.Rows }.Use(GridSplitter.BackgroundProperty, "Divider");
         Grid.SetRow(splitL, 1);
         left.Children.Add(splitL);
         var gridHost = new Grid();
@@ -156,7 +157,7 @@ public partial class MainWindow : Window
         };
         var centre = new Grid { RowDefinitions = new RowDefinitions("*,4,120") };
         centre.Children.Add(viewHost);
-        var splitC = new GridSplitter { ResizeDirection = GridResizeDirection.Rows, Background = Brushes.Gray };
+        var splitC = new GridSplitter { ResizeDirection = GridResizeDirection.Rows }.Use(GridSplitter.BackgroundProperty, "Divider");
         Grid.SetRow(splitC, 1);
         centre.Children.Add(splitC);
         Grid.SetRow(_messages, 2);
@@ -164,7 +165,7 @@ public partial class MainWindow : Window
 
         var main = new Grid { ColumnDefinitions = new ColumnDefinitions("300,4,*") };
         main.Children.Add(left);
-        var splitM = new GridSplitter { ResizeDirection = GridResizeDirection.Columns, Background = Brushes.Gray };
+        var splitM = new GridSplitter { ResizeDirection = GridResizeDirection.Columns }.Use(GridSplitter.BackgroundProperty, "Divider");
         Grid.SetColumn(splitM, 1);
         main.Children.Add(splitM);
         Grid.SetColumn(centre, 2);
@@ -223,7 +224,8 @@ public partial class MainWindow : Window
     {
         _mode.Text = _view.Tool is { } t ? t.Name : "Ready";
         _prompt.Text = _view.Tool?.Prompt ?? "";
-        _prompt.Foreground = new SolidColorBrush(Color.FromRgb(_options.ViewTextColor.R, _options.ViewTextColor.G, _options.ViewTextColor.B));
+        var text = Palette.View(_options, "ViewText");
+        _prompt.Foreground = new SolidColorBrush(Color.FromRgb(text.R, text.G, text.B));
         if (_stale) _notice.Text = "Toolpaths out of date (Ctrl+T)";
         else if (_notice.Text == "Toolpaths out of date (Ctrl+T)") _notice.Text = "";
         _promptBox.IsEnabled = _view.Tool is not null;
@@ -235,15 +237,13 @@ public partial class MainWindow : Window
 
     private void AddMessage(Message m)
     {
-        var colour = m.Severity switch { Severity.Error => Brushes.OrangeRed, Severity.Warning => Brushes.Orange, _ => Brushes.LightGray };
         _messages.Items.Add(new ListBoxItem
         {
             Content = $"{m.Time:HH:mm:ss}  {m.Severity,-7} {m.Text}",
-            Foreground = colour,
             Tag = m,
             FontFamily = new FontFamily("monospace"),
             Padding = new Thickness(4, 1),
-        });
+        }.Use(ListBoxItem.ForegroundProperty, m.Severity switch { Severity.Error => "Error", Severity.Warning => "Warning", _ => "TextMuted" }));
         _messages.ScrollIntoView(_messages.Items.Count - 1);
     }
 

@@ -119,7 +119,7 @@ public sealed class DrawingTree : TreeView
     private TreeViewItem Node(object tag, string text, Color? swatch, double opacity = 1)
     {
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Opacity = opacity };
-        if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center });
+        if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center }.Use(Border.BorderBrushProperty, "Border"));
         header.Children.Add(new TextBlock { Text = text });
         var item = new TreeViewItem { Header = header, Tag = tag, IsExpanded = !_collapsed.Contains(tag) };
         item.Expanded += (_, e) => { if (e.Source == item) _collapsed.Remove(tag); };

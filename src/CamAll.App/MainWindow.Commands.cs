@@ -269,7 +269,7 @@ public partial class MainWindow
             _toolButtons.Add((b, _cmds[id].Title));
         }
 
-        void Sep() => bar.Children.Add(new Border { Width = 1, Background = Avalonia.Media.Brushes.Gray, Margin = new Thickness(4, 2) });
+        void Sep() => bar.Children.Add(new Border { Width = 1, Margin = new Thickness(4, 2) }.Use(Border.BackgroundProperty, "Divider"));
 
         Btn("file.new", "New");
         Btn("file.open", "Open");
@@ -458,7 +458,9 @@ public partial class MainWindow
     private void ApplyOptions()
     {
         Startup.Apply(_ws, _options);
+        ThemeService.Apply(Application.Current!, _options);
         _view.ApplyProjection();
+        _view.MarkDirty();
         UpdateStatus();
     }
 }

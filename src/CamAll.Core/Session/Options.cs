@@ -56,35 +56,38 @@ public sealed class Options
     [Option("Display", "Perspective eye distance as a multiple of the viewport height; smaller gives a stronger effect.")]
     public double ViewFocalLengthScale { get; set; } = 2;
 
-    [Option("Display", "Background colour of the drawing view.")]
-    public Rgb ViewBackgroundColor { get; set; } = new(24, 26, 30);
+    [Option("Display", "Colour theme of the application: Dark, Warm or Cool.")]
+    public Theme Theme { get; set; } = Theme.Dark;
+
+    [Option("Display", "Background colour of the drawing view; empty uses the theme colour (so for the other view colours below).")]
+    public Rgb? ViewBackgroundColor { get; set; }
 
     [Option("Display", "Colour of text drawn in the view.")]
-    public Rgb ViewTextColor { get; set; } = new(220, 220, 220);
+    public Rgb? ViewTextColor { get; set; }
 
     [Option("Display", "Colour of the grid.")]
-    public Rgb GridColor { get; set; } = new(60, 64, 72);
+    public Rgb? GridColor { get; set; }
 
     [Option("Display", "Colour of selected shapes.")]
-    public Rgb SelectColor { get; set; } = new(255, 220, 40);
+    public Rgb? SelectColor { get; set; }
 
     [Option("Display", "Percent by which unselected shapes fade while a selection exists.")]
     public double SelectFade { get; set; } = 50;
 
     [Option("Display", "Colour of the cut width region along toolpaths.")]
-    public Rgb CutWidthColor { get; set; } = new(90, 160, 220);
+    public Rgb? CutWidthColor { get; set; }
 
     [Option("Display", "Colour of the stock block of a new drawing.")]
-    public Rgb DefaultStockColor { get; set; } = new(180, 140, 90);
+    public Rgb? DefaultStockColor { get; set; }
 
     [Option("Display", "Colour of straight toolpath feed moves.")]
-    public Rgb ToolpathLineColor { get; set; } = new(60, 220, 120);
+    public Rgb? ToolpathLineColor { get; set; }
 
     [Option("Display", "Colour of toolpath arc moves.")]
-    public Rgb ToolpathArcColor { get; set; } = new(240, 140, 60);
+    public Rgb? ToolpathArcColor { get; set; }
 
     [Option("Display", "Colour of rapid moves.")]
-    public Rgb ToolpathRapidColor { get; set; } = new(220, 80, 80);
+    public Rgb? ToolpathRapidColor { get; set; }
 
     [Option("Display", "Angle in degrees between the display segments of arcs; smaller is smoother.")]
     public double ArcDisplayDegrees { get; set; } = 3;
@@ -196,6 +199,7 @@ public sealed class Options
     {
         WriteIndented = true,
         IncludeFields = false,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         Converters = { new JsonStringEnumConverter(), new RgbConverter() },
     };
 
@@ -235,7 +239,8 @@ public sealed class Options
         {
             if (p.GetCustomAttribute<OptionAttribute>() is not { } attr) continue;
             var prop = p;
-            var type = p.PropertyType;
+            var nullable = Nullable.GetUnderlyingType(p.PropertyType);
+            var type = nullable ?? p.PropertyType;
             if (type == typeof(GridInfo))
             {
                 var grid = (GridInfo)p.GetValue(this)!;
@@ -263,10 +268,11 @@ public sealed class Options
                 Kind = type == typeof(bool) ? RowKind.Bool : type == typeof(Rgb) ? RowKind.Color
                     : type.IsEnum ? RowKind.Choice : type == typeof(double) || type == typeof(int) ? RowKind.Number : RowKind.Text,
                 Choices = type.IsEnum ? Enum.GetNames(type) : Array.Empty<string>(),
-                Get = () => Format(prop.GetValue(this)!),
+                Get = () => prop.GetValue(this) is { } v ? Format(v) : "",
                 Set = text =>
                 {
-                    prop.SetValue(this, Parse(type, text));
+                    // An empty text clears an optional value (view colours then follow the theme).
+                    prop.SetValue(this, nullable is not null && text.Trim().Length == 0 ? null : Parse(type, text));
                     onChange?.Invoke();
                 },
             });

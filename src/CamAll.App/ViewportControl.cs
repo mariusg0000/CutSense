@@ -365,6 +365,11 @@ public sealed class ViewportControl : Control
 
     private static Color ToColor(Rgb c, byte alpha = 255) => Color.FromArgb(alpha, c.R, c.G, c.B);
 
+    /// <summary>A view colour: the option when set, else the token of the active theme.</summary>
+    private Rgb Tok(string token) => Palette.View(_options, token);
+
+    private Color Col(string token, byte alpha = 255) => ToColor(Tok(token), alpha);
+
     private static Color Blend(Rgb c, Rgb background, double fade) => Color.FromRgb(
         (byte)(c.R * (1 - fade) + background.R * fade), (byte)(c.G * (1 - fade) + background.G * fade), (byte)(c.B * (1 - fade) + background.B * fade));
 
@@ -383,7 +388,7 @@ public sealed class ViewportControl : Control
             r[2, 0] + r[2, 1] * 3 + r[2, 2] * 5, Camera.Width, Camera.Perspective, Camera.Height, Camera.FocalLength);
         if (key != _cameraKey) { _cameraKey = key; _sceneDirty = true; }
 
-        context.FillRectangle(new SolidColorBrush(ToColor(_options.ViewBackgroundColor)), new Rect(Bounds.Size));
+        context.FillRectangle(new SolidColorBrush(Col("ViewBackground")), new Rect(Bounds.Size));
         if (_sceneDirty) Rebuild();
         foreach (var b in _scene) context.DrawGeometry(null, b.Pen, b.Geometry);
         DrawOverlay(context);
@@ -401,7 +406,7 @@ public sealed class ViewportControl : Control
             (_flatRevision, _flatBucket) = (_ws.Revision, bucket);
         }
         var tolerance = Math.Max(0.5 / Camera.Scale, 1e-6);
-        var background = _options.ViewBackgroundColor;
+        var background = Tok("ViewBackground");
         var hasSelection = _ws.Selection.Count > 0;
         var fade = hasSelection ? Math.Clamp(_options.SelectFade / 100, 0, 1) : 0;
         var selected = new HashSet<Entity>(_ws.Selection);
@@ -426,7 +431,7 @@ public sealed class ViewportControl : Control
             foreach (var e in layer.Entities)
             {
                 var isSel = selected.Contains(e);
-                var colour = isSel ? ToColor(_options.SelectColor) : fade > 0 ? Blend(layer.Color, background, fade) : ToColor(layer.Color);
+                var colour = isSel ? Col("ViewSelection") : fade > 0 ? Blend(layer.Color, background, fade) : ToColor(layer.Color);
                 var ctx = Ctx((colour, isSel));
                 if (e is PointListEntity pl)
                 {
@@ -486,9 +491,9 @@ public sealed class ViewportControl : Control
             y0 = Math.Max(y0, bl.Y); y1 = Math.Min(y1, tr.Y);
         }
         if (x1 <= x0 || y1 <= y0) return;
-        var color = ToColor(_options.GridColor);
-        void Lines(double step, byte alpha)
+                void Lines(double step, string token)
         {
+            var color = Col(token);
             if (step <= 0 || (x1 - x0) / step > 2000 || (y1 - y0) / step > 2000) return;
             var geom = new StreamGeometry();
             using (var ctx = geom.Open())
@@ -506,10 +511,10 @@ public sealed class ViewportControl : Control
                     ctx.EndFigure(false);
                 }
             }
-            _scene.Add(new Batch(new Pen(new SolidColorBrush(Color.FromArgb(alpha, color.R, color.G, color.B)), 1), geom));
+            _scene.Add(new Batch(new Pen(new SolidColorBrush(color), 1), geom));
         }
-        if (g.Minor * Camera.Scale >= 5) Lines(g.Minor, 110);
-        if (g.Major * Camera.Scale >= 5) Lines(g.Major, 255);
+        if (g.Minor * Camera.Scale >= 5) Lines(g.Minor, "ViewGrid");
+        if (g.Major * Camera.Scale >= 5) Lines(g.Major, "ViewGridMajor");
     }
 
     private void AddAxes()
@@ -526,9 +531,9 @@ public sealed class ViewportControl : Control
             }
             _scene.Add(new Batch(new Pen(new SolidColorBrush(c), 1.5), geom));
         }
-        Axis(new Point3(len, 0, 0), Colors.IndianRed);
-        Axis(new Point3(0, len, 0), Colors.LimeGreen);
-        if (!Camera.IsTopView) Axis(new Point3(0, 0, len), Colors.CornflowerBlue);
+        Axis(new Point3(len, 0, 0), Col("ViewAxisX"));
+        Axis(new Point3(0, len, 0), Col("ViewAxisY"));
+        if (!Camera.IsTopView) Axis(new Point3(0, 0, len), Col("ViewAxisZ"));
     }
 
     private void AddStock()
@@ -637,14 +642,14 @@ public sealed class ViewportControl : Control
                         }
                     }
                     if (diameter > 0)
-                        widthBatches.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.CutWidthColor, 70)), Math.Max(diameter * Camera.Scale, 1), null, PenLineCap.Round, PenLineJoin.Round), widths));
+                        widthBatches.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewCutWidth", 70)), Math.Max(diameter * Camera.Scale, 1), null, PenLineCap.Round, PenLineJoin.Round), widths));
                 }
         }
         _scene.AddRange(widthBatches);
-        _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathRapidColor)), 1, new DashStyle(new double[] { 2, 4 }, 0)), rapids));
-        _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathLineColor)), 1.2), feed));
-        _scene.Add(new Batch(new Pen(new SolidColorBrush(ToColor(_options.ToolpathArcColor)), 1.2), arcs));
-        _scene.Add(new Batch(new Pen(Brushes.Magenta, 2), current));
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewRapid")), 1, new DashStyle(new double[] { 2, 4 }, 0)), rapids));
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewToolpathLine")), 1.2), feed));
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewToolpathArc")), 1.2), arcs));
+        _scene.Add(new Batch(new Pen(new SolidColorBrush(Col("ViewSelection")), 2), current));
     }
 
     /// <summary>Draws a small arrow head at `from` pointing toward `to` (shows the toolpath direction).</summary>
@@ -689,13 +694,13 @@ public sealed class ViewportControl : Control
 
     private void DrawOverlay(DrawingContext context)
     {
-        var red = new Pen(Brushes.Red, 1.5);
+        var red = new Pen(new SolidColorBrush(Col("ViewMarker")), 1.5);
         foreach (var mop in _ws.Drawing.Machining.Parts.SelectMany(p => p.Mops))
             if (mop.StartPoint is { } sp && Camera.IsTopView && (SelectedMops.Contains(mop) || _ws.Toolpaths.ContainsKey(mop)))
                 context.DrawEllipse(null, red, Screen(sp), 4, 4);
         foreach (var mop in SelectedMops.Where(m => m.TabPoints.Count > 0))
             foreach (var tab in mop.TabPoints)
-                context.DrawRectangle(null, new Pen(Brushes.Gold, 1.5), new Rect(Screen(tab).X - 5, Screen(tab).Y - 5, 10, 10));
+                context.DrawRectangle(null, red, new Rect(Screen(tab).X - 5, Screen(tab).Y - 5, 10, 10));
         if (Camera.IsTopView && _ws.Drawing.Machining.MachiningOrigin is { } mo)
         {
             var o = Screen(mo);
@@ -704,7 +709,7 @@ public sealed class ViewportControl : Control
         }
         if (Tool is { } t)
         {
-            var colour = new SolidColorBrush(Color.FromRgb(120, 200, 255));
+            var colour = new SolidColorBrush(Col("ViewHover"));
             var pen = new Pen(colour, 1.5, DashStyle.Dash);
             var tol = Math.Max(0.5 / Camera.Scale, 1e-6);
             foreach (var e in t.Preview())
@@ -720,14 +725,14 @@ public sealed class ViewportControl : Control
             if (_snap.Kind != SnapKind.None)
             {
                 var s = Screen(_snap.Point);
-                var marker = new Pen(Brushes.Red, 2);
+                var marker = new Pen(new SolidColorBrush(Col("ViewMarker")), 2);
                 if (_snap.Kind == SnapKind.Grid) context.DrawLine(marker, new Point(s.X - 4, s.Y), new Point(s.X + 4, s.Y));
                 context.DrawRectangle(null, marker, new Rect(s.X - 5, s.Y - 5, 10, 10));
             }
         }
         if (_freeMove && _dragging && World(_pressPoint) is { } a && World(_last) is { } b)
         {
-            var ghost = new Pen(Brushes.DeepSkyBlue, 1.5, DashStyle.Dash);
+            var ghost = new Pen(new SolidColorBrush(Col("ViewHover")), 1.5, DashStyle.Dash);
             var tol = Math.Max(0.5 / Camera.Scale, 1e-6);
             foreach (var e in _ws.Selection)
                 foreach (var poly in EntityConvert.ToPolylines(e, tol))
@@ -740,7 +745,7 @@ public sealed class ViewportControl : Control
         if (_rectSelecting && _dragging && _leftDown && Tool is null)
         {
             var rect = new Rect(Math.Min(_pressPoint.X, _last.X), Math.Min(_pressPoint.Y, _last.Y), Math.Abs(_last.X - _pressPoint.X), Math.Abs(_last.Y - _pressPoint.Y));
-            context.DrawRectangle(new SolidColorBrush(Color.FromArgb(40, 120, 200, 255)), new Pen(Brushes.DeepSkyBlue, 1, DashStyle.Dash), rect);
+            context.DrawRectangle(new SolidColorBrush(Col("ViewHover", 40)), new Pen(new SolidColorBrush(Col("ViewHover")), 1, DashStyle.Dash), rect);
         }
     }
 
