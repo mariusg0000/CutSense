@@ -26,6 +26,7 @@ public partial class MainWindow
         _agent = new AgentSession(_ws, work => Dispatcher.UIThread.InvokeAsync(work), () => OwnedWindows.Count > 0 || _view.Tool is not null);
         ReadTools.Register(_agent);
         CadTools.Register(_agent, entities => _view.ZoomTo(entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()))));
+        CamTools.Register(_agent, ChooseSavePath);
         _agent.Register(ReadTools.Read("screenshot", "PNG of the live view. ids: entity IDs to frame; zoom: \"fit\" to frame the whole drawing, or a factor to zoom by. The view is a display setting, not the document.",
             ReadTools.Schema(("ids", "array"), ("zoom", "string")), Screenshot));
         var server = new McpServer(_agent, _options.AgentServerPort);
@@ -40,6 +41,15 @@ public partial class MainWindow
             server.Dispose();
             _ws.Log(Severity.Warning, $"Agent server not started on port {_options.AgentServerPort}: {e.Message}");
         }
+    }
+
+    /// <summary>The Save dialog for an unsaved document that the agent wants to post; null when cancelled.</summary>
+    private async Task<string?> ChooseSavePath()
+    {
+        var name = (_ws.Drawing.Name == "" ? "Untitled" : _ws.Drawing.Name) + ".camall";
+        var path = await Dialogs.SaveFile(this, "Save", name, _options.LastFolder, NativeFilter);
+        if (path is not null && !path.EndsWith(".camall", StringComparison.OrdinalIgnoreCase)) path += ".camall";
+        return path;
     }
 
     private JsonObject Screenshot(Workspace ws, JsonObject args)

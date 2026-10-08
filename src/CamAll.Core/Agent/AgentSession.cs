@@ -1,7 +1,7 @@
 // WHAT: Runs the tool calls of an external agent against the open document (platform-agent-mcp.md,
 // "Live execution and user priority" and "Change detection and diff"). Every call is checked first:
 // a changed document or an unseen user edit returns `document_changed` or `user_changes` instead of
-// running the tool. Result kinds: ok, user_changes, document_changed, busy, interrupted, blocked, error.
+// running the tool. Result kinds: ok, user_changes, document_changed, busy, interrupted, blocked, error; a tool may set its own kind (`not_saved`).
 // HOW: Calls run through the UI invoker, so tools touch the Workspace on the UI thread; a tool changes
 // the document only inside ToolContext.Apply, which makes the changes one undo step "Agent: <tool>".
 // A change that arrives outside Apply (a user edit) cancels the running call. The snapshot of the last
@@ -151,7 +151,7 @@ public sealed class AgentSession
         {
             var result = await tool.Run(new ToolContext(this, name, _running.Token), args);
             _running.Token.ThrowIfCancellationRequested();
-            result["kind"] = "ok";
+            result["kind"] ??= "ok";
             _snapshot = DocumentSnapshot.Take(Workspace);
             return result;
         }

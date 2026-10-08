@@ -84,7 +84,7 @@ public static class CadTools
 
     // ----------------------------------------------------------------- set_properties
 
-    private static JsonObject SetProperties(ToolContext ctx, JsonObject args)
+    internal static JsonObject SetProperties(ToolContext ctx, JsonObject args)
     {
         var ws = ctx.Workspace;
         var props = args["properties"] as JsonObject ?? throw new ArgumentException("properties is required.");
@@ -292,7 +292,7 @@ public static class CadTools
         };
     }
 
-    private static List<Entity> Entities(Workspace ws, JsonObject args, string key)
+    internal static List<Entity> Entities(Workspace ws, JsonObject args, string key)
     {
         var ids = args[key] as JsonArray ?? throw new ArgumentException($"{key} is required.");
         return ids.Select(i => ws.Drawing.FindEntity(ReadTools.RefId(i!, "entity")) ?? throw ReadTools.Missing($"entity:{i}")).ToList();
@@ -311,7 +311,7 @@ public static class CadTools
     }
 
     /// <summary>The object a reference names (see get_object); throws when it does not exist.</summary>
-    private static object Node(Workspace ws, string reference)
+    internal static object Node(Workspace ws, string reference)
     {
         var d = ws.Drawing;
         var (kind, id, name) = ReadTools.SplitName(reference);

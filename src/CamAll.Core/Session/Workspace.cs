@@ -590,15 +590,35 @@ public sealed class Workspace
             {
                 if (only is null ? !(part.Enabled && mop.Enabled) : mop != only) continue;
                 var ctx = ContextFor(part, mop);
-                var path = MopToolpaths.Generate(Drawing, ctx, ToolsFor(ctx));
-                Toolpaths[mop] = path;
-                foreach (var w in path.Warnings)
-                    Log(w.StartsWith("Error:", StringComparison.Ordinal) ? Severity.Error : Severity.Warning, w, mop);
-                foreach (var i in path.Info) Log(Severity.Info, i, mop, 3);
-                Log(Severity.Info, Statistics(mop, ctx, path), mop, 2);
+                StoreToolpath(mop, ctx, MopToolpaths.Generate(Drawing, ctx, ToolsFor(ctx)));
             }
         Revision++;
         Changed?.Invoke();
+    }
+
+    /// <summary>Keeps a generated toolpath and logs its warnings and statistics; returns the statistics line.</summary>
+    public string StoreToolpath(Mop mop, MopContext ctx, Toolpath path)
+    {
+        Toolpaths[mop] = path;
+        foreach (var w in path.Warnings)
+            Log(w.StartsWith("Error:", StringComparison.Ordinal) ? Severity.Error : Severity.Warning, w, mop);
+        foreach (var i in path.Info) Log(Severity.Info, i, mop, 3);
+        var statistics = Statistics(mop, ctx, path);
+        Log(Severity.Info, statistics, mop, 2);
+        return statistics;
+    }
+
+    /// <summary>Removes a library from the session (its file on disk stays until the libraries are reloaded).</summary>
+    public void RemoveLibrary(object library)
+    {
+        Libraries = library switch
+        {
+            StyleLibrary s => Libraries with { Styles = Libraries.Styles.Where(l => l != s).ToList() },
+            ToolLibrary t => Libraries with { Tools = Libraries.Tools.Where(l => l != t).ToList() },
+            _ => Libraries,
+        };
+        _modifiedLibraries.Remove(library);
+        LibrariesChanged?.Invoke();
     }
 
     private string Statistics(Mop mop, MopContext ctx, Toolpath path)
