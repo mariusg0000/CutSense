@@ -49,7 +49,8 @@ public partial class MainWindow
         var shown = new List<CommandEntry>();
         void Update()
         {
-            shown = CommandSearch.Find(all, box.Text ?? "", Array.Empty<string>()).Take(30).ToList();
+            var query = box.Text ?? "";
+            shown = query.Trim().Length == 0 ? all : CommandSearch.Find(all, query, Array.Empty<string>()).Take(30).ToList();
             list.ItemsSource = shown.Select(c => $"{c.Title}   ({c.Path})").ToList();
         }
         void Choose()
