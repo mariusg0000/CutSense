@@ -100,7 +100,7 @@ public partial class MainWindow
         ("ws.output", "Output", new[]
         {
             new Group("Gcode", "mach.produce", "mach.editGcode"),
-            new Group("Export", "file.exportDxf", "file.exportStl"),
+            new Group("Export", "file.exportDxf", "file.exportStl", "file.print"),
         }),
     };
 

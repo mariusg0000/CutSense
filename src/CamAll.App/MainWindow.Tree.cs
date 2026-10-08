@@ -204,7 +204,14 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         add("Generate toolpaths", () => _ws.GenerateToolpaths(mop), true);
         add("Produce gcode", () => _ = ProduceGcode(null, mop), true);
+        add("Speeds and feeds...", () => _ = SpeedsFeeds(part, mop), true);
         add("Delete", DeleteSelection, true);
+    }
+
+    private async Task SpeedsFeeds(Part part, Mop mop)
+    {
+        var ctx = _ws.ContextFor(part, mop);
+        await SpeedsFeedsDialog.Show(this, _ws.Drawing.Units, Core.Cam.SpeedsFeeds.Initial(ctx, _ws.ToolsFor(ctx)));
     }
 
     private async Task NewLayer()

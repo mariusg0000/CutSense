@@ -34,6 +34,10 @@ public enum OutFilePrompt { IfExists, Always, Never }
 
 public enum ProjectionMode { Orthographic, Perspective }
 
+public enum PrintColor { Colour, Monochrome, BlackAndWhite }
+
+public enum PrintOrientation { Landscape, Portrait }
+
 public sealed class GridInfo
 {
     public double MinX { get; set; }
@@ -109,6 +113,32 @@ public sealed class Options
 
     [Option("Display", "Text shown in the message area while calculating.")]
     public string ThinkingMessage { get; set; } = "Thinking...";
+
+    // ------------------------------------------------------------------ print
+
+    [Option("Print", "Colour prints layer colours (a colour equal to the white page prints black); Monochrome prints grey levels; BlackAndWhite prints black.")]
+    public PrintColor PrintColor { get; set; } = PrintColor.Colour;
+
+    [Option("Print", "Width in mm of the border around the page content; 0 disables it.")]
+    public double PrintBorderSize { get; set; }
+
+    [Option("Print", "Top margin in mm.")]
+    public double PrintMarginTop { get; set; } = 10;
+
+    [Option("Print", "Bottom margin in mm.")]
+    public double PrintMarginBottom { get; set; } = 10;
+
+    [Option("Print", "Left margin in mm.")]
+    public double PrintMarginLeft { get; set; } = 10;
+
+    [Option("Print", "Right margin in mm.")]
+    public double PrintMarginRight { get; set; } = 10;
+
+    [Option("Print", "Orientation of the A4 page.")]
+    public PrintOrientation PrintPageOrientation { get; set; } = PrintOrientation.Landscape;
+
+    [Option("Print", "Multiplier of the layer pen widths; with pen width 0 lines print as hairlines.")]
+    public double PrintLineWidthScale { get; set; } = 1;
 
     // ------------------------------------------------------------------ interaction
 

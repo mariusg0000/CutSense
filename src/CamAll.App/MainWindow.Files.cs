@@ -124,6 +124,23 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Writes the print PDF (options: Print group) to a temporary file and opens it in the system viewer, which prints.</summary>
+    private void PrintDrawing()
+    {
+        var pdf = PrintPdf.Build(_ws.Drawing, _options);
+        if (pdf is null) { _ws.Log(Severity.Warning, "Nothing to print."); return; }
+        var path = Path.Combine(Path.GetTempPath(), "CamAll-print.pdf");
+        try
+        {
+            File.WriteAllBytes(path, pdf);
+            OpenExternal(path, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _ws.Log(Severity.Error, $"Cannot print: {e.Message}");
+        }
+    }
+
     private async Task ExportStl()
     {
         var name = (_ws.Drawing.Name == "" ? "Untitled" : _ws.Drawing.Name) + ".stl";

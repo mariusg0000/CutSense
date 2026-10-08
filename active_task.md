@@ -1,6 +1,6 @@
 # Active Task
 
-Status: P2 backlog in progress (P2-5 done)
+Status: P2 backlog in progress (P2-6 done)
 
 ## Task
 UI redesign of CamAll: modern, ergonomic shell with three themes (Dark, Warm, Cool). P2/P3 work is paused until it is done (user, 2026-10-08).
@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P2-5 committed (414 tests pass; gaps: sphere/torus/B-spline faces, assembly placements, wire geometry). Next: P2-6 printing and speeds/feeds calculator, P2-7, P3. Each task gets its own plan section, commit and compaction.
+P2-6 committed (423 tests pass; gaps listed in plan.md). Next: P2-7 Specify (Implemented docs for P2, Design marks, decision records, index, project-context; STEP Resolution unit wording), then P3. Each task gets its own plan section, commit and compaction.
