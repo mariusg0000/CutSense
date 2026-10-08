@@ -37,6 +37,15 @@ public sealed class DrawingTree : TreeView
         Rebuild();
     }
 
+    /// <summary>Case-insensitive name filter; the tree shows matching nodes with their parents.</summary>
+    public string Filter
+    {
+        get => _filter;
+        set { _filter = value.Trim(); Rebuild(); }
+    }
+
+    private string _filter = "";
+
     /// <summary>A MOP was dragged onto another MOP (placed at its index) or a Part (appended).</summary>
     public event Action<Mop, Part, int>? MopDropped;
 
@@ -94,34 +103,49 @@ public sealed class DrawingTree : TreeView
         Items.Clear();
         SelectedItems.Clear(); // removed containers may linger in the selection
         var d = _ws.Drawing;
-        var root = Node(d, d.Name == "" ? "Drawing" : d.Name, null);
+        var root = Node(d, d.Name == "" ? "Drawing" : d.Name, "node.drawing", null);
         foreach (var layer in d.Layers)
         {
             var color = Color.FromRgb(layer.Color.R, layer.Color.G, layer.Color.B);
-            var ln = Node(layer, layer.Name + (layer == d.ActiveLayer ? " (active)" : ""), color, layer.Visible ? 1 : 0.45);
-            foreach (var e in layer.Entities) ln.Items.Add(Node(e, e.Label, null));
-            root.Items.Add(ln);
+            var name = layer.Name + (layer == d.ActiveLayer ? " (active)" : "");
+            var layerMatch = Matches(layer.Name);
+            var ln = Node(layer, name, "node.layer", color, layer.Visible ? 1 : 0.45);
+            foreach (var e in layer.Entities.Where(e => layerMatch || Matches(e.Label))) ln.Items.Add(Node(e, e.Label, "node.entity", null));
+            if (layerMatch || ln.Items.Count > 0) root.Items.Add(ln);
         }
-        var m = Node(d.Machining, "Machining", null);
+        var m = Node(d.Machining, "Machining", "node.machining", null);
         foreach (var part in d.Machining.Parts)
         {
-            var pn = Node(part, part.Name, null, part.Enabled ? 1 : 0.45);
-            foreach (var mop in part.Mops) pn.Items.Add(Node(mop, mop.Name, null, mop.Enabled ? 1 : 0.45));
-            m.Items.Add(pn);
+            var partMatch = Matches(part.Name);
+            var pn = Node(part, part.Name, "node.part", null, part.Enabled ? 1 : 0.45);
+            foreach (var mop in part.Mops.Where(mop => partMatch || Matches(mop.Name))) pn.Items.Add(Node(mop, mop.Name, "node.mop", null, mop.Enabled ? 1 : 0.45));
+            if (partMatch || pn.Items.Count > 0) m.Items.Add(pn);
         }
-        root.Items.Add(m);
+        if (Filter.Length == 0 || m.Items.Count > 0) root.Items.Add(m);
         Items.Add(root);
         foreach (var obj in keep) Select(obj);
         _syncing = false;
         Dispatch();
     }
 
-    private TreeViewItem Node(object tag, string text, Color? swatch, double opacity = 1)
+    private bool Matches(string text) => Filter.Length == 0 || text.Contains(Filter, StringComparison.OrdinalIgnoreCase);
+
+    private TreeViewItem Node(object tag, string text, string icon, Color? swatch, double opacity = 1)
     {
-        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Opacity = opacity };
+        var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Opacity = opacity };
+        header.Children.Add(Icons.Of(icon, 14));
         if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center }.Use(Border.BorderBrushProperty, "Border"));
-        header.Children.Add(new TextBlock { Text = text });
-        var item = new TreeViewItem { Header = header, Tag = tag, IsExpanded = !_collapsed.Contains(tag) };
+        header.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        if (tag is Layer or Part or Mop)
+        {
+            var on = tag switch { Layer l => l.Visible, Part p => p.Enabled, _ => ((Mop)tag).Enabled };
+            var eye = new Button { Content = Icons.Of(on ? "eye" : "eye.off", 14), Padding = new Thickness(3, 1), MinHeight = 0, MinWidth = 0 };
+            eye.Classes.Add("subtle");
+            ToolTip.SetTip(eye, on ? "Hide" : "Show");
+            eye.Click += (_, e) => { _ws.ToggleEnabled(new[] { tag }); e.Handled = true; };
+            header.Children.Add(eye);
+        }
+        var item = new TreeViewItem { Header = header, Tag = tag, IsExpanded = Filter.Length > 0 || !_collapsed.Contains(tag) };
         item.Expanded += (_, e) => { if (e.Source == item) _collapsed.Remove(tag); };
         item.Collapsed += (_, e) => { if (e.Source == item) _collapsed.Add(tag); };
         return item;

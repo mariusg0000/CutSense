@@ -46,8 +46,7 @@ public partial class MainWindow
     private async Task ShowOptions()
     {
         var grid = new PropertyGrid();
-        grid.Error += s => Notice(s);
-        grid.Show(() => _options.Rows(ApplyOptions));
+        grid.Show(() => _options.Rows(ApplyOptions), "Configuration", "", "node.config");
         var close = new Button { Content = "Close", MinWidth = 80, IsCancel = true, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(8) };
         var window = new Window
         {
@@ -93,8 +92,8 @@ public partial class MainWindow
         _systemTree.SelectionChanged += (_, _) =>
         {
             var tag = (_systemTree.SelectedItem as TreeViewItem)?.Tag;
-            if (tag is "Configuration") _systemGrid.Show(() => _options.Rows(ApplyOptions));
-            else if (tag is StyleLibrary or Style or ToolLibrary or Tool) _systemGrid.Show(() => LibraryRows.For(_ws, tag));
+            if (tag is "Configuration") _systemGrid.Show(() => _options.Rows(ApplyOptions), "Configuration", "", "node.config");
+            else if (tag is StyleLibrary or Style or ToolLibrary or Tool) _systemGrid.Show(() => LibraryRows.For(_ws, tag), tag.GetType().Name.Replace("Library", " library"), LabelOf(tag), tag is Tool or ToolLibrary ? "node.tools" : "node.styles");
             else _systemGrid.Show(null);
         };
         _ws.LibrariesChanged += () => Dispatcher.UIThread.Post(() =>

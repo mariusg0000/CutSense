@@ -28,6 +28,37 @@ public static class PropertyRows
     public static IEnumerable<PropertyRow> Visible(IEnumerable<PropertyRow> rows, bool advanced) =>
         rows.Where(r => advanced || !r.Advanced || r.IsExplicit);
 
+    /// <summary>Rows whose name or category contains the text (case-insensitive); empty text keeps all.</summary>
+    public static IEnumerable<PropertyRow> Filter(IEnumerable<PropertyRow> rows, string text)
+    {
+        text = text.Trim();
+        return text.Length == 0 ? rows
+            : rows.Where(r => r.Name.Contains(text, StringComparison.OrdinalIgnoreCase) || r.Category.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Rows shared by several objects of one type (same category and name): the value is blank where the
+    /// objects differ, and an edit is applied to every object.
+    /// </summary>
+    public static List<PropertyRow> Common(IReadOnlyList<List<PropertyRow>> sets)
+    {
+        var common = new List<PropertyRow>();
+        foreach (var first in sets[0])
+        {
+            var same = sets.Select(s => s.FirstOrDefault(r => r.Category == first.Category && r.Name == first.Name)).ToList();
+            if (same.Any(r => r is null)) continue;
+            var all = same.OfType<PropertyRow>().ToList();
+            common.Add(new PropertyRow
+            {
+                Category = first.Category, Name = first.Name, Description = first.Description, Kind = first.Kind,
+                Choices = first.Choices, Advanced = first.Advanced,
+                Get = () => all.Select(r => r.Get()).Distinct().Count() == 1 ? first.Get() : "",
+                Set = all.Any(r => r.IsReadonly) ? null : t => { foreach (var r in all) r.Set!(t); },
+            });
+        }
+        return common;
+    }
+
     // ---------------------------------------------------------------- row builders
 
     private static PropertyRow Num(Workspace ws, string cat, string name, string help, Func<double> get, Action<double> set, bool adv = false) => new()

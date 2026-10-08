@@ -192,7 +192,7 @@ Progress:
 | U1 | Theme system | done (committed) |
 | U2 | Control styles and icons | done (committed) |
 | U3 | Shell and command search | done (committed) |
-| U4 | Panels and Inspector | not started |
+| U4 | Panels and Inspector | done (committed) |
 | U5 | View overlays and HUD | not started |
 | U6 | Messages, notifications, dialogs | not started |
 | U7 | Acceptance and specify | not started |
@@ -232,3 +232,11 @@ P3: lathe turning, scripting, plugins, nesting, NC file back-plot, rotary, local
 - Search has no synonym list (title and workspace path only). Shortcut uniqueness is enforced at start-up by Def() (throws), not by a unit test, because the command table is private to MainWindow.
 - Digit shortcuts are declared as Ctrl+D1..D3 (Avalonia parses "Ctrl+2" as a different key); shown as Ctrl+1..3.
 - The application menu still carries Edit and View submenus until U4/U5 move them to the Inspector/view controls; units combo sits in the header until the U4 status bar.
+
+### U4 notes (deviations, for the U7 report)
+- Libraries tree keeps its plain nodes (no icons); Materials and Machine Definitions are empty reserved nodes.
+- Browser shows the layer swatch and an eye toggle (layers, Parts, MOPs); the tree filter keeps matching nodes with their parents.
+- Inspector: Value marker is an accent-coloured row name plus a reset button; inherited-style hint is muted text "from <source>". Multi-selection merge edits each object as its own undo step.
+- Status bar: busy indicator shows while a debounced regeneration is pending (generation itself is synchronous). Zoom percentage is refreshed on cursor move and status updates.
+- Panel layout uses Resized (not SizeChanged); Inspector, then side panel, hide when the view would drop below 480 px (stored state unchanged).
+- Messages panel is still the plain list (filter, copy, clear, toasts are U6); the rail badge counts unread errors/warnings.

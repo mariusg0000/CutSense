@@ -159,16 +159,6 @@ public partial class MainWindow
         search.Click += (_, _) => ToggleSearch();
         Put(search, 4);
 
-        var units = new ComboBox { ItemsSource = new[] { "mm", "inch" }, SelectedIndex = 0, MinWidth = 72, Margin = new Thickness(8, 0, 0, 0) };
-        ToolTip.SetTip(units, "Drawing units");
-        units.SelectionChanged += (_, _) =>
-        {
-            var want = units.SelectedIndex == 1 ? Units.Inch : Units.Mm;
-            if (_ws.Drawing.Units != want) _ = SwitchUnits(want);
-        };
-        _ws.Changed += () => units.SelectedIndex = _ws.Drawing.Units == Units.Inch ? 1 : 0;
-        Put(units, 5);
-
         _theme.SelectedIndex = (int)_options.Theme;
         _theme.Margin = new Thickness(6, 0, 0, 0);
         ToolTip.SetTip(_theme, "Theme");

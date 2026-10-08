@@ -189,6 +189,13 @@ public sealed class Options
         if (RecentFiles.Count > 8) RecentFiles.RemoveRange(8, RecentFiles.Count - 8);
     }
 
+    // Window layout restored at the next start (ui-workspace.md, Main window layout); not shown as options.
+    public int ActiveWorkspace { get; set; }
+    public string ActivePanel { get; set; } = "Browser";
+    public double SidePanelWidth { get; set; } = 280;
+    public bool InspectorOpen { get; set; } = true;
+    public double InspectorWidth { get; set; } = 300;
+
     /// <summary>Keys of the file this version does not know; written back unchanged.</summary>
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? Extra { get; set; }

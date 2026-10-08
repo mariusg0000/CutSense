@@ -1,6 +1,6 @@
-// WHAT: The main window (ui-workspace.md): header and workspace bar, tree + property grid on the left, the
-// drawing view with the message window below, and the status bar with prompt line and coordinates.
-// HOW: The layout is built in code; behaviour is split over partial files (commands and menus, file
+// WHAT: The main window (ui-workspace.md): header and workspace bar, rail with side panels, the drawing
+// view, the Inspector, and the segmented status bar.
+// HOW: The layout is built in code; behaviour is split over partial files (shell, panels, commands and menus, file
 // operations). All document logic is in Core (Workspace, PropertyRows, DrawTool); this file wires
 // events between the Workspace, the tree, the grid and the viewport and keeps the title, status
 // bar and message list current. Toolpaths are regenerated after document changes when the
@@ -45,6 +45,7 @@ public partial class MainWindow : Window
         _state = state;
         _ws = state.Workspace;
         _options = state.Options;
+        _workspace = Math.Clamp(_options.ActiveWorkspace, 0, Workspaces.Length - 1);
         _view = new ViewportControl(_ws, _options);
         _tree = new DrawingTree(_ws);
         BuildTreeMenu();
@@ -56,11 +57,9 @@ public partial class MainWindow : Window
 
         _tree.NodeSelected += ShowNode;
         _tree.MopDropped += (mop, part, index) => TreeCommands.MoveMop(_ws, mop, part, index);
-        _grid.Error += s => Notice(s);
-        _systemGrid.Error += s => Notice(s);
         _ws.Changed += OnChanged;
         _ws.MessageAdded += AddMessage;
-        _view.CursorMoved += p => _coords.Text = p is { } q ? $"X {RowText.Number(Math.Round(q.X, 4))}   Y {RowText.Number(Math.Round(q.Y, 4))}" : "";
+        _view.CursorMoved += p => { RefreshStatusSegments(); _coords.Text = p is { } q ? $"X {RowText.Number(Math.Round(q.X, 4))}   Y {RowText.Number(Math.Round(q.Y, 4))}" : ""; };
         _view.ToolChanged += UpdateStatus;
         _view.EntityDoubleClicked += EditEntity;
         _view.ContextMenuRequested += ShowContextMenu;
@@ -101,73 +100,10 @@ public partial class MainWindow : Window
         var top = BuildShellTop();
         DockPanel.SetDock(top, Dock.Top);
         root.Children.Add(top);
-
-        var status = new Border
-        {
-            BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 3),
-            Child = new DockPanel { LastChildFill = false },
-        }.Use(Border.BorderBrushProperty, "Divider");
-        var statusPanel = (DockPanel)status.Child;
-        DockPanel.SetDock(_coords, Dock.Right);
-        DockPanel.SetDock(_promptBox, Dock.Right);
-        statusPanel.Children.Add(_mode);
-        statusPanel.Children.Add(_notice);
-        statusPanel.Children.Add(_coords);
-        statusPanel.Children.Add(_promptBox);
+        var status = BuildStatusBar();
         DockPanel.SetDock(status, Dock.Bottom);
         root.Children.Add(status);
-
-        // Left column: tree tabs above the property grid.
-        var treeTabs = new TabControl
-        {
-            Items =
-            {
-                new TabItem { Header = "Drawing", Content = _tree, FontSize = 13 },
-                new TabItem { Header = "System", Content = BuildSystemTree(), FontSize = 13 },
-            },
-        };
-        var left = new Grid { RowDefinitions = new RowDefinitions("*,4,*") };
-        left.Children.Add(treeTabs);
-        var splitL = new GridSplitter { ResizeDirection = GridResizeDirection.Rows }.Use(GridSplitter.BackgroundProperty, "Divider");
-        Grid.SetRow(splitL, 1);
-        left.Children.Add(splitL);
-        var gridHost = new Grid();
-        gridHost.Children.Add(_grid);
-        gridHost.Children.Add(_systemGrid);
-        _systemGrid.IsVisible = false;
-        Grid.SetRow(gridHost, 2);
-        left.Children.Add(gridHost);
-        treeTabs.SelectionChanged += (_, _) =>
-        {
-            var system = treeTabs.SelectedIndex == 1;
-            _systemGrid.IsVisible = system;
-            _grid.IsVisible = !system;
-        };
-
-        // Centre: view above the message window.
-        var viewHost = new Grid();
-        viewHost.Children.Add(_view);
-        viewHost.Children.Add(_prompt);
-        _messages.SelectionChanged += (_, _) =>
-        {
-            if (_messages.SelectedItem is ListBoxItem { Tag: Message { Mop: { } mop } }) _tree.Select(mop, clear: true);
-        };
-        var centre = new Grid { RowDefinitions = new RowDefinitions("*,4,120") };
-        centre.Children.Add(viewHost);
-        var splitC = new GridSplitter { ResizeDirection = GridResizeDirection.Rows }.Use(GridSplitter.BackgroundProperty, "Divider");
-        Grid.SetRow(splitC, 1);
-        centre.Children.Add(splitC);
-        Grid.SetRow(_messages, 2);
-        centre.Children.Add(_messages);
-
-        var main = new Grid { ColumnDefinitions = new ColumnDefinitions("300,4,*") };
-        main.Children.Add(left);
-        var splitM = new GridSplitter { ResizeDirection = GridResizeDirection.Columns }.Use(GridSplitter.BackgroundProperty, "Divider");
-        Grid.SetColumn(splitM, 1);
-        main.Children.Add(splitM);
-        Grid.SetColumn(centre, 2);
-        main.Children.Add(centre);
-        root.Children.Add(main);
+        root.Children.Add(BuildBody());
         return new Grid { Children = { root, BuildSearchLayer() } };
     }
 
@@ -179,7 +115,7 @@ public partial class MainWindow : Window
         _view.SelectedMops.Clear();
         foreach (var m in _tree.SelectedObjects.OfType<Mop>()) _view.SelectedMops.Add(m);
         if (_ws.Drawing.ToolpathVisibility == ToolpathVisibility.SelectedOnly) _view.MarkDirty();
-        _grid.Show(node is null ? null : () => PropertyRows.For(_ws, node));
+        ShowInInspector(_tree.SelectedObjects.ToList());
     }
 
     private object? _selectedNode;
@@ -227,6 +163,7 @@ public partial class MainWindow : Window
         _prompt.Text = _view.Tool?.Prompt ?? "";
         var text = Palette.View(_options, "ViewText");
         _prompt.Foreground = new SolidColorBrush(Color.FromRgb(text.R, text.G, text.B));
+        RefreshStatusSegments();
         if (_stale) _notice.Text = "Toolpaths out of date (Ctrl+T)";
         else if (_notice.Text == "Toolpaths out of date (Ctrl+T)") _notice.Text = "";
         _promptBox.IsEnabled = _view.Tool is not null;
@@ -246,6 +183,11 @@ public partial class MainWindow : Window
             Padding = new Thickness(4, 1),
         }.Use(ListBoxItem.ForegroundProperty, m.Severity switch { Severity.Error => "Error", Severity.Warning => "Warning", _ => "TextMuted" }));
         _messages.ScrollIntoView(_messages.Items.Count - 1);
+        if (m.Severity != Severity.Info && ActivePanel != "Messages")
+        {
+            _unread++;
+            UpdatePanels();
+        }
     }
 
     private void ClearMessages()
@@ -272,6 +214,7 @@ public partial class MainWindow : Window
 
     private void SaveSettingsOnExit()
     {
+        StorePanelState();
         if (_options.SaveSettingsOnExit)
             try { Startup.Save(_state); } catch (IOException) { }
     }
