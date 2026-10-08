@@ -13,6 +13,7 @@ public sealed class UndoStack
 
     private readonly List<Command> _done = new();
     private readonly Stack<Command> _undone = new();
+    private List<Command>? _group;
 
     public UndoStack(int depth = 100) => Depth = depth;
 
@@ -29,9 +30,34 @@ public sealed class UndoStack
     public void Execute(string name, Action @do, Action undo)
     {
         @do();
-        _done.Add(new Command(name, Scope, @do, undo));
+        var c = new Command(name, Scope, @do, undo);
+        _group?.Add(c);
+        _done.Add(c);
         _undone.Clear();
         if (_done.Count > Depth) _done.RemoveRange(0, _done.Count - Depth);
+    }
+
+    /// <summary>
+    /// Runs `body` and merges the commands it executed into one undo step. If `body` throws, those
+    /// commands are undone and the exception is rethrown, so a failed call leaves no partial effect.
+    /// </summary>
+    public void Group(string name, Action body)
+    {
+        var commands = _group = new List<Command>();
+        try { body(); }
+        catch
+        {
+            _group = null;
+            for (var i = commands.Count - 1; i >= 0; i--) commands[i].Undo();
+            _done.RemoveAll(commands.Contains);
+            throw;
+        }
+        _group = null;
+        if (commands.Count == 0) return;
+        _done.RemoveAll(commands.Contains);
+        _done.Add(new Command(name, commands[0].Scope,
+            () => commands.ForEach(c => c.Do()),
+            () => { for (var i = commands.Count - 1; i >= 0; i--) commands[i].Undo(); }));
     }
 
     public void Undo()

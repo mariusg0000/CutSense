@@ -75,8 +75,10 @@ public partial class MainWindow : Window
             foreach (var m in _ws.Messages) AddMessage(m);
         };
         Closing += OnClosing;
+        Closed += (_, _) => _agentServer?.Dispose();
         UpdateTitle();
         UpdateStatus();
+        StartAgentServer();
     }
 
     private Control BuildLayout()
