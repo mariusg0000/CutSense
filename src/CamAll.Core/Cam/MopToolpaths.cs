@@ -14,6 +14,7 @@ public static class MopToolpaths
         MopType.Engrave => EngraveGenerator.Generate(drawing, ctx, tools),
         MopType.VCarve => VCarveGenerator.Generate(drawing, ctx, tools),
         MopType.Profile3D => Profile3DGenerator.Generate(drawing, ctx, tools),
+        MopType.NcFile => NcFileGenerator.Generate(ctx),
         _ => throw new ArgumentOutOfRangeException(nameof(ctx)),
     };
 }

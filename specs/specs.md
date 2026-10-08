@@ -26,7 +26,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Cam
 
-- [ ] [cam-ncfile-backplot.md](design/cam-ncfile-backplot.md) — NC File operation that includes and displays external gcode and converts its toolpaths to geometry.
+- [~] [cam-ncfile-backplot.md](design/cam-ncfile-backplot.md) — NC File operation that includes and displays external gcode and converts its toolpaths to geometry.
   Keywords: ncfile, backplot, gcode, interpreter, toolpath, geometry, import, arcs, distance, inclusion
 - [ ] [cam-nesting.md](design/cam-nesting.md) — Repeating a Part's operations at grid, iso-grid, manual, or point-list positions with output ordering and rotary use.
   Keywords: nesting, grid, iso-grid, manual, point-list, spacing, order, copies, rotary, tooling
@@ -104,6 +104,8 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 - [cam-3d-profile.md](implemented/cam-3d-profile.md) — 3D Profile MOP: waterline and scanline methods, back face, mold, clip area, with gaps.
   Keywords: three-dimensional, waterline, scanline, heightfield, back-face, mold, clip, roughing, finishing, side-profile
+- [cam-ncfile-backplot.md](implemented/cam-ncfile-backplot.md) — NC File MOP: gcode interpreter, verbatim output, Toolpath To Geometry, with gaps.
+  Keywords: gcode, backplot, interpreter, arcs, verbatim, polyline, bulge, nc-file, toolpath, geometry
 - [cam-p1-operations.md](implemented/cam-p1-operations.md) — Profile, Pocket, Drill, Engrave, V-Carve, parameter resolution, styles, and tool libraries, with known gaps.
   Keywords: cam, profile, pocket, drill, engrave, vcarve, styles, tools, depth, toolpath
 

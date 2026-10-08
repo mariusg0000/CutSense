@@ -105,7 +105,8 @@ public partial class MainWindow
         foreach (var type in Enum.GetValues<MopType>())
         {
             var t = type;
-            Def("mop." + t, t switch { MopType.VCarve => "V-Carve", MopType.Profile3D => "3D Profile", _ => t.ToString() }, null, () => AddMop(t));
+            Def("mop." + t, t switch { MopType.VCarve => "V-Carve", MopType.Profile3D => "3D Profile", MopType.NcFile => "NC File...", _ => t.ToString() }, null,
+                t == MopType.NcFile ? () => _ = AddNcFile() : () => AddMop(t));
         }
         DefineSurfaceCommands();
         Def("mach.generate", "Generate Toolpaths", "Ctrl+T", () => { RegenerateNow(); _ws.Log(Severity.Info, "Toolpaths generated.", null, 2); });
@@ -212,7 +213,7 @@ public partial class MainWindow
                  {
                      "edit.undo", "edit.redo", "-", "edit.delete", "edit.selectAll", "edit.selectAllLayer", "-",
                      new Sub("Draw", "draw.polyline", "draw.circle", "draw.points", "draw.rectangle", "draw.text", "draw.arc", "draw.spline", "draw.line", "draw.ellipse"),
-                     new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "-", "mach.generate", "mach.produce"),
+                     new Sub("Machining", "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "mop.Profile3D", "mop.NcFile", "-", "mach.generate", "mach.produce"),
                      new Sub("Holding Tabs", "tab.auto", "tab.add", "tab.remove", "tab.clear"),
                      new Sub("View", "view.fit", "view.reset", "view.xy", "view.xz", "view.yz"),
                  })

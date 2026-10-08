@@ -381,6 +381,7 @@ public sealed partial class GcodePost
 
     private string Blocks(MopJob job)
     {
+        if (job.Path.VerbatimText is { } verbatim) return verbatim.TrimEnd();
         var lines = new List<string>();
         void Add(string s)
         {

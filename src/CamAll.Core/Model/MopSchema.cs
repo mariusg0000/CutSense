@@ -89,6 +89,9 @@ public static class MopProp
     public const string SideProfileMethod = nameof(SideProfileMethod);
     public const string SideProfileValue = nameof(SideProfileValue);
     public const string AdjustCutWidth = nameof(AdjustCutWidth);
+    public const string SourceFile = nameof(SourceFile);
+    public const string ArcCenterMode = nameof(ArcCenterMode);
+    public const string DistanceMode = nameof(DistanceMode);
     public const string CustomMopHeader = nameof(CustomMopHeader);
     public const string CustomMopFooter = nameof(CustomMopFooter);
 }
@@ -96,15 +99,15 @@ public static class MopProp
 [Flags]
 public enum MopTypes
 {
-    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16, Profile3D = 32,
-    All = Profile | Pocket | Drill | Engrave | VCarve | Profile3D,
+    Profile = 1, Pocket = 2, Drill = 4, Engrave = 8, VCarve = 16, Profile3D = 32, NcFile = 64,
+    All = Profile | Pocket | Drill | Engrave | VCarve | Profile3D | NcFile,
 }
 
 public sealed record PropDef(string Name, object Default, MopTypes Types);
 
 public static class MopSchema
 {
-    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve, S = MopTypes.Profile3D;
+    private const MopTypes P = MopTypes.Profile, K = MopTypes.Pocket, D = MopTypes.Drill, E = MopTypes.Engrave, V = MopTypes.VCarve, S = MopTypes.Profile3D, N = MopTypes.NcFile;
 
     public static readonly IReadOnlyList<PropDef> All = new PropDef[]
     {
@@ -188,6 +191,9 @@ public static class MopSchema
         new(MopProp.SideProfileMethod, "None", P),
         new(MopProp.SideProfileValue, 0.0, P),
         new(MopProp.AdjustCutWidth, false, P),
+        new(MopProp.SourceFile, "", N),
+        new(MopProp.ArcCenterMode, "Relative", N),
+        new(MopProp.DistanceMode, "Absolute", N),
         new(MopProp.CustomMopHeader, "", MopTypes.All),
         new(MopProp.CustomMopFooter, "", MopTypes.All),
     };
@@ -198,7 +204,7 @@ public static class MopSchema
 
     public static MopTypes Flag(MopType type) => type switch
     {
-        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, MopType.VCarve => V, _ => S,
+        MopType.Profile => P, MopType.Pocket => K, MopType.Drill => D, MopType.Engrave => E, MopType.VCarve => V, MopType.Profile3D => S, _ => N,
     };
 
     public static IEnumerable<PropDef> For(MopType type) => All.Where(d => (d.Types & Flag(type)) != 0);

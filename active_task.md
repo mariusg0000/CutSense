@@ -18,4 +18,4 @@ Implementing U1..U7 in order, one commit per task; compact between tasks. U1 to 
 - Subagents: none.
 
 ## Next action
-P2-7 committed (specs only). Next: P3-1 NC file back-plot (see plan.md P3 list and specs/design/cam-ncfile-backplot.md). One commit per task, compact between tasks.
+P3-1 committed. Next: P3-2 Nesting (plan.md P3 list, specs/design/cam-nesting.md). One commit per task, compact between tasks.

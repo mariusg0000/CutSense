@@ -225,7 +225,7 @@ P2 remainder, in this order:
 - P2-7 [done] Specify: Implemented documents cad-surface-bitmap, cam-3d-profile, io-p2-formats, utilities-speeds-feeds; Design marks; decision record; index; project-context. Gaps recorded in those documents. Draw surface from text file is not built.
 
 P3 (each task: design check in specs/design, code, tests, commit; compact between tasks):
-- P3-1 NC file back-plot: gcode interpreter in Core, NC File MOP, toolpath to geometry (cam-ncfile-backplot.md).
+- P3-1 [done] NC file back-plot (Core NcInterpreter, NcFileGenerator, ToolpathGeometry, Toolpath.VerbatimText; Open of .nc/.ngc/.txt/.tap/.gcode; gaps in implemented/cam-ncfile-backplot.md): gcode interpreter in Core, NC File MOP, toolpath to geometry (cam-ncfile-backplot.md).
 - P3-2 Nesting: grid, iso-grid, manual, point-list copies of a Part's MOPs (cam-nesting.md).
 - P3-3 Lathe turning MOP (cam-operations-lathe.md).
 - P3-4 Rotary: post wrapping of an axis (gcode-postprocessor.md).

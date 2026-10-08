@@ -32,6 +32,9 @@ public sealed class Toolpath
     public List<Move> Moves { get; } = new();
     public List<string> Warnings { get; } = new();
 
+    /// <summary>When set, the post processor writes this text instead of the moves (NC File MOP).</summary>
+    public string? VerbatimText { get; set; }
+
     /// <summary>Informational messages of the generation (depth limit, counts); not problems.</summary>
     public List<string> Info { get; } = new();
 

@@ -39,7 +39,7 @@ public partial class MainWindow
     private async Task OpenDrawing()
     {
         if (!await ConfirmDiscard()) return;
-        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW triangles", "*.raw"), ("STEP files", "*.step"), ("STP files", "*.stp"), ("All files", "*"));
+        var path = await Dialogs.OpenFile(this, "Open", NativeFilter, ("DXF files", "*.dxf"), ("STL files", "*.stl"), ("3DS files", "*.3ds"), ("RAW triangles", "*.raw"), ("STEP files", "*.step"), ("STP files", "*.stp"), ("Gcode files", "*.nc"), ("All files", "*"));
         if (path is not null) await OpenPath(path, confirmed: true);
     }
 
@@ -50,6 +50,7 @@ public partial class MainWindow
         {
             if (path.EndsWith(".dxf", StringComparison.OrdinalIgnoreCase)) ImportDxfFile(path);
             else if (MeshFiles.IsMesh(path)) OpenMesh(path);
+            else if (GcodeExtensions.Contains(Path.GetExtension(path).ToLowerInvariant())) OpenGcode(path);
             else _ws.Open(path);
             Remember(path);
             _view.ResetView();
@@ -98,6 +99,31 @@ public partial class MainWindow
         {
             _ws.Log(Severity.Error, $"Cannot import {path}: {e.Message}");
         }
+    }
+
+    private static readonly HashSet<string> GcodeExtensions = new() { ".nc", ".ngc", ".txt", ".tap", ".gcode" };
+
+    /// <summary>Opening a gcode file starts a new drawing holding one NC File MOP for it.</summary>
+    private void OpenGcode(string path)
+    {
+        _ws.Adopt(new Drawing(Path.GetFileNameWithoutExtension(path)) { Units = _options.DrawingUnits });
+        _ws.AddNcFileMop(path);
+        _ws.Log(Severity.Info, $"Opened {path} as an NC File MOP.", null, 2);
+    }
+
+    private async Task AddNcFile()
+    {
+        var path = await Dialogs.OpenFile(this, "NC File", ("Gcode files", "*.nc"), ("All files", "*"));
+        if (path is null) return;
+        var mop = _ws.AddNcFileMop(path);
+        _generatedRevision = _ws.Revision;
+        _tree.Select(mop, clear: true);
+    }
+
+    private void ToolpathToGeometry(Mop mop)
+    {
+        var n = _ws.ToolpathToGeometry(mop);
+        _ws.Log(Severity.Info, n == 0 ? "No feed moves to convert." : $"Toolpath converted to {n} polylines.", mop, 2);
     }
 
     /// <summary>Opening a mesh file starts a new drawing holding its surfaces.</summary>

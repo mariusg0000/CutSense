@@ -205,6 +205,9 @@ public partial class MainWindow
         add("Generate toolpaths", () => _ws.GenerateToolpaths(mop), true);
         add("Produce gcode", () => _ = ProduceGcode(null, mop), true);
         add("Speeds and feeds...", () => _ = SpeedsFeeds(part, mop), true);
+        add("Toolpath to geometry", () => ToolpathToGeometry(mop), _ws.Toolpaths.ContainsKey(mop));
+        if (mop.Type == MopType.NcFile)
+            add("Edit source file", () => OpenExternal(_ws.ContextFor(part, mop).GetString(MopProp.SourceFile), _options.GcodeEditor), true);
         add("Delete", DeleteSelection, true);
     }
 

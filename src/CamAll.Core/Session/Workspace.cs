@@ -257,6 +257,34 @@ public sealed class Workspace
         return bitmap;
     }
 
+    /// <summary>Adds an NC File MOP reading the gcode file `path` and generates its toolpath.</summary>
+    public Mop AddNcFileMop(string path)
+    {
+        var mop = AddMop(MopType.NcFile, Array.Empty<Entity>());
+        mop.Properties.SetValue(MopProp.SourceFile, Path.GetFullPath(path));
+        GenerateToolpaths(mop);
+        return mop;
+    }
+
+    /// <summary>Toolpath To Geometry: the feed moves of the MOP's displayed toolpath become polylines of the active layer (one undo step); returns their number.</summary>
+    public int ToolpathToGeometry(Mop mop)
+    {
+        if (!Toolpaths.TryGetValue(mop, out var path)) return 0;
+        var layer = Drawing.ActiveLayer;
+        var added = ToolpathGeometry.ToPolylines(path).Select(p =>
+        {
+            var e = new PolylineEntity();
+            e.Shape.Points.AddRange(p.Points);
+            e.Shape.Closed = p.Closed;
+            return e;
+        }).ToList();
+        if (added.Count == 0) return 0;
+        Do("Toolpath To Geometry", () => { foreach (var e in added) Drawing.AddEntity(e, layer); },
+            () => { foreach (var e in added) layer.Entities.Remove(e); });
+        Select(added);
+        return added.Count;
+    }
+
     public void AddEntity(Entity entity, Layer? layer = null)
     {
         layer ??= Drawing.ActiveLayer;
