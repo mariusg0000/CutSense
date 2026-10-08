@@ -484,10 +484,11 @@ public sealed class Workspace
         SelectionChanged?.Invoke();
     }
 
-    /// <summary>Hides/shows layers and enables/disables Parts and MOPs (Space): all take the opposite of the first one's state.</summary>
+    /// <summary>Hides/shows layers, entities (a group stands for its members) and enables/disables Parts and MOPs (Space): all take the opposite of the first one's state.</summary>
     public void ToggleEnabled(IEnumerable<object> nodes)
     {
-        var list = nodes.Where(n => n is Layer or Part or Mop or Entity).ToList();
+        var list = nodes.SelectMany(n => n is EntityGroup g ? Drawing.GroupMembers(g).Cast<object>() : new[] { n })
+            .Where(n => n is Layer or Part or Mop or Entity).Distinct().ToList();
         if (list.Count == 0) return;
         bool Get(object n) => n switch { Layer l => l.Visible, Entity e => e.Visible, Part p => p.Enabled, Mop m => m.Enabled, _ => true };
         var target = !Get(list[0]);
@@ -522,9 +523,12 @@ public sealed class Workspace
     /// <summary>Selects the entities and every other member of their groups (what a click in the view does).</summary>
     public void SelectExpanded(IEnumerable<Entity> entities) => Select(GroupCommands.Expand(Drawing, entities));
 
+    /// <summary>Adds or removes the entity together with the other members of its group.</summary>
     public void ToggleSelection(Entity entity)
     {
-        if (!_selection.Remove(entity)) _selection.Add(entity);
+        var members = GroupCommands.Expand(Drawing, new[] { entity });
+        if (_selection.Contains(entity)) _selection.RemoveAll(members.Contains);
+        else _selection.AddRange(members.Where(m => !_selection.Contains(m)));
         SelectionChanged?.Invoke();
     }
 

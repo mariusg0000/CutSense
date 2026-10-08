@@ -125,4 +125,42 @@ public class GroupTests
         var back = DrawingFile.FromJson(json);
         Assert.Equal(0, back.FindEntity(a.Id)!.GroupId);
     }
+
+    [Fact]
+    public void ToggleEnabled_GroupNode_HidesMembers_UndoRestores()
+    {
+        var (ws, a, b, c) = Sample();
+        var g = GroupCommands.Group(ws, new Entity[] { a, b })!;
+        ws.ToggleEnabled(new object[] { g });
+        Assert.False(a.Visible);
+        Assert.False(b.Visible);
+        Assert.True(c.Visible);
+        ws.UndoLast();
+        Assert.True(a.Visible && b.Visible);
+    }
+
+    [Fact]
+    public void ToggleSelection_AddsAndRemovesWholeGroup()
+    {
+        var (ws, a, b, c) = Sample();
+        GroupCommands.Group(ws, new Entity[] { a, b });
+        ws.ToggleSelection(a);
+        Assert.Equal(2, ws.Selection.Count);
+        ws.ToggleSelection(c);
+        Assert.Equal(3, ws.Selection.Count);
+        ws.ToggleSelection(b);
+        Assert.Equal(new Entity[] { c }, ws.Selection.ToArray());
+    }
+
+    [Fact]
+    public void Rename_Group_And_Rows()
+    {
+        var (ws, a, b, _) = Sample();
+        var g = GroupCommands.Group(ws, new Entity[] { a, b })!;
+        TreeCommands.Rename(ws, g, "Frame");
+        Assert.Equal("Frame", TreeCommands.NameOf(g));
+        var rows = PropertyRows.For(ws, g);
+        Assert.Equal("2", rows.First(r => r.Name == "Number of Entities").Get());
+        Assert.Equal("Yes", rows.First(r => r.Name == "Visible").Get());
+    }
 }

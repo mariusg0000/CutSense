@@ -26,6 +26,8 @@ public partial class MainWindow
         Needs("edit.cut", "Cut", "Ctrl+X", () => _ = CopyToClipboard(cut: true));
         Def("edit.paste", "Paste", "Ctrl+V", () => _ = PasteFromClipboard());
 
+        Def("edit.group", "Group", "Ctrl+Shift+G", () => GroupCommands.Group(_ws, Sel()), () => Sel().Count > 1);
+        Def("edit.ungroup", "Ungroup", "Ctrl+Alt+G", () => GroupCommands.Ungroup(_ws, Sel()), () => Sel().Any(e => e.GroupId != 0));
         Needs("tx.move", "Move", "Ctrl+M", () => StartEdit(() => new MoveTool(_ws, Sel())));
         Needs("tx.rotate", "Rotate", "Ctrl+R", () => StartEdit(() => new RotateTool(_ws, Sel()) { SnapAngles = _options.SnapToGrid }));
         Needs("tx.resize", "Resize...", "Ctrl+E", () => _ = EditDialogs.Resize(this, _ws));

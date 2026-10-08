@@ -166,7 +166,7 @@ public partial class MainWindow
         yield return new Sub("Recent Files");
         yield return "-";
         yield return new Sub("Edit", "edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.pasteFormat", "edit.delete", "edit.rename", "-",
-            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible");
+            "edit.selectAll", "edit.selectAllLayer", "edit.toggleVisible", "-", "edit.group", "edit.ungroup");
         yield return new Sub("View", "view.fit", "view.reset", "view.actual", "view.zoomin", "view.zoomout", "-",
             "view.toolpaths", "view.cutwidths", "view.stock", "view.rapids", "view.grid", "view.axis", "-",
             "view.snapGrid", "view.snapObject", "view.perspective", "view.workspaceBar", "-", "view.xy", "view.xz", "view.yz", "-", "view.filter");
@@ -207,7 +207,7 @@ public partial class MainWindow
     /// <summary>Machining locks the CAD geometry (plan decision 3) and undoes only its own steps (decision 4).</summary>
     private bool CadLocked => Workspaces[_workspace].Id == "ws.machining";
 
-    private static readonly string[] CadEditIds = { "edit.cut", "edit.paste", "edit.pasteFormat" };
+    private static readonly string[] CadEditIds = { "edit.cut", "edit.paste", "edit.pasteFormat", "edit.group", "edit.ungroup" };
 
     private bool Blocked(string id)
     {

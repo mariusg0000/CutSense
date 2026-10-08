@@ -23,6 +23,9 @@ public sealed class DrawingTree : TreeView
     private readonly HashSet<object> _collapsed = new();
     private bool _syncing;
 
+    /// <summary>Tag of the "Groups" folder node.</summary>
+    private const string GroupsFolder = "Groups";
+
     public DrawingTree(Workspace ws)
     {
         _ws = ws;
@@ -110,9 +113,20 @@ public sealed class DrawingTree : TreeView
             var name = layer.Name + (layer == d.ActiveLayer ? " (active)" : "");
             var layerMatch = Matches(layer.Name);
             var ln = Node(layer, name, "node.layer", color, layer.Visible ? 1 : 0.45);
-            foreach (var e in layer.Entities.Where(e => layerMatch || Matches(e.Label))) ln.Items.Add(Node(e, e.Label, "node.entity", null));
+            foreach (var e in layer.Entities.Where(e => layerMatch || Matches(e.Label))) ln.Items.Add(Node(e, e.Label, "node.entity", null, e.Visible ? 1 : 0.45));
             if (layerMatch || ln.Items.Count > 0) root.Items.Add(ln);
         }
+        var gn = Node(GroupsFolder, "Groups", "node.group", null);
+        foreach (var g in d.Groups)
+        {
+            var members = d.GroupMembers(g).ToList();
+            if (members.Count == 0) continue;
+            var groupMatch = Matches(g.Name);
+            var item = Node(g, $"{g.Name} ({members.Count})", "node.group", null, members.Any(e => e.Visible) ? 1 : 0.45);
+            foreach (var e in members.Where(e => groupMatch || Matches(e.Label))) item.Items.Add(Node(e, e.Label, "node.entity", null, e.Visible ? 1 : 0.45));
+            if (groupMatch || item.Items.Count > 0) gn.Items.Add(item);
+        }
+        if (gn.Items.Count > 0) root.Items.Add(gn);
         var m = Node(d.Machining, "Machining", "node.machining", null);
         foreach (var part in d.Machining.Parts)
         {
@@ -136,9 +150,9 @@ public sealed class DrawingTree : TreeView
         header.Children.Add(Icons.Of(icon, 14));
         if (swatch is { } c) header.Children.Add(new Border { Width = 10, Height = 10, Background = new SolidColorBrush(c), BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Center }.Use(Border.BorderBrushProperty, "Border"));
         header.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        if (tag is Layer or Part or Mop)
+        if (tag is Layer or Part or Mop or Entity or EntityGroup)
         {
-            var on = tag switch { Layer l => l.Visible, Part p => p.Enabled, _ => ((Mop)tag).Enabled };
+            var on = tag switch { Layer l => l.Visible, Part p => p.Enabled, Entity e => e.Visible, EntityGroup g => _ws.Drawing.GroupMembers(g).Any(e => e.Visible), _ => ((Mop)tag).Enabled };
             var eye = new Button { Content = Icons.Of(on ? "eye" : "eye.off", 14), Padding = new Thickness(3, 1), MinHeight = 0, MinWidth = 0 };
             eye.Classes.Add("subtle");
             ToolTip.SetTip(eye, on ? "Hide" : "Show");
@@ -191,7 +205,7 @@ public sealed class DrawingTree : TreeView
         if (_syncing) return;
         var objects = SelectedObjects.ToList();
         _syncing = true;
-        _ws.Select(objects.OfType<Entity>().ToList());
+        _ws.Select(objects.OfType<Entity>().Concat(objects.OfType<EntityGroup>().SelectMany(_ws.Drawing.GroupMembers)).ToList());
         _syncing = false;
         Dispatch();
     }

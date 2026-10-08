@@ -174,7 +174,17 @@ public partial class MainWindow
             case Mop mop:
                 FillMopMenu(menu, mop, Add, AddAsync);
                 break;
-            case Entity:
+            case EntityGroup group:
+                Add(_ws.Drawing.GroupMembers(group).Any(e => e.Visible) ? "Hide" : "Show", () => _ws.ToggleEnabled(new object[] { group }));
+                Add("Ungroup", () => Run("edit.ungroup"), !CadLocked);
+                AddAsync("Rename...", RenameSelected, !CadLocked);
+                Add("Delete", DeleteSelection);
+                break;
+            case Entity entity:
+                Add(entity.Visible ? "Hide" : "Show", () => _ws.ToggleEnabled(new object[] { entity }));
+                Add("Group selected", () => Run("edit.group"), Sel().Count > 1 && !CadLocked);
+                Add("Ungroup", () => Run("edit.ungroup"), entity.GroupId != 0 && !CadLocked);
+                menu.Items.Add(new Separator());
                 Add("Copy", () => Run("edit.copy"));
                 Add("Cut", () => Run("edit.cut"));
                 Add("Delete", DeleteSelection);

@@ -84,7 +84,7 @@ public partial class MainWindow
                 new Sub("Polyline", "pl.reverse", "pl.clean", "pl.breakPoints", "pl.setStart", "pl.arcFit", "pl.removeOverlaps")),
             new Group("Transform", "tx.move", "tx.rotate", "tx.resize", "tx.mirror", "tx.align", "tx.array", "tx.polar",
                 new Sub("More", "tx.centerExtents", "tx.centerPoints", "tx.matrix", "tx.apply")),
-            new Group("Combine", "sh.union", "sh.subtract", "sh.intersect"),
+            new Group("Combine", "sh.union", "sh.subtract", "sh.intersect", "edit.group", "edit.ungroup"),
             new Group("Convert", "cv.region", "cv.polylines"),
             new Group("Surface", "surf.extrude", "surf.extrudeSolid", "surf.fill", "surf.silhouette", "surf.project",
                 new Sub("Slice", "surf.sliceX", "surf.sliceY", "surf.sliceZ"),

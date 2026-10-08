@@ -331,14 +331,14 @@ public sealed class ViewportControl : Control
                 if (_dragging && World(_pressPoint) is { } a)
                 {
                     var inside = Picking.Inside(_ws.Drawing, a, w);
-                    _ws.Select(additive ? _ws.Selection.Union(inside) : inside);
+                    _ws.SelectExpanded(additive ? _ws.Selection.Union(inside) : inside);
                 }
                 else
                 {
                     var hit = Picking.Pick(_ws.Drawing, w, Tolerance);
                     if (hit is null) { if (!additive) _ws.Select(Array.Empty<Entity>()); }
                     else if (additive) _ws.ToggleSelection(hit);
-                    else _ws.Select(new[] { hit });
+                    else _ws.SelectExpanded(new[] { hit });
                 }
             }
             if (_freeMove && _dragging && World(_pressPoint) is { } from && World(pos) is { } to)

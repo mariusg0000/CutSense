@@ -17,6 +17,7 @@ public static class PropertyRows
     {
         Drawing d => DrawingRows(ws, d),
         Layer l => LayerRows(ws, l),
+        EntityGroup g => GroupRows(ws, g),
         Entity e => EntityRows(ws, e),
         Machining m => MachiningRows(ws, m),
         Part p => PartRows(ws, p),
@@ -134,6 +135,14 @@ public static class PropertyRows
         Flag(ws, "General", "Locked", "Entities of a locked layer cannot be picked in the drawing view.", () => l.Locked, v => l.Locked = v),
         Info("General", "Number of Entities", "How many entities the layer holds.", () => l.EntityCount.ToString()),
         Str(ws, "General", "Tag", "Free notes stored with the layer.", () => l.Tag, v => l.Tag = v, multi: true),
+    };
+
+    private static List<PropertyRow> GroupRows(Workspace ws, EntityGroup g) => new()
+    {
+        Str(ws, "General", "Name", "Name of the group.", () => g.Name, v => g.Name = v),
+        Info("General", "ID", "Identifier MOPs use to refer to this group.", () => g.Id.ToString()),
+        Info("General", "Visible", "Yes when at least one member is shown.", () => ws.Drawing.GroupMembers(g).Any(e => e.Visible) ? "Yes" : "No"),
+        Info("General", "Number of Entities", "How many entities the group holds.", () => ws.Drawing.GroupMembers(g).Count().ToString()),
     };
 
     // ---------------------------------------------------------------- entities

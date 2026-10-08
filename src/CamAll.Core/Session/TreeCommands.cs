@@ -82,11 +82,12 @@ public static class TreeCommands
             case Layer l: ws.Set("Name", () => l.Name, v => l.Name = v, name); break;
             case Part p: ws.Set("Name", () => p.Name, v => p.Name = v, name); break;
             case Mop m: ws.Set("Name", () => m.Name, v => m.Name = v, name); break;
+            case EntityGroup g: ws.Set("Name", () => g.Name, v => g.Name = v, name); break;
             default: throw new ArgumentException("This node cannot be renamed.");
         }
     }
 
-    public static string NameOf(object node) => node switch { Layer l => l.Name, Part p => p.Name, Mop m => m.Name, _ => "" };
+    public static string NameOf(object node) => node switch { Layer l => l.Name, Part p => p.Name, Mop m => m.Name, EntityGroup g => g.Name, _ => "" };
 
     /// <summary>Adds an empty Part that receives the next new MOPs.</summary>
     public static Part AddPart(Workspace ws)
