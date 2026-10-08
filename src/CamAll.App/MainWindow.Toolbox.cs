@@ -1,6 +1,6 @@
 // WHAT: Toolbox editing (ui-workspace.md, Configurable toolbox): the always-visible "+" picker,
 // and the right-click menu (Remove, Move up, Move down, Reset toolbox) on every toolbox button.
-// HOW: All edits go through ToolboxLayout on Options.Toolbox, then RebuildToolbox; the options file is written by
+// HOW: All edits go through ToolboxLayout on the current workspace list, then RebuildToolbox; the options file is written by
 // the existing save-on-exit path. The picker reuses CommandSearch over the command table.
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -14,11 +14,11 @@ public partial class MainWindow
     private void AttachToolboxMenu(Button button, string id)
     {
         var menu = new ContextMenu();
-        menu.Items.Add(EditItem("Remove", () => ToolboxLayout.Remove(_options.Toolbox, id)));
-        menu.Items.Add(EditItem("Move up", () => ToolboxLayout.Move(_options.Toolbox, id, -1)));
-        menu.Items.Add(EditItem("Move down", () => ToolboxLayout.Move(_options.Toolbox, id, 1)));
+        menu.Items.Add(EditItem("Remove", () => ToolboxLayout.Remove(ToolboxIds, id)));
+        menu.Items.Add(EditItem("Move up", () => ToolboxLayout.Move(ToolboxIds, id, -1)));
+        menu.Items.Add(EditItem("Move down", () => ToolboxLayout.Move(ToolboxIds, id, 1)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(EditItem("Reset toolbox", () => ToolboxLayout.Reset(_options.Toolbox)));
+        menu.Items.Add(EditItem("Reset toolbox", () => ToolboxLayout.Reset(ToolboxIds, Workspaces[_workspace].Id)));
         button.ContextMenu = menu;
     }
 
@@ -47,7 +47,7 @@ public partial class MainWindow
         void Choose()
         {
             if (list.SelectedIndex < 0 || list.SelectedIndex >= shown.Count) return;
-            ToolboxLayout.Add(_options.Toolbox, shown[list.SelectedIndex].Id);
+            ToolboxLayout.Add(ToolboxIds, shown[list.SelectedIndex].Id);
             RebuildToolbox();
         }
         box.TextChanged += (_, _) => Update();

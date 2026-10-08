@@ -1,15 +1,26 @@
 // WHAT: The default content of the drawing-view toolbox and the edit operations on its ordered list of command ids.
-// HOW: Pure list logic over Options.Toolbox (a List<string>); the UI calls these and rebuilds the buttons.
+// HOW: Pure list logic over Options.Toolboxes (one List<string> per workspace id); the UI calls these and rebuilds the buttons.
 namespace CamAll.Core.Session;
 
 public static class ToolboxLayout
 {
-    public static readonly string[] Default =
+    /// <summary>Default toolbox per workspace id.</summary>
+    public static readonly Dictionary<string, string[]> Defaults = new()
     {
-        "draw.polyline", "draw.rectangle", "draw.circle", "draw.arc", "draw.line", "draw.text",
-        "tx.move", "tx.rotate", "sh.offset",
-        "mop.Profile", "mop.Pocket", "mop.Drill", "mach.generate",
+        ["ws.design"] = new[]
+        {
+            "draw.polyline", "draw.rectangle", "draw.circle", "draw.arc", "draw.line", "draw.text",
+            "tx.move", "tx.rotate", "sh.offset", "sh.join",
+        },
+        ["ws.machining"] = new[]
+        {
+            "mop.Profile", "mop.Pocket", "mop.Drill", "mop.Engrave", "mop.VCarve", "tab.auto", "mach.generate",
+        },
+        ["ws.output"] = new[] { "mach.produce", "mach.editGcode", "file.exportDxf" },
     };
+
+    public static Dictionary<string, List<string>> NewToolboxes() =>
+        Defaults.ToDictionary(kv => kv.Key, kv => new List<string>(kv.Value));
 
     public static void Add(List<string> ids, string id)
     {
@@ -28,9 +39,9 @@ public static class ToolboxLayout
         ids.Insert(j, id);
     }
 
-    public static void Reset(List<string> ids)
+    public static void Reset(List<string> ids, string workspaceId)
     {
         ids.Clear();
-        ids.AddRange(Default);
+        ids.AddRange(Defaults[workspaceId]);
     }
 }

@@ -1,5 +1,5 @@
 // WHAT: Floating overlays of the drawing view (ui-workspace.md, Main window layout 5): the
-// configurable toolbox on the left edge (Options.Toolbox, plus an "All tools" dropdown), the view controls at the top right, and the command HUD at the bottom
+// configurable toolbox on the left edge (Options.Toolboxes, plus an "All tools" dropdown), the view controls at the top right, and the command HUD at the bottom
 // centre, shown only while a drawing command runs (prompt, coordinate field, Finish, Cancel).
 // HOW: The overlays sit in the same Grid as the view and reuse the command table (CommandButton), so
 // their checked/enabled state is refreshed by RefreshBar. The toolbox wraps into further columns when the
@@ -41,7 +41,10 @@ public partial class MainWindow
             .Use(Border.BackgroundProperty, "Overlay").Use(Border.BorderBrushProperty, "Divider");
     }
 
-    /// <summary>Rebuilds the toolbox buttons from Options.Toolbox; ids no longer in the command table (plugins) are skipped.</summary>
+    /// <summary>The toolbox list of the current workspace.</summary>
+    private List<string> ToolboxIds => _options.Toolboxes[Workspaces[_workspace].Id];
+
+    /// <summary>Rebuilds the toolbox buttons from the current workspace list; ids no longer in the command table (plugins) are skipped.</summary>
     private void RebuildToolbox()
     {
         _barButtons.RemoveAll(b => _toolboxButtons.Contains(b.Button));
@@ -53,7 +56,7 @@ public partial class MainWindow
     {
         _toolbox.Children.Clear();
         _toolboxButtons.Clear();
-        foreach (var id in _options.Toolbox.Where(_cmds.ContainsKey))
+        foreach (var id in ToolboxIds.Where(_cmds.ContainsKey))
         {
             var b = CommandButton(id);
             b.Focusable = false;

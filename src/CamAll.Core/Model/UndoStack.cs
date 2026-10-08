@@ -9,7 +9,7 @@ namespace CamAll.Core.Model;
 
 public sealed class UndoStack
 {
-    private sealed record Command(string Name, Action Do, Action Undo);
+    private sealed record Command(string Name, string? Scope, Action Do, Action Undo);
 
     private readonly List<Command> _done = new();
     private readonly Stack<Command> _undone = new();
@@ -21,10 +21,15 @@ public sealed class UndoStack
     public bool CanRedo => _undone.Count > 0;
     public string? NextUndoName => CanUndo ? _done[^1].Name : null;
 
+    /// <summary>Set by the UI on workspace change; each command records the value current when it executes.</summary>
+    public string? Scope { get; set; }
+    public string? NextUndoScope => CanUndo ? _done[^1].Scope : null;
+    public string? NextRedoScope => CanRedo ? _undone.Peek().Scope : null;
+
     public void Execute(string name, Action @do, Action undo)
     {
         @do();
-        _done.Add(new Command(name, @do, undo));
+        _done.Add(new Command(name, Scope, @do, undo));
         _undone.Clear();
         if (_done.Count > Depth) _done.RemoveRange(0, _done.Count - Depth);
     }
