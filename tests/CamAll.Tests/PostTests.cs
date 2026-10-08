@@ -177,7 +177,7 @@ public class PostTests
         var jobs = new[] { mop, mop2 }.Select((m, i) =>
         {
             var ctx = Ctx(d, m);
-            return new MopJob(d.Machining.PartOf(m)!, m, ctx, new Toolpath(), i == 0 ? 1 : 3, ToolLookup.Resolve(lib, i == 0 ? 1 : 3, 0, ToolProfile.Unspecified));
+            return new MopJob(d.Machining.PartOf(m)!, m, ctx, new Toolpath(), i == 0 ? 1 : 3, ToolLookup.Resolve(lib, i == 0 ? 1 : 3));
         }).ToList();
         var post = "[Post File]\n{$header}\n{$mops}\n[Header]\n{$tooltable}\n{$toolchange(first)}\n[Tool Table Item]\nT{$tool.index}={$tool.name}/{$tool.diameter}\n"
             + "[MOP]\n{$toolchange}\nmop {$tool.index}\n[Tool Change]\nTC{$tool.index}\n";
@@ -455,9 +455,18 @@ public class GcodeOutputTests
 {
     private static readonly DateTime Now = new(2026, 10, 7, 12, 0, 0);
 
+    /// <summary>Tool 1 is the plate's 1/8 in cutter, tool 2 a 0.5 in one for the spiral hole.</summary>
+    private static ToolLibrary PlateTools(Units units)
+    {
+        var lib = new ToolLibrary(units == Units.Mm ? "Default-mm" : "Default-in") { NameFormat = "Tool" };
+        lib.Add(new Tool { Index = 1, Diameter = 0.125 });
+        lib.Add(new Tool { Index = 2, Diameter = 0.5 });
+        return lib;
+    }
+
     private static GcodeLibraries Libraries(Units units = Units.Inch) => new(
         new[] { new PresetLibrary(units == Units.Mm ? "Standard-mm" : "Standard-in") },
-        new[] { new ToolLibrary(units == Units.Mm ? "Default-mm" : "Default-in") },
+        new[] { PlateTools(units) },
         DefaultPosts.Shipped());
 
     /// <summary>Scenario 1 of acceptance-scenarios.md: stepper mounting plate, in inches.</summary>
@@ -472,7 +481,6 @@ public class GcodeOutputTests
         void Common(Mop m, double surface, double target)
         {
             m.Properties.SetValue(MopProp.ToolNumber, 1.0);
-            m.Properties.SetValue(MopProp.ToolDiameter, 0.125);
             m.Properties.SetValue(MopProp.StockSurface, surface);
             m.Properties.SetValue(MopProp.TargetDepth, target);
             m.Properties.SetValue(MopProp.CutFeedrate, 7.0);
@@ -543,7 +551,7 @@ public class GcodeOutputTests
         Assert.DoesNotContain("(Pocket1)", enabled);
         // a MOP with an error is skipped, the others are still output
         all[2].Properties.SetValue(MopProp.DrillingMethod, "SpiralMill_CW");
-        all[2].Properties.SetValue(MopProp.ToolDiameter, 0.5);
+        all[2].Properties.SetValue(MopProp.ToolNumber, 2.0);
         var skipped = GcodeProducer.Produce(d, Libraries(), Now);
         Assert.Contains("(Profile1)", skipped.Text);
     }
@@ -632,7 +640,7 @@ public class SystemFolderTests
             var d = new Drawing("box");
             var circle = d.AddEntity(new CircleEntity { Center = Point3.Origin, Diameter = 20 });
             var mop = d.Machining.AddMop(MopType.Profile, new[] { circle.Id });
-            mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+            mop.Properties.SetValue(MopProp.ToolNumber, 1.0);
             mop.Properties.SetValue(MopProp.TargetDepth, -2.0);
             mop.Properties.SetValue(MopProp.DepthIncrement, 1.0);
             var path = System.IO.Path.Combine(root, "box.camall");

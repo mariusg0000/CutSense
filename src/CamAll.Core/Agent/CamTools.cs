@@ -24,7 +24,7 @@ public static class CamTools
     {
         session.Register(AgentTool.Sync("create_mop",
             "Adds a machining operation to a Part (default: the active Part) from source entities. type: Profile, Pocket, Drill, Engrave, VCarve, Profile3D, Lathe " +
-            "(NC File is not allowed). sources: entity IDs. preset: preset name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Diameter\":6}). Returns the mop reference.",
+            "(NC File is not allowed). sources: entity IDs. preset: preset name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Number\":2}). Returns the mop reference.",
             ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("preset", "string"), ("properties", "object")), CreateMop));
         session.Register(AgentTool.Sync("tabs",
             "Holding tabs of a Profile MOP. op: add{point} (manual tab at a point [x,y,z]), remove{point} (the nearest tab), clear, autocalc (automatic tabs).",

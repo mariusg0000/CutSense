@@ -16,7 +16,7 @@ public class PocketTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Pocket, entities.Select(e => d.AddEntity(e).Id).ToArray());
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
         return (d, mop);
     }
@@ -24,7 +24,7 @@ public class PocketTests
     private static Toolpath Run(Drawing d, Mop mop)
     {
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return PocketGenerator.Generate(d, ctx, null);
+        return PocketGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static RectangleEntity Square(double size) =>
@@ -105,7 +105,7 @@ public class PocketTests
     public void Scenario1_Pocket_FourLevels()
     {
         var (d, mop) = Setup(new CircleEntity { Diameter = 1.5 });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 0.125);
+        TestTools.Use(mop, 0.125);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.02);
         mop.Properties.SetValue(MopProp.TargetDepth, -0.064);
         var levels = Cuts(Run(d, mop)).Select(m => Math.Round(m.End.Z, 9)).Distinct().ToList();
@@ -274,7 +274,7 @@ public class DrillEngraveTests
         mop.Properties.SetValue(MopProp.PeckDistance, 2.0);
         mop.Properties.SetValue(MopProp.RetractHeight, 1.0);
         mop.StartPoint = new Point3(0, 0, 0);
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         var drills = t.Moves.Where(m => m.Type == MoveType.Drill).ToList();
         Assert.Equal(2, drills.Count);
         Assert.Equal(0, drills[0].End.X);                                   // nearest to the start point first
@@ -288,10 +288,10 @@ public class DrillEngraveTests
     {
         var (d, mop) = Setup(MopType.Drill, new CircleEntity { Center = new Point3(20, 5, 0), Diameter = 10 });
         mop.Properties.SetValue(MopProp.DrillingMethod, "SpiralMill_CW");
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -3.0);
         mop.Properties.SetValue(MopProp.DepthIncrement, 1.0);
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         var arcs = t.Moves.Where(m => m.IsArc).ToList();
         Assert.All(arcs, m => Assert.Equal(MoveType.ArcCw, m.Type));
         Assert.All(arcs, m => Assert.Equal(2, Math.Sqrt(Math.Pow(m.End.X - 20, 2) + Math.Pow(m.End.Y - 5, 2)), 6));
@@ -305,12 +305,12 @@ public class DrillEngraveTests
     {
         var (d, mop) = Setup(MopType.Drill, new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 10 });
         mop.Properties.SetValue(MopProp.DrillingMethod, "SpiralMill_CCW");
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -2.0);
         mop.Properties.SetValue(MopProp.SpiralFlatBase, false);
         mop.Properties.SetValue(MopProp.DrillLeadOut, true);
         mop.Properties.SetValue(MopProp.DrillLeadOutLength, 1.5);
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Equal(2, t.Moves.Count(m => m.IsArc));                       // one loop only
         Assert.All(t.Moves.Where(m => m.IsArc), m => Assert.Equal(MoveType.ArcCcw, m.Type));
         var lead = t.Moves.Last(m => m.Type == MoveType.Line);
@@ -322,9 +322,9 @@ public class DrillEngraveTests
     {
         var (d, mop) = Setup(MopType.Drill, new CircleEntity { Diameter = 4 });
         mop.Properties.SetValue(MopProp.DrillingMethod, "SpiralMill_CW");
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -2.0);
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Empty(t.Moves);
         Assert.Single(t.Warnings);
     }
@@ -338,7 +338,7 @@ public class DrillEngraveTests
         mop.Properties.SetValue(MopProp.TargetDepth, -2.0);
         mop.Properties.SetValue(MopProp.PlungeFeedrate, 120.0);
         mop.Properties.SetValue(MopProp.OptimisationMode, "None");
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         var scripts = t.Moves.Where(m => m.Type == MoveType.Script).Select(m => m.Script).ToList();
         Assert.Equal(new[] { "G81 X1.5 Y2.5 Z-2 R5 F120\nM0", "G81 X3 Y4 Z-2 R5 F120\nM0" }, scripts);
     }
@@ -347,7 +347,7 @@ public class DrillEngraveTests
     public void Drill_NothingToDrill_Warns()
     {
         var (d, mop) = Setup(MopType.Drill, new LineEntity());
-        var t = DrillGenerator.Generate(d, Ctx(d, mop), null);
+        var t = DrillGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Empty(t.Moves);
         Assert.NotEmpty(t.Warnings);
     }
@@ -360,7 +360,7 @@ public class DrillEngraveTests
         line.Points.Add(new Point3(10, 0, 0));
         var (d, mop) = Setup(MopType.Engrave, line);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
-        var t = EngraveGenerator.Generate(d, Ctx(d, mop), null);
+        var t = EngraveGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         var cut = t.Moves.Single(m => m.Feed == FeedKind.Cut);
         Assert.Equal(new Point3(10, 0, -1), cut.End);
     }
@@ -374,7 +374,7 @@ public class DrillEngraveTests
         var (d, mop) = Setup(MopType.Engrave, line);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.5);
-        var t = EngraveGenerator.Generate(d, Ctx(d, mop), null);
+        var t = EngraveGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Equal(new[] { -0.5, -1.0 }, t.Moves.Where(m => m.Feed == FeedKind.Cut).Select(m => m.End.Z).ToArray());
     }
 
@@ -386,7 +386,7 @@ public class DrillEngraveTests
         line.Points.Add(new Point3(10, 0, -2));
         var (d, mop) = Setup(MopType.Engrave, line);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
-        var t = EngraveGenerator.Generate(d, Ctx(d, mop), null);
+        var t = EngraveGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Equal(-0.5, t.Moves.First(m => m.Feed == FeedKind.Plunge).End.Z);
         Assert.Equal(-2, t.Moves.Last(m => m.Feed == FeedKind.Cut).End.Z);
     }
@@ -397,7 +397,7 @@ public class DrillEngraveTests
         var circle = new CircleEntity { Center = new Point3(0, 0, 0), Diameter = 10 };
         var (d, mop) = Setup(MopType.Engrave, circle);
         mop.Properties.SetValue(MopProp.TargetDepth, -0.5);
-        var t = EngraveGenerator.Generate(d, Ctx(d, mop), null);
+        var t = EngraveGenerator.Generate(d, Ctx(d, mop), TestTools.Of(mop));
         Assert.Equal(new Point3(5, 0, -0.5), t.Moves.First(m => m.Feed == FeedKind.Plunge).End);
         Assert.Equal(2, t.Moves.Count(m => m.IsArc));
     }

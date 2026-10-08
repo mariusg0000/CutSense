@@ -33,8 +33,6 @@ public static class MopProp
     public const string SpindleSpeed = nameof(SpindleSpeed);
     public const string SpindleRange = nameof(SpindleRange);
     public const string ToolNumber = nameof(ToolNumber);
-    public const string ToolDiameter = nameof(ToolDiameter);
-    public const string ToolProfile = nameof(ToolProfile);
     public const string LeadInType = nameof(LeadInType);
     public const string LeadInSpiralAngle = nameof(LeadInSpiralAngle);
     public const string LeadInTangentRadius = nameof(LeadInTangentRadius);
@@ -64,7 +62,6 @@ public static class MopProp
     public const string DrillLeadOut = nameof(DrillLeadOut);
     public const string DrillLeadOutLength = nameof(DrillLeadOutLength);
     public const string CustomScript = nameof(CustomScript);
-    public const string ToolVeeAngle = nameof(ToolVeeAngle);
     public const string Tolerance = nameof(Tolerance);
     public const string VCarveMode = nameof(VCarveMode);
     public const string FlatBottomClearing = nameof(FlatBottomClearing);
@@ -139,8 +136,6 @@ public static class MopSchema
         new(MopProp.SpindleSpeed, 0.0, MopTypes.All),
         new(MopProp.SpindleRange, 0.0, MopTypes.All),
         new(MopProp.ToolNumber, 0.0, MopTypes.All),
-        new(MopProp.ToolDiameter, 0.0, MopTypes.All),
-        new(MopProp.ToolProfile, "Unspecified", MopTypes.All),
         new(MopProp.LeadInType, "None", P | K),
         new(MopProp.LeadInSpiralAngle, 0.0, P | K),
         new(MopProp.LeadInTangentRadius, 2.0, P | K),
@@ -170,7 +165,6 @@ public static class MopSchema
         new(MopProp.DrillLeadOut, false, D),
         new(MopProp.DrillLeadOutLength, 0.0, D),
         new(MopProp.CustomScript, "", D),
-        new(MopProp.ToolVeeAngle, 0.0, V),
         new(MopProp.Tolerance, 0.01, V),
         new(MopProp.VCarveMode, "Simple", V),
         new(MopProp.FlatBottomClearing, "None", V),

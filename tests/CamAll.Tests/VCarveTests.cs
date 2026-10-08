@@ -14,16 +14,14 @@ public class VCarveTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.VCarve, entities.Select(e => d.AddEntity(e).Id).ToArray());
-        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
-        mop.Properties.SetValue(MopProp.ToolVeeAngle, angle);
-        mop.Properties.SetValue(MopProp.ToolDiameter, toolDiameter);
+        TestTools.Use(mop, toolDiameter, ToolProfile.VCutter, angle);
         mop.Properties.SetValue(MopProp.TargetDepth, target);
         return (d, mop);
     }
 
     private static Toolpath Run(Drawing d, Mop mop) =>
         VCarveGenerator.Generate(d, new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop,
-            new PresetResolver(new[] { new PresetLibrary("Standard-mm") })), null);
+            new PresetResolver(new[] { new PresetLibrary("Standard-mm") })), TestTools.Of(mop));
 
     private static RectangleEntity Rect(double w, double h, double x = 0, double y = 0) =>
         new() { LowerLeft = new Point3(x, y, 0), Width = w, Height = h };
@@ -81,7 +79,7 @@ public class VCarveTests
     {
         var (d, mop) = Setup(90, 6, -3, Rect(20, 40));
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        var flat = VCarveGenerator.FlatAreas(d, ctx, null);
+        var flat = VCarveGenerator.FlatAreas(d, ctx, TestTools.Of(mop));
         var box = Box3.FromPoints(flat.SelectMany(p => p.Flatten(0.01)));
         Assert.Equal(14, box.Max.X - box.Min.X, 3);
         Assert.Equal(34, box.Max.Y - box.Min.Y, 3);
@@ -99,7 +97,7 @@ public class VCarveTests
         Assert.Equal(-6, Cuts(t).Min(m => m.End.Z), 6);
         Assert.Empty(t.Warnings);
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        Assert.Empty(VCarveGenerator.FlatAreas(d, ctx, null));
+        Assert.Empty(VCarveGenerator.FlatAreas(d, ctx, TestTools.Of(mop)));
         // Every cut tip touches both sides: depth equals the distance to the nearest edge.
         Assert.All(Cuts(t), m => Assert.Equal(Math.Min(Math.Min(m.End.X, 12 - m.End.X), Math.Min(m.End.Y, 40 - m.End.Y)), -m.End.Z, 2));
     }
@@ -134,12 +132,11 @@ public class VCarveTests
     public void Tool_NotAVCutterOrBadAngleIsAnError()
     {
         var (d, mop) = Setup(90, 12, -6, Rect(10, 40));
-        mop.Properties.SetValue(MopProp.ToolProfile, "EndMill");
+        TestTools.Use(mop, 12, ToolProfile.EndMill);
         var t = Run(d, mop);
         Assert.Empty(t.Moves);
         Assert.Contains(t.Warnings, w => w.StartsWith("Error:"));
-        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
-        mop.Properties.SetValue(MopProp.ToolVeeAngle, 0.0);
+        TestTools.Use(mop, 12, ToolProfile.VCutter, 0);
         t = Run(d, mop);
         Assert.Empty(t.Moves);
         Assert.Contains(t.Warnings, w => w.StartsWith("Error:"));
@@ -236,7 +233,7 @@ public class VCarveTests
         var (d, mop) = Setup(90, 12, -3, Rect(30, 30));
         mop.Properties.SetValue(MopProp.VCarveMode, "Advanced");
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        var flat = Assert.Single(VCarveGenerator.FlatAreas(d, ctx, null));
+        var flat = Assert.Single(VCarveGenerator.FlatAreas(d, ctx, TestTools.Of(mop)));
         Assert.Equal(3, flat.Points.Min(q => q.Position.X), 6);
         Assert.Equal(27, flat.Points.Max(q => q.Position.X), 6);
         Assert.Equal(3, flat.Points.Min(q => q.Position.Y), 6);

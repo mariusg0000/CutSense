@@ -35,10 +35,10 @@ public class Profile3DTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile3D, new[] { d.AddEntity(surface).Id });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+        TestTools.Use(mop, 3.0);
         set(mop);
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return Profile3DGenerator.Generate(d, ctx, null);
+        return Profile3DGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static List<Move> Cuts(Toolpath t) => t.Moves.Where(m => m.Feed == FeedKind.Cut).ToList();
@@ -127,9 +127,9 @@ public class Profile3DTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile3D, new[] { d.AddEntity(new CircleEntity { Diameter = 5 }).Id });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+        TestTools.Use(mop, 3.0);
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        var path = Profile3DGenerator.Generate(d, ctx, null);
+        var path = Profile3DGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
         Assert.Empty(path.Moves);
         Assert.NotEmpty(path.Warnings);
     }

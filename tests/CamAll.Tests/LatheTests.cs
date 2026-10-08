@@ -33,7 +33,7 @@ public class LatheTests
     {
         var mop = d.Machining.AllMops.First();
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return MopToolpaths.Generate(d, ctx, null);
+        return MopToolpaths.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static string Gcode(Drawing d)

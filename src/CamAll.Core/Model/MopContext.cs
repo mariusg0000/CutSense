@@ -73,7 +73,13 @@ public sealed class MopContext
 
     public string ToolLibraryName(Units units) => ToolLookup.LibraryName(Machining.ToolLibrary, units);
 
-    /// <summary>Tool data: explicit MOP values, then the library entry.</summary>
-    public ResolvedTool ResolveTool(ToolLibrary? library) =>
-        ToolLookup.Resolve(library, ToolNumber, GetDouble(MopProp.ToolDiameter), Enum.Parse<ToolProfile>(GetString(MopProp.ToolProfile)));
+    /// <summary>Tool data of the library entry chosen by the MOP's tool number; Entry is null when there is none.</summary>
+    public ResolvedTool ResolveTool(ToolLibrary? library) => ToolLookup.Resolve(library, ToolNumber);
+
+    /// <summary>Error text when the MOP's tool is not in the library, else null.</summary>
+    public string? ToolError(ToolLibrary? library)
+    {
+        if (ToolNumber == 0) return "Error: choose a tool from the library";
+        return ResolveTool(library).Entry is null ? $"Error: tool T{ToolNumber} is not in library '{library?.Name ?? ToolLibraryName(Units.Mm)}'" : null;
+    }
 }

@@ -107,7 +107,7 @@ public class AgentCamToolsTests
     {
         var ws = Doc();
         var s = Session(ws);
-        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"Tool Diameter":6}}""");
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"Tool Number":1}}""");
         var undo = ws.Undo.NextUndoName;
         var r = await Call(s, "generate_toolpaths", "{}");
         var mop = ws.Drawing.Machining.AllMops.Single();

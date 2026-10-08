@@ -489,11 +489,8 @@ public sealed class Workspace
             .Where(g => Drawing.FindGroup(g) is { } group && Drawing.GroupMembers(group).All(list.Contains)).ToList();
         mop.GroupIds.AddRange(whole);
         mop.PrimitiveIds.AddRange(list.Where(e => !whole.Contains(e.GroupId)).Select(e => e.Id));
-        if (type == MopType.Lathe)
-        {
-            mop.Properties.SetValue(MopProp.WorkPlane, "XZ");
-            mop.Properties.SetValue(MopProp.ToolProfile, nameof(ToolProfile.Lathe));
-        }
+        if (type == MopType.Lathe) mop.Properties.SetValue(MopProp.WorkPlane, "XZ");
+        ChooseInitialTool(part, mop);
         Do($"Add {type}", () =>
         {
             if (!machining.Parts.Contains(part)) machining.Parts.Add(part);
@@ -615,6 +612,15 @@ public sealed class Workspace
 
     public MopContext ContextFor(Part part, Mop mop) =>
         new(Drawing.Machining, part, mop, GcodeProducer.ResolvePresets(Libraries));
+
+    /// <summary>A new MOP keeps the preset's tool when it fits the MOP type; otherwise it takes the first matching library tool.</summary>
+    private void ChooseInitialTool(Part part, Mop mop)
+    {
+        var ctx = ContextFor(part, mop);
+        var library = ToolsFor(ctx);
+        if (ctx.ResolveTool(library).Entry is { } current && ToolFilter.Matches(mop.Type, current)) return;
+        if (ToolFilter.First(mop.Type, library) is { } first) mop.Properties.SetValue(MopProp.ToolNumber, (double)first.Index);
+    }
 
     public ToolLibrary? ToolsFor(MopContext ctx) => Libraries.Tools.FirstOrDefault(t => t.Name == ctx.ToolLibraryName(Drawing.Units));
 

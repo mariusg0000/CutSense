@@ -315,7 +315,6 @@ public static class PropertyRows
         [MopProp.TabMethod] = typeof(TabMethod), [MopProp.TabStyle] = typeof(TabStyle),
         [MopProp.RegionFillStyle] = typeof(RegionFillStyle), [MopProp.DrillingMethod] = typeof(DrillingMethod),
         [MopProp.VCarveMode] = typeof(VCarveMode), [MopProp.FlatBottomClearing] = typeof(FlatBottomClearing), [MopProp.InlayMode] = typeof(InlayMode),
-        [MopProp.ToolProfile] = typeof(ToolProfile),
         [MopProp.Profile3DMethod] = typeof(Profile3DMethod), [MopProp.StartCorner] = typeof(StartCorner),
         [MopProp.RoughingFinishing] = typeof(RoughingFinishing), [MopProp.SideProfileMethod] = typeof(SideProfileMethod), [MopProp.BoundaryMethod] = typeof(BoundaryMethod), [MopProp.FlipAxis] = typeof(FlipAxis), [MopProp.ArcCenterMode] = typeof(NcArcCenterMode), [MopProp.DistanceMode] = typeof(NcDistanceMode), [MopProp.LatheCutDirection] = typeof(LatheCutDirection),
     };
@@ -336,14 +335,14 @@ public static class PropertyRows
         MopProp.TabMaximum, MopProp.TabSizeThreshold, MopProp.TabStyle, MopProp.TabUseLeadIns, MopProp.FinishStepoverAtTargetDepth,
         MopProp.SpiralFlatBase, MopProp.DrillLeadOut, MopProp.DrillLeadOutLength, MopProp.CustomScript, MopProp.Tolerance,
         MopProp.FlatClearingStepOver, MopProp.InlayMargin, MopProp.InlayGap, MopProp.CustomMopHeader, MopProp.CustomMopFooter,
-        MopProp.ToolProfile, MopProp.RoughingClearance,
+        MopProp.RoughingClearance,
     };
 
     internal static string CategoryOf(string name) => name switch
     {
         MopProp.ClearancePlane or MopProp.StockSurface or MopProp.TargetDepth or MopProp.WorkPlane or MopProp.DepthIncrement or MopProp.FinalDepthIncrement => "Depth",
         MopProp.CutFeedrate or MopProp.PlungeFeedrate or MopProp.StepoverFeedrate or MopProp.SpindleDirection or MopProp.SpindleSpeed or MopProp.SpindleRange or MopProp.VelocityMode => "Feeds and speeds",
-        MopProp.ToolNumber or MopProp.ToolDiameter or MopProp.ToolProfile or MopProp.ToolVeeAngle => "Tool",
+        MopProp.ToolNumber => "Tool",
         _ when name.StartsWith("LeadIn") || name.StartsWith("LeadOut") => "Lead moves",
         _ when name.StartsWith("Tab") => "Holding tabs",
         _ when name.StartsWith("Custom") => "Custom gcode",

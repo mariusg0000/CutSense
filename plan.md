@@ -88,7 +88,7 @@ Make MOP parameters simple, intuitive and ergonomic:
     - Update preset changes the preset.
     - A missing preset keeps the cached values.
 
-### T2 Core: tool from the library  [ ]
+### T2 Core: tool from the library  [X]
 - `Model/MopSchema.cs`: remove `ToolDiameter`, `ToolProfile` and `ToolVeeAngle`. `ToolNumber` stays as the stored tool choice ("Tool").
 - `Model/MopContext.cs` `ResolveTool`: library entry by MOP tool number only. With no library or no entry, the error is "Error: choose a tool from the library" or "Error: tool T<n> is not in library '<lib>'".
 - Generators that read the removed properties now take the resolved tool:

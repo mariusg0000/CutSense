@@ -16,7 +16,7 @@ public class ProfileTests
         var d = new Drawing();
         var ids = entities.Select(e => d.AddEntity(e).Id).ToArray();
         var mop = d.Machining.AddMop(MopType.Profile, ids);
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
         return (d, mop);
     }
@@ -24,7 +24,7 @@ public class ProfileTests
     private static Toolpath Run(Drawing d, Mop mop)
     {
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return ProfileGenerator.Generate(d, ctx, null);
+        return ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static RectangleEntity Rect(double w, double h, double x = 0) =>
@@ -75,7 +75,7 @@ public class ProfileTests
     {
         var (d, mop) = Setup(new CircleEntity { Diameter = 8 });
         mop.Properties.SetValue(MopProp.InsideOutside, "Inside");
-        mop.Properties.SetValue(MopProp.ToolDiameter, 2.0);
+        TestTools.Use(mop, 2.0);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.5);
         mop.Properties.SetValue(MopProp.TargetDepth, -5.0);
         mop.Properties.SetValue(MopProp.ClearancePlane, 1.5);
@@ -93,7 +93,7 @@ public class ProfileTests
     {
         var (d, mop) = Setup(new CircleEntity { Diameter = 0.5 });
         mop.Properties.SetValue(MopProp.InsideOutside, "Inside");
-        mop.Properties.SetValue(MopProp.ToolDiameter, 0.125);
+        TestTools.Use(mop, 0.125);
         mop.Properties.SetValue(MopProp.StockSurface, -0.064);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.02);
         mop.Properties.SetValue(MopProp.TargetDepth, -0.51);
@@ -145,7 +145,7 @@ public class ProfileTests
     public void CutWidth_AddsParallelPasses_FarthestFirst_RoughingClearanceOffsets()
     {
         var (d, mop) = Setup(Rect(50, 30));
-        mop.Properties.SetValue(MopProp.ToolDiameter, 2.0);
+        TestTools.Use(mop, 2.0);
         mop.Properties.SetValue(MopProp.CutWidth, 4.0);
         mop.Properties.SetValue(MopProp.StepOver, 0.5);
         var t = Run(d, mop);
@@ -191,12 +191,12 @@ public class ProfileTests
     public void Warnings_NoToolDiameter_MissingSource_NoValidSource()
     {
         var (d, mop) = Setup(Rect(10, 10));
-        mop.Properties.SetValue(MopProp.ToolDiameter, 0.0);
+        TestTools.Use(mop, 0.0);
         var t = Run(d, mop);
         Assert.Empty(t.Moves);
         Assert.Single(t.Warnings);
 
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.PrimitiveIds.Add(999);
         Assert.Contains("999", Run(d, mop).Warnings.Single());
 
@@ -214,7 +214,7 @@ public class LeadMoveTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, new[] { d.AddEntity(entity).Id });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -6.0);
         return (d, mop);
     }
@@ -222,7 +222,7 @@ public class LeadMoveTests
     private static Toolpath Run(Drawing d, Mop mop)
     {
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return ProfileGenerator.Generate(d, ctx, null);
+        return ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static PolylineEntity Line(double length)
@@ -331,7 +331,7 @@ public class TabTests
     {
         var d = new Drawing();
         var mop = d.Machining.AddMop(MopType.Profile, entities.Select(e => d.AddEntity(e).Id).ToArray());
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -6.0);
         mop.Properties.SetValue(MopProp.TabMethod, "Automatic");
         mop.Properties.SetValue(MopProp.TabDistance, 80.0);
@@ -343,7 +343,7 @@ public class TabTests
     private static Toolpath Run(Drawing d, Mop mop)
     {
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return ProfileGenerator.Generate(d, ctx, null);
+        return ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static RectangleEntity Square(double size, double x = 0) =>
@@ -508,14 +508,14 @@ public class CornerOvercutTests
         var d = new Drawing();
         var rect = d.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 20, Height = 20 });
         var mop = d.Machining.AddMop(MopType.Profile, new[] { rect.Id });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 4.0);
+        TestTools.Use(mop, 4.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -1.0);
         mop.Properties.SetValue(MopProp.InsideOutside, "Inside");
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        var plain = ProfileGenerator.Generate(d, ctx, null);
+        var plain = ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
         Assert.DoesNotContain(plain.Moves, m => Math.Abs(m.End.X) < 1e-6 && Math.Abs(m.End.Y) < 1e-6);
         mop.Properties.SetValue(MopProp.CornerOvercut, true);
-        var cut = ProfileGenerator.Generate(d, ctx, null);
+        var cut = ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
         foreach (var (x, y) in new[] { (0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0) })
             Assert.Contains(cut.Moves, m => Math.Abs(m.End.X - x) < 1e-6 && Math.Abs(m.End.Y - y) < 1e-6);
     }

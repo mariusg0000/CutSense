@@ -69,8 +69,7 @@ public static class VCarveGenerator
     private static Plan? Prepare(Drawing drawing, MopContext ctx, ToolLibrary? tools, Toolpath path)
     {
         var tool = ctx.ResolveTool(tools);
-        var angle = ctx.GetDouble(MopProp.ToolVeeAngle);
-        if (angle <= 0) angle = tool.Entry?.VeeAngle ?? 0;
+        var angle = tool.Entry?.VeeAngle ?? 0;
         if (tool.Profile != ToolProfile.VCutter)
         {
             path.Warnings.Add($"Error: {ctx.Mop.Name} needs a tool with the V-Cutter profile.");
@@ -78,7 +77,7 @@ public static class VCarveGenerator
         }
         if (angle <= 0 || angle >= 180)
         {
-            path.Warnings.Add($"Error: {ctx.Mop.Name}: the Tool Vee Angle {angle} must be above 0 and below 180 degrees.");
+            path.Warnings.Add($"Error: {ctx.Mop.Name}: the tool Vee Angle {angle} must be above 0 and below 180 degrees.");
             return null;
         }
         var tolerance = ctx.GetDouble(MopProp.Tolerance);

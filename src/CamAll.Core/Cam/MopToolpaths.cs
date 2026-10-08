@@ -6,7 +6,18 @@ namespace CamAll.Core.Cam;
 
 public static class MopToolpaths
 {
-    public static Toolpath Generate(Drawing drawing, MopContext ctx, ToolLibrary? tools) => ctx.Mop.Type switch
+    public static Toolpath Generate(Drawing drawing, MopContext ctx, ToolLibrary? tools)
+    {
+        if (ctx.Mop.Type is not (MopType.NcFile or MopType.Lathe) && ctx.ToolError(tools) is { } error)
+        {
+            var empty = new Toolpath();
+            empty.Warnings.Add($"{ctx.Mop.Name}: {error}");
+            return empty;
+        }
+        return Dispatch(drawing, ctx, tools);
+    }
+
+    private static Toolpath Dispatch(Drawing drawing, MopContext ctx, ToolLibrary? tools) => ctx.Mop.Type switch
     {
         MopType.Profile => ProfileGenerator.Generate(drawing, ctx, tools),
         MopType.Pocket => PocketGenerator.Generate(drawing, ctx, tools),

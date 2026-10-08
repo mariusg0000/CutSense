@@ -47,9 +47,10 @@ public class AcceptanceTests
         var outer = ws.AddMop(MopType.Profile, new[] { star });
         foreach (var (p, v) in new (string, object)[]
         {
-            (MopProp.ToolDiameter, 2.0), (MopProp.DepthIncrement, 0.5), (MopProp.TargetDepth, -5.0),
+            (MopProp.DepthIncrement, 0.5), (MopProp.TargetDepth, -5.0),
             (MopProp.CutFeedrate, 200.0), (MopProp.PlungeFeedrate, 100.0), (MopProp.ClearancePlane, 1.5),
         }) outer.Properties.SetValue(p, v);
+        TestTools.Install(ws, outer, 2.0);
         var inner = ws.AddMop(MopType.Profile, new Entity[] { hole });
         var name = inner.Name;
         TreeCommands.PasteFormat(ws, TreeCommands.CopyMopsText(new[] { outer }), new[] { inner });
@@ -83,7 +84,7 @@ public class AcceptanceTests
         ws.AddEntity(island);
         ws.AddEntity(core);
         var pocket = ws.AddMop(MopType.Pocket, new Entity[] { outer, island, core });
-        pocket.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+        TestTools.Install(ws, pocket, 3.0);
         pocket.Properties.SetValue(MopProp.TargetDepth, -2.0);
         pocket.Properties.SetValue(MopProp.DepthIncrement, 0.9);
         pocket.Properties.SetValue(MopProp.FinalDepthIncrement, 0.1);
@@ -104,7 +105,7 @@ public class AcceptanceTests
 
         // Negative roughing clearance over-cuts the geometry by that amount.
         var simple = ws.AddMop(MopType.Pocket, new Entity[] { outer });
-        simple.Properties.SetValue(MopProp.ToolDiameter, 3.0);
+        TestTools.Install(ws, simple, 3.0);
         simple.Properties.SetValue(MopProp.TargetDepth, -1.0);
         simple.Properties.SetValue(MopProp.RoughingClearance, -0.5);
         ws.GenerateToolpaths(simple);
@@ -150,7 +151,7 @@ public class AcceptanceTests
         });
         var layer = ws.Drawing.Layers[0];
         var drill = ws.AddMop(MopType.Drill, new Entity[] { points });
-        drill.Properties.SetValue(MopProp.ToolDiameter, 1.5);
+        TestTools.Install(ws, drill, 1.5);
         drill.Properties.SetValue(MopProp.TargetDepth, -3.0);
         TreeCommands.HideAllBut(ws, TreeCommands.AddLayer(ws, "Other"));
         Assert.False(layer.Visible);
@@ -174,7 +175,7 @@ public class AcceptanceTests
         var rect = new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 20, Height = 10 };
         ws.AddEntity(rect);
         var mop = ws.AddMop(MopType.Engrave, new Entity[] { rect });
-        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
+        TestTools.Install(ws, mop, 6.0, ToolProfile.VCutter, 90);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.3);
         ws.Drawing.Machining.Stock.SizeZ = 0.3;
         ws.GenerateToolpaths();
@@ -191,9 +192,7 @@ public class AcceptanceTests
         var rect = new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 20, Height = 40 };
         ws.AddEntity(rect);
         var mop = ws.AddMop(MopType.VCarve, new Entity[] { rect });
-        mop.Properties.SetValue(MopProp.ToolProfile, "VCutter");
-        mop.Properties.SetValue(MopProp.ToolVeeAngle, 90.0);
-        mop.Properties.SetValue(MopProp.ToolDiameter, 12.0);
+        TestTools.Install(ws, mop, 12.0, ToolProfile.VCutter, 90);
         mop.Properties.SetValue(MopProp.StockSurface, 0.0);
         mop.Properties.SetValue(MopProp.TargetDepth, target);
         mop.Properties.SetValue(MopProp.DepthIncrement, 0.0);

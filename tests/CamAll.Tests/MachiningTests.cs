@@ -97,7 +97,7 @@ public class MachiningTests
         Assert.True(MopSchema.Applies(MopType.Drill, MopProp.RoughingClearance));
         Assert.False(MopSchema.Applies(MopType.VCarve, MopProp.RoughingClearance));
         Assert.All(new[] { MopType.Profile, MopType.Pocket, MopType.Drill, MopType.Engrave, MopType.VCarve },
-            t => Assert.True(MopSchema.Applies(t, MopProp.ToolDiameter) && MopSchema.Applies(t, MopProp.CustomMopFooter)));
+            t => Assert.True(MopSchema.Applies(t, MopProp.ToolNumber) && MopSchema.Applies(t, MopProp.CustomMopFooter)));
     }
 
     // -------------------------------------------------------------- resolution
@@ -207,7 +207,7 @@ public class MachiningTests
     // -------------------------------------------------------------------- tool
 
     [Fact]
-    public void Tool_DiameterZeroTakesLibrary_NumberAndLibrary()
+    public void Tool_ComesFromTheLibraryEntry_NumberAndLibrary()
     {
         var d = new Drawing();
         var lib = new ToolLibrary("Default-mm");
@@ -218,8 +218,12 @@ public class MachiningTests
         mop.Properties.SetValue(MopProp.ToolNumber, 2);
         var tool = ctx.ResolveTool(lib);
         Assert.Equal((6.0, ToolProfile.BallNose), (tool.Diameter, tool.Profile));
-        mop.Properties.SetValue(MopProp.ToolDiameter, 4.0);
-        Assert.Equal(4.0, ctx.ResolveTool(lib).Diameter);
+        mop.Properties.SetValue(MopProp.ToolNumber, 9);
+        Assert.Equal("Error: tool T9 is not in library 'Default-mm'", ctx.ToolError(lib));
+        mop.Properties.SetValue(MopProp.ToolNumber, 0);
+        Assert.Equal("Error: choose a tool from the library", ctx.ToolError(lib));
+        mop.Properties.SetValue(MopProp.ToolNumber, 2);
+        Assert.Null(ctx.ToolError(lib));
 
         mop.Properties.SetValue(MopProp.ToolNumber, 0);
         Assert.Equal(0, ctx.ToolNumber); // no tool change

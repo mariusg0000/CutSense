@@ -14,14 +14,14 @@ public class SideProfileTests
         var d = new Drawing();
         var id = d.AddEntity(new RectangleEntity { Width = 20, Height = 10 }).Id;
         var mop = d.Machining.AddMop(MopType.Profile, new[] { id });
-        mop.Properties.SetValue(MopProp.ToolDiameter, 6.0);
+        TestTools.Use(mop, 6.0);
         mop.Properties.SetValue(MopProp.DepthIncrement, 1.0);
         mop.Properties.SetValue(MopProp.TargetDepth, -3.0);
         mop.Properties.SetValue(MopProp.InsideOutside, inside);
         mop.Properties.SetValue(MopProp.SideProfileMethod, method);
         mop.Properties.SetValue(MopProp.SideProfileValue, value);
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        return ProfileGenerator.Generate(d, ctx, null);
+        return ProfileGenerator.Generate(d, ctx, TestTools.Of(ctx.Mop));
     }
 
     private static double WidthAt(Toolpath t, double z)

@@ -113,7 +113,7 @@ public class NcFileTests
         var mop = d.Machining.AddMop(MopType.NcFile, Array.Empty<int>());
         mop.Properties.SetValue(MopProp.SourceFile, "/no/such/file.nc");
         var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
-        var path = MopToolpaths.Generate(d, ctx, null);
+        var path = MopToolpaths.Generate(d, ctx, TestTools.Of(ctx.Mop));
         Assert.StartsWith("Error:", path.Warnings[0]);
     }
 

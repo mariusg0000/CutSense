@@ -105,12 +105,22 @@ public static class ToolLookup
     public static string LibraryName(string machining, Units units) =>
         machining != "" ? machining : units == Units.Mm ? "Default-mm" : "Default-in";
 
-    public static ResolvedTool Resolve(ToolLibrary? library, int number, double diameter, ToolProfile profile)
+    public static ResolvedTool Resolve(ToolLibrary? library, int number)
     {
         var entry = number != 0 ? library?.Find(number) : null;
-        return new ResolvedTool(
-            diameter > 0 ? diameter : entry?.Diameter ?? 0,
-            profile != ToolProfile.Unspecified ? profile : entry?.Profile ?? ToolProfile.Unspecified,
-            entry);
+        return new ResolvedTool(entry?.Diameter ?? 0, entry?.Profile ?? ToolProfile.Unspecified, entry);
     }
+}
+
+/// <summary>Which library tools a MOP type offers: V-Carve the V-cutters, Lathe the lathe tools, the rest all but lathe.</summary>
+public static class ToolFilter
+{
+    public static bool Matches(MopType type, Tool tool) => type switch
+    {
+        MopType.VCarve => tool.Profile == ToolProfile.VCutter,
+        MopType.Lathe => tool.Profile == ToolProfile.Lathe,
+        _ => tool.Profile != ToolProfile.Lathe,
+    };
+
+    public static Tool? First(MopType type, ToolLibrary? library) => library?.Tools.FirstOrDefault(t => Matches(type, t));
 }

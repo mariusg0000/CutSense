@@ -118,27 +118,59 @@ public class LibraryTests : IDisposable
     }
 
     [Fact]
-    public void ToolLookup_ExplicitValuesWinZeroTakesLibrary()
+    public void ToolLookup_TakesDiameterProfileAndAngleFromTheLibraryEntry()
     {
         var lib = Tools();
-        var fromLib = ToolLookup.Resolve(lib, 3, 0, ToolProfile.Unspecified);
+        var fromLib = ToolLookup.Resolve(lib, 3);
         Assert.Equal(6, fromLib.Diameter);
         Assert.Equal(ToolProfile.EndMill, fromLib.Profile);
-        Assert.Equal(4, ToolLookup.Resolve(lib, 3, 4, ToolProfile.Unspecified).Diameter);
-        Assert.Equal(ToolProfile.BallNose, ToolLookup.Resolve(lib, 3, 0, ToolProfile.BallNose).Profile);
-        Assert.Equal(60, ToolLookup.Resolve(lib, 4, 0, ToolProfile.Unspecified).Entry!.VeeAngle);
+        Assert.Equal(60, ToolLookup.Resolve(lib, 4).Entry!.VeeAngle);
     }
 
     [Fact]
-    public void ToolLookup_NoEntryOrNumberZero_NeedsMopValues()
+    public void ToolLookup_NoEntryOrNumberZeroOrNoLibrary_HasNoTool()
     {
         var lib = Tools();
-        var missing = ToolLookup.Resolve(lib, 9, 0, ToolProfile.Unspecified);
+        var missing = ToolLookup.Resolve(lib, 9);
         Assert.Equal(0, missing.Diameter);
         Assert.Null(missing.Entry);
-        Assert.Equal(5, ToolLookup.Resolve(lib, 9, 5, ToolProfile.EndMill).Diameter);
-        Assert.Null(ToolLookup.Resolve(lib, 0, 0, ToolProfile.Unspecified).Entry);
-        Assert.Equal(0, ToolLookup.Resolve(null, 3, 0, ToolProfile.Unspecified).Diameter);
+        Assert.Null(ToolLookup.Resolve(lib, 0).Entry);
+        Assert.Equal(0, ToolLookup.Resolve(null, 3).Diameter);
+    }
+
+    [Fact]
+    public void ToolFilter_VCarveTakesVCuttersLatheTakesLatheToolsOthersAllButLathe()
+    {
+        var lib = TestTools.Standard();
+        Assert.Equal(new[] { 2, 3 }, lib.Tools.Where(t => ToolFilter.Matches(MopType.VCarve, t)).Select(t => t.Index));
+        Assert.Equal(new[] { 5 }, lib.Tools.Where(t => ToolFilter.Matches(MopType.Lathe, t)).Select(t => t.Index));
+        Assert.Equal(new[] { 1, 2, 3, 4 }, lib.Tools.Where(t => ToolFilter.Matches(MopType.Profile, t)).Select(t => t.Index));
+        Assert.Equal(2, ToolFilter.First(MopType.VCarve, lib)!.Index);
+        Assert.Null(ToolFilter.First(MopType.Lathe, new ToolLibrary("Empty")));
+    }
+
+    [Fact]
+    public void MissingTool_GivesAnErrorAndNoToolpath()
+    {
+        var d = new Drawing();
+        var mop = d.Machining.AddMop(MopType.Profile, new int[0]);
+        var ctx = new MopContext(d.Machining, d.Machining.PartOf(mop)!, mop, new PresetResolver(new[] { new PresetLibrary("Standard-mm") }));
+        var none = CamAll.Core.Cam.MopToolpaths.Generate(d, ctx, TestTools.Standard());
+        Assert.Empty(none.Moves);
+        Assert.Contains(none.Warnings, w => w.Contains("Error: choose a tool from the library"));
+        mop.Properties.SetValue(MopProp.ToolNumber, 9.0);
+        Assert.Contains(CamAll.Core.Cam.MopToolpaths.Generate(d, ctx, TestTools.Standard()).Warnings, w => w.Contains("tool T9 is not in library 'Default-mm'"));
+    }
+
+    [Fact]
+    public void NewMop_TakesTheFirstMatchingToolOfTheLibrary()
+    {
+        var ws = new CamAll.Core.Session.Workspace();
+        ws.New(Units.Mm);
+        var vee = ws.AddMop(MopType.VCarve, new Entity[0]);
+        var profile = ws.AddMop(MopType.Profile, new Entity[0]);
+        Assert.Equal(4, Convert.ToInt32(vee.Properties.Get(MopProp.ToolNumber).Value));
+        Assert.Equal(1, Convert.ToInt32(profile.Properties.Get(MopProp.ToolNumber).Value));
     }
 
     [Fact]

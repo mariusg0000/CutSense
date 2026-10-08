@@ -183,7 +183,6 @@ public class WorkspaceTests
     {
         var ws = NewWorkspace();
         var mop = ws.AddMop(MopType.Profile, new[] { AddCircle(ws) });
-        Row(ws, mop, "Tool Diameter").Set!("2");
         Row(ws, mop, "Target Depth").Set!("-2");
         Row(ws, mop, "Depth Increment").Set!("1");
         ws.GenerateToolpaths();
