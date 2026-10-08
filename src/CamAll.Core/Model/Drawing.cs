@@ -21,6 +21,8 @@ public sealed class Layer
 {
     public Layer(string name) => Name = name;
 
+    /// <summary>Stable ID, assigned by <see cref="Drawing.Register(Layer)"/>; kept by rename and undo, never reused.</summary>
+    public int Id { get; set; }
     public string Name { get; set; }
     public Rgb Color { get; set; } = new(255, 255, 255);
     public double Alpha { get; set; } = 1;
@@ -86,6 +88,16 @@ public sealed class Drawing
     /// <summary>Highest group ID ever assigned; saved so IDs are not reused after a reload.</summary>
     public int LastGroupId { get; set; }
 
+    /// <summary>Highest layer ID ever assigned; saved so IDs are not reused after a reload.</summary>
+    public int LastLayerId { get; set; }
+
+    /// <summary>Gives the layer an ID if it has none (an existing one is kept and the counter follows it).</summary>
+    public void Register(Layer layer)
+    {
+        if (layer.Id == 0) layer.Id = ++LastLayerId;
+        else LastLayerId = Math.Max(LastLayerId, layer.Id);
+    }
+
     public EntityGroup? FindGroup(int id) => id == 0 ? null : Groups.FirstOrDefault(g => g.Id == id);
 
     public EntityGroup? GroupOf(Entity entity) => FindGroup(entity.GroupId);
@@ -99,6 +111,7 @@ public sealed class Drawing
     public Layer AddLayer(string name)
     {
         var layer = new Layer(name);
+        Register(layer);
         Layers.Add(layer);
         ActiveLayer = layer;
         return layer;

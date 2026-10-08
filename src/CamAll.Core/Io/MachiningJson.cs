@@ -33,6 +33,8 @@ internal static class MachiningJson
         ["innerTabScale"] = m.InnerTabScale,
         ["outerTabScale"] = m.OuterTabScale,
         ["rebuildToolpathBeforePost"] = m.RebuildToolpathBeforePost.ToString(),
+        ["lastPartId"] = m.LastPartId,
+        ["lastMopId"] = m.LastMopId,
         ["activePart"] = m.ActivePart is null ? -1 : m.Parts.IndexOf(m.ActivePart),
         ["parts"] = new JsonArray(m.Parts.Select(PartToJson).ToArray()),
     });
@@ -41,7 +43,7 @@ internal static class MachiningJson
     {
         var o = new JsonObject
         {
-            ["name"] = p.Name, ["enabled"] = p.Enabled, ["tag"] = p.Tag, ["outFile"] = p.OutFile,
+            ["id"] = p.Id, ["name"] = p.Name, ["enabled"] = p.Enabled, ["tag"] = p.Tag, ["outFile"] = p.OutFile,
             ["stock"] = StockToJson(p.Stock), ["style"] = p.Style, ["styleLibrary"] = p.StyleLibrary,
             ["toolLibrary"] = p.ToolLibrary, ["toolNumber"] = p.ToolNumber, ["toolDiameter"] = p.ToolDiameter,
             ["toolProfile"] = p.ToolProfile.ToString(),
@@ -77,7 +79,7 @@ internal static class MachiningJson
     {
         var o = new JsonObject
         {
-            ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["style"] = m.Style, ["tag"] = m.Tag,
+            ["id"] = m.Id, ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["style"] = m.Style, ["tag"] = m.Tag,
             ["primitiveIds"] = new JsonArray(m.PrimitiveIds.Select(i => (JsonNode)i).ToArray()),
             ["properties"] = PropertySetJson.ToJson(m.Properties),
         };
@@ -112,9 +114,15 @@ internal static class MachiningJson
             NumberFormat = Str(o, "numberFormat", ""), InnerTabScale = Num(o, "innerTabScale", 1), OuterTabScale = Num(o, "outerTabScale", 1),
             RebuildToolpathBeforePost = Enum.Parse<RebuildMode>(Str(o, "rebuildToolpathBeforePost", nameof(RebuildMode.Always))),
         };
+        m.LastPartId = Int(o, "lastPartId", 0);
+        m.LastMopId = Int(o, "lastMopId", 0);
         var active = Int(o, "activePart", -1);
         foreach (var node in Take(o, "parts") as JsonArray ?? new JsonArray())
-            m.Parts.Add(ReadPart(node as JsonObject ?? throw new FileFormatException("Invalid part.")));
+        {
+            var part = ReadPart(node as JsonObject ?? throw new FileFormatException("Invalid part."));
+            m.Register(part);
+            m.Parts.Add(part);
+        }
         m.ActivePart = active >= 0 && active < m.Parts.Count ? m.Parts[active] : null;
         m.Extra = o;
         return m;
@@ -124,6 +132,7 @@ internal static class MachiningJson
     {
         var p = new Part(Str(o, "name", ""))
         {
+            Id = Int(o, "id", 0),
             Enabled = Bool(o, "enabled", true), Tag = Str(o, "tag", ""), OutFile = Str(o, "outFile", ""),
             MachiningOrigin = ReadPt(o, "origin"), Stock = ReadStock(Take(o, "stock") as JsonObject),
             Nesting = ReadNesting(Take(o, "nesting") as JsonObject),
@@ -141,6 +150,7 @@ internal static class MachiningJson
     {
         var m = new Mop(Enum.Parse<MopType>(Str(o, "type", "")), Str(o, "name", ""))
         {
+            Id = Int(o, "id", 0),
             Enabled = Bool(o, "enabled", true), Style = Str(o, "style", ""), Tag = Str(o, "tag", ""),
             StartPoint = ReadPt(o, "startPoint"),
         };

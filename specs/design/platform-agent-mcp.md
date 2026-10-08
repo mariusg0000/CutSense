@@ -29,10 +29,11 @@ Approval (document scope): approved 2026-10-08 ("go") for implementation in task
 **Acceptance:** edit an entity in the GUI, then any agent call returns `user_changes` listing only that property with old and new values and does not execute; the following identical call executes; a selection change alone does not block.
 **Rationale:** the agent must not act on a stale picture of a document the user is editing; delivering the diff as the answer to the next call needs no extra tool, no acknowledgement and no push channel.
 
-### [ ] Stable IDs for parts, MOPs and layers
+### [X] Stable IDs for parts, MOPs and layers
 
 **Description:** Part, MOP and layer get an integer ID that is stored in the file and never reused (like entity and group IDs), so renaming does not appear as delete plus add in diffs and references stay valid. Existing files and test fixtures are transformed directly to the new format (project status development; no migration code).
 **Acceptance:** a document round-trips with the same IDs; rename keeps the ID; deleting then creating an object never reuses an ID.
+**Implemented:** [document-session.md](../implemented/document-session.md).
 
 ### [ ] Read tools with scope, filters and detail levels
 

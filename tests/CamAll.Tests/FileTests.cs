@@ -86,6 +86,39 @@ public class FileTests : IDisposable
     }
 
     [Fact]
+    public void LayerPartMopIds_RoundTrip_AreStable_AndNeverReused()
+    {
+        var d = new Drawing("Ids");
+        var l2 = d.AddLayer("Second");
+        var circle = d.AddEntity(new CircleEntity { Center = Point3.Origin, Diameter = 5 });
+        var m1 = d.Machining.AddMop(MopType.Profile, new[] { circle.Id });
+        var part1 = d.Machining.Parts[0];
+        var part2 = d.Machining.AddPart();
+        var m2 = d.Machining.AddMop(MopType.Pocket, new[] { circle.Id });
+        Assert.Equal(new[] { 1, 2 }, d.Layers.Select(l => l.Id));
+        Assert.Equal(new[] { 1, 2 }, d.Machining.Parts.Select(p => p.Id));
+        Assert.Equal(new[] { 1, 2 }, new[] { m1.Id, m2.Id });
+
+        var loaded = DrawingFile.FromJson(DrawingFile.ToJson(d));
+        Assert.Equal(new[] { 1, 2 }, loaded.Layers.Select(l => l.Id));
+        Assert.Equal(new[] { 1, 2 }, loaded.Machining.Parts.Select(p => p.Id));
+        Assert.Equal(new[] { 1, 2 }, loaded.Machining.AllMops.Select(m => m.Id));
+        Assert.Equal(DrawingFile.ToJson(d), DrawingFile.ToJson(loaded));
+
+        loaded.Layers[1].Name = "Renamed";
+        loaded.Machining.Parts[1].Name = "Renamed";
+        Assert.Equal(2, loaded.Layers[1].Id);
+        Assert.Equal(2, loaded.Machining.Parts[1].Id);
+
+        loaded.Machining.Parts.RemoveAt(1);
+        loaded.RemoveLayer(loaded.Layers[1]);
+        var reloaded = DrawingFile.FromJson(DrawingFile.ToJson(loaded));
+        Assert.Equal(3, reloaded.AddLayer("New").Id);
+        Assert.Equal(3, reloaded.Machining.AddPart().Id);
+        Assert.Equal(3, reloaded.Machining.AddMop(MopType.Profile, new[] { circle.Id }).Id);
+    }
+
+    [Fact]
     public void UnknownProperties_SurviveRoundTrip()
     {
         var json = JsonNode.Parse(DrawingFile.ToJson(Sample()))!.AsObject();

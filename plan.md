@@ -15,7 +15,7 @@ Status: APPROVED 2026-10-08 ("go"). One git commit after each task.
 
 ## Tasks
 
-- [ ] T1 Stable IDs for Part, Mop, Layer: model, file format (`DrawingFile`, `MachiningJson`), transform existing files and test fixtures, rename keeps ID, no reuse. Verify: full test suite, round-trip test.
+- [X] T1 Stable IDs for Part, Mop, Layer: model, file format (`DrawingFile`, `MachiningJson`), transform existing files and test fixtures, rename keeps ID, no reuse. Verify: full test suite, round-trip test.
 - [ ] T2 Snapshot and diff engine in Core (per document, keyed by stable ID, derived data excluded, libraries and selection included; changed properties only with old/new). Verify: unit tests (add, remove, modify, rename, selection-only, library change).
 - [ ] T3 MCP server host in CamAll.App: HTTP on 127.0.0.1 (Options: enable, port 21345), Host/Origin check, UI-thread dispatch, `document_id`, result kinds `user_changes`, `busy`, `interrupted`, `document_changed`, cancellation on user edit, blocked-property list. Verify: tests with an in-process MCP client.
 - [ ] T4 Read tools: `get_document`, `list_entities` (scope, filters, paging, detail levels, truncation), `get_object`, `list_library`, `screenshot`. Verify: tests per scope and level.

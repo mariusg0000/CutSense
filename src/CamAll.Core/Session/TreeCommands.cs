@@ -23,6 +23,7 @@ public static class TreeCommands
         var d = ws.Drawing;
         var previous = d.ActiveLayer;
         var layer = new Layer(name) { Color = ws.Options.DefaultLayerColor };
+        d.Register(layer);
         ws.Do("New layer", () => { d.Layers.Add(layer); d.SetActiveLayer(layer); }, () =>
         {
             d.Layers.Remove(layer);
@@ -95,6 +96,7 @@ public static class TreeCommands
         var machining = ws.Drawing.Machining;
         var previous = machining.ActivePart;
         var part = new Part($"Part{machining.Parts.Count + 1}");
+        machining.Register(part);
         ws.Do("New part", () => { machining.Parts.Add(part); machining.ActivePart = part; }, () =>
         {
             machining.Parts.Remove(part);
@@ -161,6 +163,11 @@ public static class TreeCommands
     {
         var mops = ParseMops(text);
         if (mops.Count == 0) return false;
+        foreach (var mop in mops)
+        {
+            mop.Id = 0;
+            ws.Drawing.Machining.Register(mop);
+        }
         ws.Do("Paste MOPs", () => part.Mops.AddRange(mops), () => mops.ForEach(m => part.Mops.Remove(m)));
         return true;
     }

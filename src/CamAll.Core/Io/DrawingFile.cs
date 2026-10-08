@@ -44,6 +44,7 @@ public static class DrawingFile
             ["cacheConflictAction"] = d.CacheConflictAction.ToString(),
             ["lastEntityId"] = d.LastEntityId,
             ["lastGroupId"] = d.LastGroupId,
+            ["lastLayerId"] = d.LastLayerId,
             ["groups"] = new JsonArray(d.Groups.Where(g => d.GroupMembers(g).Any()).Select(g => (JsonNode)new JsonObject { ["id"] = g.Id, ["name"] = g.Name }).ToArray()),
             ["activeLayer"] = d.Layers.IndexOf(d.ActiveLayer),
             ["layers"] = new JsonArray(d.Layers.Select(LayerToJson).ToArray()),
@@ -54,6 +55,7 @@ public static class DrawingFile
 
     private static JsonNode LayerToJson(Layer l) => Merge(l.Extra, new JsonObject
     {
+        ["id"] = l.Id,
         ["name"] = l.Name,
         ["color"] = l.Color.ToString(),
         ["alpha"] = l.Alpha,
@@ -138,6 +140,7 @@ public static class DrawingFile
         if (Take(root, "machining") is JsonObject machining) d.Machining = MachiningJson.FromJson(machining);
         d.LastEntityId = lastId;
         d.LastGroupId = Int(root, "lastGroupId", 0);
+        d.LastLayerId = Math.Max(d.LastLayerId, Int(root, "lastLayerId", 0));
         if (Take(root, "groups") is JsonArray groups)
             foreach (var g in groups.OfType<JsonObject>()) d.Groups.Add(new EntityGroup(Int(g, "id", 0), Str(g, "name", "")));
         foreach (var e in d.AllEntities.Where(e => d.FindGroup(e.GroupId) is null)) e.GroupId = 0;
@@ -150,6 +153,7 @@ public static class DrawingFile
     {
         var layer = new Layer(Str(o, "name", ""))
         {
+            Id = Int(o, "id", 0),
             Color = ParseColor(Str(o, "color", "#FFFFFF")),
             Alpha = Num(o, "alpha", 1),
             PenWidth = Num(o, "penWidth", 0),
@@ -160,6 +164,7 @@ public static class DrawingFile
         };
         var entities = Take(o, "entities") as JsonArray ?? new JsonArray();
         layer.Extra = o;
+        d.Register(layer);
         d.Layers.Add(layer);
         foreach (var node in entities)
             d.AddEntity(ReadEntity(node as JsonObject ?? throw new FileFormatException("Invalid entity.")), layer);

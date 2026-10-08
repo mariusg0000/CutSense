@@ -12,6 +12,7 @@ P1 delivered. Not delivered: 3DS/RAW/STL/STEP/Gerber/gcode import, bitmap and me
 - Hierarchy Drawing -> Layers -> Entities and Drawing -> Machining -> Parts -> MOPs; MOPs reference entities by ID, so edits that keep the ID (Replace, move to layer) keep the MOP valid.
 - Drawing files are deterministic JSON (`.camall`); Z up, degrees, bulge = tan(sweep/4). MOP property values, Auto/Default states and cached resolved defaults are stored per MOP.
 - `Workspace` owns the drawing, selection, undo/redo, toolpaths, messages (filtered by diagnostic level), libraries and options. Events: `Changed`, `SelectionChanged`, `MessageAdded`, `LibrariesChanged`.
+- Stable IDs: layers, Parts and MOPs have an integer `Id` (like entities and groups), saved in the file with the counters `lastLayerId`, `lastPartId`, `lastMopId`; assigned by `Drawing.Register(Layer)` and `Machining.Register(Part|Mop)` where objects are added, kept by rename, move and undo, never reused; a pasted MOP gets a new ID.
 - Tree commands (`TreeCommands`): new/active/hidden layers, move to layer, rename, Parts, MOP move and order, MOP clipboard (`{"camallMops": [...]}` JSON), Paste format (copies property values and style, keeps name, source IDs, start point).
 - DXF: reader for common 2D entities and layers/colors; writer emits AC1009. Mesh, HATCH and 3DFACE entities are skipped. Rotated or scaled text is exported as outline polylines.
 - New drawings come from the configured template, falling back to an empty drawing with a warning.

@@ -42,6 +42,9 @@ public sealed class Mop
     }
 
     public MopType Type { get; }
+
+    /// <summary>Stable ID, assigned by <see cref="Machining.Register(Mop)"/>; kept by rename, move and undo, never reused.</summary>
+    public int Id { get; set; }
     public string Name { get; set; }
     public bool Enabled { get; set; } = true;
 
@@ -82,6 +85,8 @@ public sealed class Part
 {
     public Part(string name) => Name = name;
 
+    /// <summary>Stable ID, assigned by <see cref="Machining.Register(Part)"/>; kept by rename and undo, never reused.</summary>
+    public int Id { get; set; }
     public string Name { get; set; }
     public bool Enabled { get; set; } = true;
     public string Tag { get; set; } = "";
@@ -145,9 +150,30 @@ public sealed class Machining
 
     public System.Text.Json.Nodes.JsonObject Extra { get; set; } = new();
 
+    /// <summary>Highest Part ID ever assigned; saved so IDs are not reused after a reload.</summary>
+    public int LastPartId { get; set; }
+
+    /// <summary>Highest MOP ID ever assigned; saved so IDs are not reused after a reload.</summary>
+    public int LastMopId { get; set; }
+
+    /// <summary>Gives the Part and its MOPs an ID where they have none (existing IDs are kept).</summary>
+    public void Register(Part part)
+    {
+        if (part.Id == 0) part.Id = ++LastPartId;
+        else LastPartId = Math.Max(LastPartId, part.Id);
+        foreach (var mop in part.Mops) Register(mop);
+    }
+
+    public void Register(Mop mop)
+    {
+        if (mop.Id == 0) mop.Id = ++LastMopId;
+        else LastMopId = Math.Max(LastMopId, mop.Id);
+    }
+
     public Part AddPart(string? name = null)
     {
         var part = new Part(name ?? $"Part{Parts.Count + 1}");
+        Register(part);
         Parts.Add(part);
         ActivePart = part;
         return part;
@@ -162,6 +188,7 @@ public sealed class Machining
         var n = AllMops.Count(m => m.Type == type) + 1;
         var mop = new Mop(type, $"{type}{n}");
         mop.PrimitiveIds.AddRange(primitiveIds);
+        Register(mop);
         part.Mops.Add(mop);
         return mop;
     }

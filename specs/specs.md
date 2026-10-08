@@ -69,7 +69,7 @@ Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or depen
 
 ### Platform
 
-- [ ] [platform-agent-mcp.md](design/platform-agent-mcp.md) — Live agent access through an MCP server in the application: tools, change-detection diff, stable IDs, gcode exclusion, Agent panel.
+- [~] [platform-agent-mcp.md](design/platform-agent-mcp.md) — Live agent access through an MCP server in the application: tools, change-detection diff, stable IDs, gcode exclusion, Agent panel.
   Keywords: agent, mcp, llm, tools, diff, snapshot, live, interruption, libraries, gcode-exclusion
 - [P] [platform-architecture.md](design/platform-architecture.md) — Proposed layers, technology options, formats, scripting host, threading, rendering, and packaging.
   Keywords: architecture, layers, toolkit, geometry-kernel, json, scripting-host, threading, rendering, packaging, testing
