@@ -170,6 +170,8 @@ public static class DrawingFile
             d.AddEntity(ReadEntity(node as JsonObject ?? throw new FileFormatException("Invalid entity.")), layer);
     }
 
+    internal static Entity EntityFromJson(JsonObject o) => ReadEntity(o);
+
     private static Entity ReadEntity(JsonObject o)
     {
         var id = Int(o, "id", 0);

@@ -160,7 +160,7 @@ public static class ReadTools
     }
 
     /// <summary>An ID given as a number or as a reference string such as "layer:2".</summary>
-    private static int RefId(JsonNode n, string kind) =>
+    internal static int RefId(JsonNode n, string kind) =>
         n is JsonValue v && v.TryGetValue<string>(out var s) ? (Split(s) is var (k, id) && k == kind ? id : throw new ArgumentException($"Expected a {kind} reference, got '{s}'.")) : n.GetValue<int>();
 
     // ------------------------------------------------------------------ get_object
@@ -375,9 +375,9 @@ public static class ReadTools
         return d is "summary" or "medium" or "full" ? d : throw new ArgumentException("detail must be summary, medium or full.");
     }
 
-    private static Mop? FindMop(Drawing d, int id) => d.Machining.AllMops.FirstOrDefault(m => m.Id == id);
+    internal static Mop? FindMop(Drawing d, int id) => d.Machining.AllMops.FirstOrDefault(m => m.Id == id);
 
-    private static ArgumentException Missing(string reference) => new($"No object {reference}.");
+    internal static ArgumentException Missing(string reference) => new($"No object {reference}.");
 
     private static (string Kind, int Id) Split(string reference)
     {
@@ -386,7 +386,7 @@ public static class ReadTools
     }
 
     /// <summary>"kind:rest" with the numeric id of `rest` (0 when it is a name).</summary>
-    private static (string Kind, int Id, string Name) SplitName(string reference)
+    internal static (string Kind, int Id, string Name) SplitName(string reference)
     {
         var colon = reference.IndexOf(':');
         if (colon < 0) return (reference, 0, "");

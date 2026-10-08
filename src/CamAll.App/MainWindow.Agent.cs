@@ -25,6 +25,7 @@ public partial class MainWindow
         if (!_options.AgentServerEnabled) return;
         _agent = new AgentSession(_ws, work => Dispatcher.UIThread.InvokeAsync(work), () => OwnedWindows.Count > 0 || _view.Tool is not null);
         ReadTools.Register(_agent);
+        CadTools.Register(_agent, entities => _view.ZoomTo(entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()))));
         _agent.Register(ReadTools.Read("screenshot", "PNG of the live view. ids: entity IDs to frame; zoom: \"fit\" to frame the whole drawing, or a factor to zoom by. The view is a display setting, not the document.",
             ReadTools.Schema(("ids", "array"), ("zoom", "string")), Screenshot));
         var server = new McpServer(_agent, _options.AgentServerPort);

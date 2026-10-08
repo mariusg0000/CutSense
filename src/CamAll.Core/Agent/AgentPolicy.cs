@@ -1,6 +1,6 @@
 // WHAT: The properties an agent may not write (platform-agent-mcp.md, "Gcode exclusion"): the free
 // text that reaches the gcode output or runs. The CAD and CAM tools reject a write to them as `blocked`.
-// HOW: Matched by property name, which is unique across MOPs, styles and the machining folder.
+// HOW: Matched by property name (spaces ignored), unique across MOPs, styles and the machining folder; "Script" is the C# text of the drawing and its layers.
 using CamAll.Core.Model;
 
 namespace CamAll.Core.Agent;
@@ -9,7 +9,7 @@ public static class AgentPolicy
 {
     private static readonly HashSet<string> Blocked = new(StringComparer.OrdinalIgnoreCase)
     {
-        MopProp.CustomScript, MopProp.CustomMopHeader, MopProp.CustomMopFooter,
+        "Script", MopProp.CustomScript, MopProp.CustomMopHeader, MopProp.CustomMopFooter,
         nameof(Machining.CustomFileHeader), nameof(Machining.CustomFileFooter), nameof(Machining.PostProcessorMacros),
     };
 
