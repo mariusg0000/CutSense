@@ -2,10 +2,6 @@
 
 Progress legend (Design): `[ ]` defined, `[P]` pending a named decision or dependency, `[~]` partial or in progress, `[X]` implemented, verified, and documented, `[C]` canceled.
 
-## Project Context
-
-- [project-context.md](project-context.md) — Injected orientation: purpose, operating model, source authority, project map.
-
 ## Design
 
 ### Acceptance
