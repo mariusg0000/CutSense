@@ -163,7 +163,7 @@ public static class ReadTools
         return new JsonObject { ["total"] = all.Count, ["page"] = page, ["page_size"] = size, ["page_count"] = pages, ["entities"] = items };
     }
 
-    private static IEnumerable<Entity> Scope(Workspace ws, string scope)
+    internal static IEnumerable<Entity> Scope(Workspace ws, string scope)
     {
         var d = ws.Drawing;
         var (kind, id) = Split(scope);

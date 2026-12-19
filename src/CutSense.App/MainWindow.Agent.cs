@@ -28,6 +28,7 @@ public partial class MainWindow
         CamTools.Register(_agent, ChooseSavePath);
         DescribeTool.Register(_agent);
         CheckTools.Register(_agent);
+        SvgTool.Register(_agent);
         _agent.Register(ReadTools.Read("screenshot", "PNG of the live view (a display setting, not the document). Returns width, height and the base64 image_png.",
             ReadTools.Schema(
                 ReadTools.P("ids", "array", "Entity IDs to frame (the view zooms to them); omit to use zoom or the current view.", items: ReadTools.ItemSchema("integer")),

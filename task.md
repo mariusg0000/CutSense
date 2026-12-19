@@ -69,7 +69,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 
 ### [X] 7. measure and validate tools — measure{ids} totals and per-entity values, validate{ref?} MOP issues without generation
 
-### [ ] 8. render_svg tool (depends on 7)
+### [X] 8. render_svg tool — SVG of visible entities and stored toolpaths for text-only clients
 - Scope: new Core file (Io or Agent) + registration; tests.
 - Params: scope (as list_entities, default document), ids (override), labels (bool, default true), toolpaths (bool, default false).
 - Visible entities only; each entity group id `entity:N`, attribute data-layer `layer:M`; paths from EntityConvert.ToPolylines + Flatten (tolerance from extents); layer colors; non-scaling stroke; viewBox in drawing units with Y up; labels: entity number at bbox center; toolpaths: stored toolpaths of scoped MOPs, rapids dashed; coordinates rounded (3 decimals mm, 4 inch). Over 1000 entities → error advising narrower scope.
