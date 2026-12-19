@@ -22,15 +22,12 @@ Project Status: development
 
 ## Source Authority
 
-- Desired behavior: `specs/design/`. Delivered behavior (P1, P2) and known gaps: `specs/implemented/`. Design marks `[~]` mean part delivered.
+- Current code establishes implemented behavior; `[X]` requirements in `specs/` document it, other marks record intent. Rationale lives in `specs/` and commit messages. Specs may lag code; undocumented behavior is not necessarily absent. Flag conflicts, do not reconcile by assumption.
 - Specifications are CutSense's own, written in original wording.
-- Technology: C# / .NET 10, Avalonia 12 chosen by the user on 2026-10-07; scripts are C# via Roslyn (CAD viewport is Avalonia custom drawing; only the simulator view uses OpenGL); other architecture items (geometry libraries, scripting language, formats) remain proposals marked pending in `specs/design/platform-architecture.md`.
+- Decided stack: C# / .NET 10, Avalonia 12, scripts in C# via Roslyn; CAD viewport is Avalonia custom drawing, only the simulator view uses OpenGL. Details and still-open items: `specs/platform/architecture.md`.
 
 ## Project Map
 
-- `specs/specs.md`: on-demand index of Design, Implemented, and Decisions (not injected).
-- `specs/design/`: functional specifications by module (product, ui, document, cad, cam, gcode, io, config, utilities, acceptance, platform).
-- `specs/implemented/`: delivered behavior by module; `specs/decisions/`: decision records.
+- `specs/specs.md`: on-demand index of all specifications (not injected).
+- `specs/<module>/<subject>.md`: one living specification per subject (modules: acceptance, cad, cam, config, document, gcode, io, platform, product, ui, utilities); delivered and planned requirements in one document, marks show intent vs reality.
 - `src/CutSense.Core` (logic, no UI), `src/CutSense.App` (Avalonia UI: three stages Design / Machining / Preview & Export, stage bar with customizable toolbox, Project and Properties panels, shared gcode preview, Dark/Warm/Cool theme tokens, Ctrl+K command search), `src/CutSense.Cli`, `tests/CutSense.Tests`, `publish.sh` (packaging).
-- `active_task.md`, `plan.md`: working context for the current multi-session task, including the source coverage matrix.
-

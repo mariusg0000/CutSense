@@ -473,6 +473,8 @@ public class GcodeOutputTests
     private static Drawing Plate()
     {
         var d = new Drawing("plate") { Units = Units.Inch };
+        // plate outline: 5 x 2.375 rectangle centred on the origin (as Center (Extents) leaves it)
+        d.AddEntity(new RectangleEntity { LowerLeft = new Point3(-2.5, -1.1875, 0), Width = 5, Height = 2.375 });
         var big = d.AddEntity(new CircleEntity { Center = Point3.Origin, Diameter = 1.5 });
         var small = d.AddEntity(new CircleEntity { Center = Point3.Origin, Diameter = 0.5 });
         var points = new PointListEntity();
@@ -506,6 +508,14 @@ public class GcodeOutputTests
     public void Scenario1_PlateProducesOneCleanFile()
     {
         var d = Plate();
+        // geometry (acceptance-scenarios.md scenario 1): rectangle 5 x 2.375 centred on the origin,
+        // circles of diameter 1.5 and 0.5 centred on the origin
+        var rect = d.AllEntities.OfType<RectangleEntity>().Single();
+        Assert.Equal((5.0, 2.375), (rect.Width, rect.Height));
+        var box = rect.Extents();
+        Assert.Equal((-2.5, -1.1875, 2.5, 1.1875), (box.Min.X, box.Min.Y, box.Max.X, box.Max.Y));
+        Assert.Equal(new[] { 1.5, 0.5 }, d.AllEntities.OfType<CircleEntity>().Select(c => c.Diameter).OrderByDescending(v => v).ToArray());
+        Assert.All(d.AllEntities.OfType<CircleEntity>(), c => Assert.Equal((0.0, 0.0), (c.Center.X, c.Center.Y)));
         var result = GcodeProducer.Produce(d, Libraries(), Now);
         var lines = result.Text.TrimEnd('\n').Split('\n');
         Assert.DoesNotContain(result.Warnings, w => w.StartsWith("Error:"));
@@ -521,6 +531,46 @@ public class GcodeOutputTests
         var levels = ZLevels(profile).Where(z => z < 0).ToList();
         Assert.Equal(23, levels.Count);
         Assert.Equal((-0.084, -0.51), (levels[0], levels[^1]));
+        // drill: spiral-milled CW holes; final-pass arc endpoints ride the cutter-radius circle
+        // ((hole diameter - tool diameter) / 2) around each hole centre, arcs posted with I/J, never R
+        var drillLines = lines.SkipWhile(l => l != "(Drill1)").Skip(1).ToList();
+        var centres = new[] { (0.928, 0.928), (0.928, -0.928), (-0.928, -0.928), (-0.928, 0.928) };
+        var radius = (0.1406 - 0.125) / 2;
+        double x = 0, y = 0, z = 0, zMin = 0;
+        var finalPass = new List<(double X, double Y)>();
+        var modal = 0; // helical arcs are split at half-turns; the second half is a modal G2 continuation
+        foreach (var line in drillLines)
+        {
+            if (line.StartsWith("G0")) modal = 0;
+            else if (line.StartsWith("G1")) modal = 1;
+            else if (line.StartsWith("G2")) modal = 2;
+            else if (line.StartsWith("G3")) modal = 3;
+            var hasCoord = false;
+            var hasZ = false;
+            foreach (var t in line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (t.Length > 1 && (t[0] == 'X' || t[0] == 'Y' || t[0] == 'Z')
+                    && double.TryParse(t[1..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v))
+                {
+                    hasCoord = true;
+                    if (t[0] == 'X') x = v; else if (t[0] == 'Y') y = v; else { z = v; hasZ = true; }
+                }
+            }
+            var isArc = (modal == 2 || modal == 3) && hasCoord;
+            if (isArc)
+            {
+                Assert.Equal(2, modal); // spiral mill is clockwise
+                Assert.Contains(" I", line);
+                Assert.Contains(" J", line);
+                Assert.DoesNotContain(" R", line);
+                if (Math.Abs(z + 0.51) < 0.0001) finalPass.Add((x, y));
+            }
+            if (modal >= 1 && hasZ) zMin = Math.Min(zMin, z);
+        }
+        Assert.DoesNotContain(drillLines, l => l.StartsWith("G3")); // spiral mill is clockwise
+        Assert.Equal(-0.51, zMin, 6);
+        foreach (var (cx, cy) in centres)
+            Assert.Contains(finalPass, p => Math.Abs(Math.Sqrt((p.X - cx) * (p.X - cx) + (p.Y - cy) * (p.Y - cy)) - radius) < 0.001);
         // deterministic
         Assert.Equal(result.Text, GcodeProducer.Produce(Plate(), Libraries(), Now).Text);
     }
