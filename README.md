@@ -6,23 +6,41 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey)]()
 
-**CutSense** is a desktop CAD/CAM application that turns 2D and 3D geometry into
+**CutSense** is a desktop CAD/CAM application that turns 2D geometry into
 CNC gcode. Draw or import a design, define machining operations (MOPs), inspect
 the generated toolpaths, simulate the cut, and export controller-ready gcode
 through a macro-based post processor.
 
-**CutSense is AI-first by design.** It was conceived from the outset to be
-operated by AI agents, with the human supervising in the GUI — not the other
-way round. The application exposes a built-in MCP server, and its tools are
-designed to be as AI-friendly as possible: structured references, paged reads,
-the same property and reference names in the tools as in the native file
-format, validation shared with the GUI, and every agent change applied as a
-single undoable step. The human stays in the loop where it matters — saving
+**CutSense is AI-driven by design.** It was conceived from the outset as a
+CAD/CAM application an AI agent operates, with the human supervising in the
+GUI — not the other way round. A built-in MCP server runs whenever the app
+runs (loopback only) and lets an external LLM agent edit the open document
+live, through the same commands and validation as the GUI. Every agent
+change is a single undoable step, and the human keeps the last word: saving
 and gcode output are never chosen or seen by the agent.
+
+The agent interface is engineered to be cheap to operate — low context usage
+is a design requirement, not an afterthought. Clients learn the workflow
+from the server `initialize` instructions, self-describing tool schemas and
+a `describe` discovery tool (property names, units, allowed values, defaults
+and ready-to-use examples), so no trial-and-error calls are needed to learn
+the API. Reads are paged and available at summary/medium/full detail, edit
+results report the affected bounding box and a capped summary instead of
+forcing a re-read, and entity references compress to ranges
+(`entity:1..1032`) in both directions — a 1,032-entity result no longer
+costs ~52 KB of `entity:N` lines. Agents can also generate geometry with a
+script and pass it as a JSON file instead of inlining hundreds of entities,
+see the drawing through an offscreen annotated screenshot (own camera,
+coordinates, scale bar, entity IDs) or `render_svg` for text-only clients,
+and check lengths, areas and MOP readiness with `measure`/`validate` — all
+without burning context on toolpath logs or gcode text, which the agent
+never receives.
 
 CutSense is an independent CAD/CAM implementation, with its own native
 `.cts` document format, its own UI, and specifications written in its own
 wording.
+
+![CutSense Design stage showing an A3 drawing sheet with a flange plate, dimensions and title block](images/cutsense-a3-demo.png)
 
 ## Highlights
 
@@ -30,32 +48,33 @@ wording.
   point lists, groups, transforms, arrays, offsets, booleans, and fillets.
 - **2.5D machining** — Profile, Pocket, Drill, Engrave, and V-Carve (Simple and
   Advanced, with inlay support), with lead-in/out moves and holding tabs.
-- **3D machining** — surfaces and meshes, bitmap-to-heightmap, and a 3D Profile
-  operation (waterline and scanline, roughing/finishing, back face, mold,
-  boundaries and clip area).
 - **Toolpath preview and material-removal simulator** — inspect toolpaths in
-  the 3D view, then play back a 2.5D heightmap simulation generated from the
-  gcode itself.
+  the simulator view, then play back a 2.5D heightmap simulation generated from
+  the gcode itself.
 - **Macro-based post processor** — sections, options, number formatting, line
   numbering, and rotary (4th-axis) wrapping produce deterministic gcode:
   regenerating the same drawing yields byte-identical output apart from date
   macros.
 - **Libraries and presets** — tool and preset libraries in a system folder;
   MOP parameters resolve through *own value > preset > auto > schema default*.
-- **Import / export** — DXF, STL, 3DS, RAW, STEP, Gerber/Excellon, gcode
+- **Import / export** — DXF, STL, RAW, STEP, Gerber/Excellon, gcode
   (NC File back-plotting), STL and DXF export, and PDF printing.
 - **Extensibility** — C# scripting entities via Roslyn, menu-command plugins
   from .NET assemblies, and optional nesting (grid, iso-grid, manual,
   point-list).
-- **AI-first agent interface** — a built-in, loopback-only MCP server (always
-  on while the app runs; 127.0.0.1 only) lets an external LLM agent work on
-  the open document live through 22 dedicated CAD and CAM tools (see [MCP
-  server](#mcp-server)). The tools use the native file's JSON names and
-  references, run through the same commands and validation as the GUI, and
-  each change is one undoable agent step (toolpath generation, posting and
-  library management excepted). The agent never sees or writes gcode text —
-  `post` returns only the output path, line count, warnings and metrics, and a
-  human confirms save paths.
+- **AI-driven agent interface** — a built-in, loopback-only MCP server
+  (always on while the app runs; 127.0.0.1 only) lets an external LLM agent
+  work on the open document live through 22 dedicated CAD and CAM tools
+  (see [MCP server](#mcp-server)). The tools are optimized for low context
+  usage: server instructions and a `describe` tool teach the API without
+  trial calls, reads are paged with selectable detail, references compress
+  to ranges, bulk geometry can be passed as a JSON file, and an offscreen
+  annotated screenshot / `render_svg` lets the agent see the drawing. Tools
+  use the native file's JSON names and references, run through the same
+  commands and validation as the GUI, and each change is one undoable agent
+  step (toolpath generation, posting and library management excepted). The
+  agent never sees or writes gcode text — `post` returns only the output
+  path, line count, warnings and metrics, and a human confirms save paths.
 - **Headless CLI** — generate gcode from a saved drawing without the UI, for
   batch posting and tests.
 
@@ -89,6 +108,16 @@ Tools (22):
   output file and returns only path, line count, warnings and metrics — never
   gcode text; for an unsaved document a human confirms the save path),
   `show` (selects entities in the GUI and zooms to them), `undo_agent_step`.
+
+The read tools are deliberately context-frugal: `list_entities` is paged
+with summary/medium/full detail, per-entity detail in `measure` and
+mutation results is capped at 20, `render_svg` refuses more than 1000
+visible entities rather than flooding the client, and every reference list
+compresses consecutive IDs to `entity:A..B` ranges that all tools also
+accept as input. Writes forgive the forms agents naturally generalize —
+`[x,y]` points, any spelling of property names — and errors pinpoint the
+offending entity and the expected form, so a correction usually takes one
+round trip.
 
 ## Workflow
 
@@ -175,7 +204,7 @@ Design rules worth noting:
 - **Robust 2D geometry.** Polygon offsetting and booleans use Clipper2 rather
   than a hand-rolled kernel; the V-Carve skeleton (medial axis) is an own
   implementation in Core.
-- **AI-first, human second.** The UI-free session layer is the shared
+- **AI-driven, human-supervised.** The UI-free session layer is the shared
   contract: the GUI, the headless CLI, the test suite and the MCP tools all
   drive the same commands. Further development is steered the same way —
   new capabilities are designed as agent-operable tools first, with the GUI
@@ -188,8 +217,8 @@ living document per subject across CAD, CAM, gcode, IO, UI, platform, and more.
 Marks show intent vs. reality: `[X]` implemented, `[~]` partial, `[ ]` planned,
 `[P]` postponed. Current code is the authority where specs lag it.
 
-Delivery is phased: **P1** (2D core and 2.5D machining), **P2** (surfaces,
-bitmaps, 3D Profile, STEP/Gerber, printing, speeds & feeds), and **P3**
+Delivery is phased: **P1** (2D core and 2.5D machining), **P2** (bitmaps,
+STEP/Gerber, printing, speeds & feeds), and **P3**
 (extensions such as the experimental lathe operation, nesting, rotary wrapping,
 NC File back-plotting, scripting, plugins, and the simulator).
 
