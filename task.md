@@ -17,7 +17,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Server `instructions` written last, when all tools exist; text given verbatim in task 11.
 
 ## Tasks
-### [ ] 1. Protocol: isError and tool annotations
+### [X] 1. Protocol: isError and tool annotations — isError only error/blocked; title + annotations per tool
 - Scope: `src/CutSense.Core/Agent/McpServer.cs`, `AgentSession.cs` (`AgentTool`), registrations in `ReadTools.cs`, `CadTools.cs`, `CamTools.cs`, `src/CutSense.App/MainWindow.Agent.cs` (screenshot), tests `tests/CutSense.Tests/AgentSessionTests.cs` (or new `McpServerTests.cs`).
 - `isError`: true only for result kind `error` or `blocked`.
 - `AgentTool` carries MCP annotations; `tools/list` emits `title` and `annotations {title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint:false}`.

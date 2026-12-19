@@ -25,18 +25,19 @@ public static class ReadTools
     public static void Register(AgentSession session)
     {
         session.Register(Read("get_document", "Overview of the open document: units, layers, groups, parts with their MOPs, active layer and part, selection, open documents.",
-            Schema(), GetDocument));
+            Schema(), GetDocument, "Get document overview"));
         session.Register(Read("list_entities", "Lists entities, paged. scope: document (default), layer:N, group:N, part:N, mop:N or entity:N. " +
             "filters: {type, layer, group, visible, bbox [minX,minY,maxX,maxY], ids}. detail: summary, medium or full (long geometry is truncated; get_object returns it whole).",
-            Schema(("scope", "string"), ("filters", "object"), ("detail", "string"), ("page", "integer"), ("page_size", "integer")), ListEntities));
+            Schema(("scope", "string"), ("filters", "object"), ("detail", "string"), ("page", "integer"), ("page_size", "integer")), ListEntities, "List entities"));
         session.Register(Read("get_object", "One object by reference (entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, preset_library:Name, preset:Lib/Name) at detail summary, medium or full.",
-            Schema(("ref", "string"), ("detail", "string")), GetObject));
+            Schema(("ref", "string"), ("detail", "string")), GetObject, "Get object"));
         session.Register(Read("list_library", "Tool and preset libraries. kind: tool or preset. Without library: the libraries with item counts; with library: its items at detail summary or full.",
-            Schema(("kind", "string"), ("library", "string"), ("detail", "string")), ListLibrary));
+            Schema(("kind", "string"), ("library", "string"), ("detail", "string")), ListLibrary, "List library"));
     }
 
-    public static AgentTool Read(string name, string description, JsonObject schema, Func<Workspace, JsonObject, JsonObject> run) =>
-        new(name, description, schema, (ctx, args) => Task.FromResult(run(ctx.Workspace, args)));
+    // WHAT: A read-only tool (readOnlyHint true, destructiveHint false, idempotentHint true); `title` is its MCP title.
+    public static AgentTool Read(string name, string description, JsonObject schema, Func<Workspace, JsonObject, JsonObject> run, string title = "") =>
+        new(name, description, schema, (ctx, args) => Task.FromResult(run(ctx.Workspace, args)), title, true, false, true);
 
     public static JsonObject Schema(params (string Name, string Type)[] props)
     {

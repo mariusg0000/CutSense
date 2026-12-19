@@ -17,17 +17,21 @@ public delegate Task<JsonNode> UiInvoker(Func<Task<JsonNode>> work);
 /// <summary>One finished call for the Agent panel; Previous holds the values a change overwrote (library edits are not undoable).</summary>
 public sealed record AgentCall(DateTime Time, string Tool, string Kind, string Arguments, string? Previous);
 
-/// <summary>A tool handler returns the fields of its result; the session adds `kind`.</summary>
-public sealed record AgentTool(string Name, string Description, JsonObject InputSchema, Func<ToolContext, JsonObject, Task<JsonObject>> Run)
+/// <summary>A tool handler returns the fields of its result; the session adds `kind`. Title, ReadOnly, Destructive and
+/// Idempotent are the MCP tool annotations emitted by tools/list; the defaults keep test fakes concise, production
+/// registrations set them explicitly, and tools/list falls back to Name when Title is empty.</summary>
+public sealed record AgentTool(string Name, string Description, JsonObject InputSchema, Func<ToolContext, JsonObject, Task<JsonObject>> Run,
+    string Title = "", bool ReadOnly = false, bool Destructive = false, bool Idempotent = false)
 {
     /// <summary>A tool that runs entirely inside one Apply.</summary>
-    public static AgentTool Sync(string name, string description, JsonObject schema, Func<ToolContext, JsonObject, JsonObject> run) =>
+    public static AgentTool Sync(string name, string description, JsonObject schema, Func<ToolContext, JsonObject, JsonObject> run,
+        string title = "", bool readOnly = false, bool destructive = false, bool idempotent = false) =>
         new(name, description, schema, (ctx, args) =>
         {
             JsonObject? result = null;
             ctx.Apply(() => result = run(ctx, args));
             return Task.FromResult(result!);
-        });
+        }, title, readOnly, destructive, idempotent);
 }
 
 public sealed class ToolContext
@@ -97,7 +101,16 @@ public sealed class AgentSession
             var props = schema["properties"] as JsonObject ?? new JsonObject();
             props["document_id"] = new JsonObject { ["type"] = "string", ["description"] = "Document to act on; default the active document." };
             schema["properties"] = props;
-            list.Add(new JsonObject { ["name"] = t.Name, ["description"] = t.Description, ["inputSchema"] = schema });
+            var title = string.IsNullOrWhiteSpace(t.Title) ? t.Name : t.Title;
+            list.Add(new JsonObject
+            {
+                ["name"] = t.Name, ["title"] = title, ["description"] = t.Description, ["inputSchema"] = schema,
+                ["annotations"] = new JsonObject
+                {
+                    ["title"] = title, ["readOnlyHint"] = t.ReadOnly, ["destructiveHint"] = t.Destructive,
+                    ["idempotentHint"] = t.Idempotent, ["openWorldHint"] = false,
+                },
+            });
         }
         return list;
     }

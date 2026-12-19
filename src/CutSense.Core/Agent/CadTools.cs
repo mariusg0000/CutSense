@@ -24,31 +24,31 @@ public static class CadTools
             "Adds entities to a layer (default: the active layer) in one step. entities: objects in the file format, e.g. " +
             "{\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, " +
             "{\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]} (points are [x,y,z,bulge]), Line (points [x,y,z]), Arc, Text, Region, Spline, Point list. Script entities are not allowed.",
-            ReadTools.Schema(("entities", "array"), ("layer", "string")), CreateEntities));
+            ReadTools.Schema(("entities", "array"), ("layer", "string")), CreateEntities, "Create entities", false, false, false));
         session.Register(AgentTool.Sync("set_properties",
             "Sets properties with the property grid's setter and validation. ref: entity:N, layer:N, group:N, part:N, mop:N, machining, document, " +
             "tool:Lib/Index, preset:Lib/Name, tool_library:Name, preset_library:Name (a string or an array of them). properties: {name: value}; names as in the grid, spaces ignored " +
             "(\"LineWidth\", \"Cut Depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to inherited (preset, auto or schema value). " +
             "Gcode text properties and scripts are blocked. The result lists the previous values.",
-            ReadTools.Schema(("ref", "string"), ("properties", "object")), SetProperties));
+            ReadTools.Schema(("ref", "string"), ("properties", "object")), SetProperties, "Set properties", false, true, true));
         session.Register(AgentTool.Sync("edit_entities",
             "Runs an edit command on entities (ids: entity IDs). op and params: move{dx,dy,dz}; rotate{center,degrees,axis}; resize{sx,sy,sz} about the lower corner; " +
             "mirror{a,b} (adds a copy); align{x,y,z: {point:none|min|center|max, target}}; center{of_points}; array{count,offset,scale}; polar_array{center,count,angles}; " +
             "explode; join{tolerance}; offset{distance}; open_offset{distance}; union; subtract (first minus the rest); intersect; trim{cutters:[ids],delete_inside}; fillet{radius}; " +
             "intersection_points; break_at_intersections; break_at_points; to_polylines; to_region; reverse; clean; arc_fit{tolerance}; set_start_point{point}; remove_overlaps; " +
             "apply_transform; divide{count}; step_around{distance}; fill{step,offset_rows}; centers. Points are [x,y,z]. Result: created and removed entity IDs.",
-            ReadTools.Schema(("op", "string"), ("ids", "array"), ("params", "object")), EditEntities));
+            ReadTools.Schema(("op", "string"), ("ids", "array"), ("params", "object")), EditEntities, "Edit entities", false, true, false));
         session.Register(AgentTool.Sync("organize",
             "Layers, groups, parts. op: create_layer{name}; set_active_layer{layer}; move_to_layer{ids,layer}; group{ids}; ungroup{ids}; create_part; set_active_part{part}; " +
             "move_mop{mop,part,index}; rename{ref,name}. References as in get_object; ids are entity IDs.",
-            ReadTools.Schema(("op", "string"), ("params", "object")), Organize));
+            ReadTools.Schema(("op", "string"), ("params", "object")), Organize, "Organize document", false, true, false));
         session.Register(AgentTool.Sync("delete",
             "Deletes objects by reference: entity:N, layer:N, part:N, mop:N (an array). The last layer cannot be deleted.",
-            ReadTools.Schema(("refs", "array")), Delete));
+            ReadTools.Schema(("refs", "array")), Delete, "Delete objects", false, true, false));
         session.Register(AgentTool.Sync("import_file",
             "Adds the content of a file to the open document: .dxf (entities go to the active layer), meshes (.stl .3ds .raw .step .stp), bitmaps (.png .jpg .bmp .gif), " +
             "or Gerber/drill files with format \"gerber\" (path may then be an array). Gcode files are not accepted.",
-            ReadTools.Schema(("path", "string"), ("format", "string")), ImportFile));
+            ReadTools.Schema(("path", "string"), ("format", "string")), ImportFile, "Import file", false, false, false));
         session.Register(new AgentTool("show", "Selects entities in the GUI and zooms to them. ids: entity IDs; omit to clear the selection.",
             ReadTools.Schema(("ids", "array")), (ctx, args) =>
             {
@@ -56,7 +56,7 @@ public static class CadTools
                 ctx.Workspace.Select(entities);
                 if (entities.Count > 0) zoom?.Invoke(entities);
                 return Task.FromResult(new JsonObject { ["selected"] = new JsonArray(entities.Select(e => (JsonNode)$"entity:{e.Id}").ToArray()) });
-            }));
+            }, "Show objects", false, false, true));
     }
 
     // ------------------------------------------------------------------ create_entities

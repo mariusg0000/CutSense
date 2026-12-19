@@ -4,7 +4,8 @@
 // local are refused with 403, so web pages cannot reach it.
 // HOW: HttpListener bound to 127.0.0.1 and localhost only; no sessions, no streaming, no batching
 // (none are needed for tools). Each tool result is the JSON text of the object the AgentSession returns;
-// `isError` is set for every kind except `ok`.
+// `isError` is true only for the `error` and `blocked` kinds (`ok`, `user_changes`, `document_changed`,
+// `busy`, `interrupted` and `not_saved` are not errors).
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -132,7 +133,7 @@ public sealed class McpServer : IDisposable
                 result.Remove("image_png");
                 content.Add(new JsonObject { ["type"] = "text", ["text"] = result.ToJsonString() });
                 if (image is not null) content.Add(new JsonObject { ["type"] = "image", ["data"] = image, ["mimeType"] = "image/png" });
-                return Reply(id, new JsonObject { ["content"] = content, ["isError"] = result["kind"]?.GetValue<string>() != "ok" });
+                return Reply(id, new JsonObject { ["content"] = content, ["isError"] = result["kind"]?.GetValue<string>() is "error" or "blocked" });
             default:
                 return Error(id, -32601, "Method not found");
         }

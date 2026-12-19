@@ -238,6 +238,61 @@ public class AgentSessionTests
         Assert.NotNull(tool["inputSchema"]!["properties"]!["document_id"]);
     }
 
+    [Theory]
+    [InlineData("ok", false)]
+    [InlineData("user_changes", false)]
+    [InlineData("document_changed", false)]
+    [InlineData("busy", false)]
+    [InlineData("interrupted", false)]
+    [InlineData("not_saved", false)]
+    [InlineData("error", true)]
+    [InlineData("blocked", true)]
+    public async Task Server_ToolsCallIsErrorOnlyForErrorAndBlocked(string kind, bool isError)
+    {
+        var (_, s, _) = Setup();
+        s.Register(new AgentTool("kind_tool", "Returns the kind from its argument.", new JsonObject(),
+            (_, args) => Task.FromResult(new JsonObject { ["kind"] = args["kind"]!.GetValue<string>() })));
+        var port = FreePort();
+        using var server = new McpServer(s, port);
+        server.Start();
+        var call = await Post(port, new { jsonrpc = "2.0", id = 1, method = "tools/call", @params = new { name = "kind_tool", arguments = new { kind } } });
+        Assert.Equal(isError, (bool)call.Body!["result"]!["isError"]!);
+    }
+
+    [Fact]
+    public async Task Server_ToolsListTitlesAndAnnotations()
+    {
+        var ws = new Workspace();
+        var s = new AgentSession(ws, work => work());
+        ReadTools.Register(s);
+        CadTools.Register(s);
+        CamTools.Register(s);
+        var port = FreePort();
+        using var server = new McpServer(s, port);
+        server.Start();
+        var list = await Post(port, new { jsonrpc = "2.0", id = 1, method = "tools/list" });
+        var tools = list.Body!["result"]!["tools"]!.AsArray().Select(t => t!.AsObject()).ToList();
+        Assert.Equal(17, tools.Count); // screenshot is registered only by the app (MainWindow.Agent)
+        foreach (var tool in tools)
+        {
+            var title = (string?)tool["title"];
+            Assert.False(string.IsNullOrWhiteSpace(title), tool.ToJsonString());
+            var annotations = tool["annotations"]!.AsObject();
+            Assert.Equal(title, (string?)annotations["title"]);
+            Assert.NotNull(annotations["readOnlyHint"]);
+            Assert.NotNull(annotations["destructiveHint"]);
+            Assert.NotNull(annotations["idempotentHint"]);
+            Assert.False((bool)annotations["openWorldHint"]!);
+        }
+        JsonObject Ann(string name) => tools.Single(t => (string?)t["name"] == name)["annotations"]!.AsObject();
+        Assert.True((bool)Ann("get_document")["readOnlyHint"]!);
+        Assert.False((bool)Ann("create_entities")["readOnlyHint"]!);
+        Assert.False((bool)Ann("create_entities")["destructiveHint"]!);
+        Assert.True((bool)Ann("delete")["destructiveHint"]!);
+        Assert.True((bool)Ann("set_properties")["idempotentHint"]!);
+        Assert.False((bool)Ann("edit_entities")["idempotentHint"]!);
+    }
+
     // ------------------------------------------------------------------ HTTP transport
 
     private static int FreePort()

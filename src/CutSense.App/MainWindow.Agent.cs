@@ -27,7 +27,7 @@ public partial class MainWindow
         CadTools.Register(_agent, entities => _view.ZoomTo(entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()))));
         CamTools.Register(_agent, ChooseSavePath);
         _agent.Register(ReadTools.Read("screenshot", "PNG of the live view. ids: entity IDs to frame; zoom: \"fit\" to frame the whole drawing, or a factor to zoom by. The view is a display setting, not the document.",
-            ReadTools.Schema(("ids", "array"), ("zoom", "string")), Screenshot));
+            ReadTools.Schema(("ids", "array"), ("zoom", "string")), Screenshot, "Take screenshot"));
         var server = new McpServer(_agent, _options.AgentServerPort);
         try
         {

@@ -25,23 +25,23 @@ public static class CamTools
         session.Register(AgentTool.Sync("create_mop",
             "Adds a machining operation to a Part (default: the active Part) from source entities. type: Profile, Pocket, Drill, Engrave, VCarve, Profile3D, Lathe " +
             "(NC File is not allowed). sources: entity IDs. preset: preset name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Number\":2}). Returns the mop reference.",
-            ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("preset", "string"), ("properties", "object")), CreateMop));
+            ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("preset", "string"), ("properties", "object")), CreateMop, "Create machining operation", false, false, false));
         session.Register(AgentTool.Sync("tabs",
             "Holding tabs of a Profile MOP. op: add{point} (manual tab at a point [x,y,z]), remove{point} (the nearest tab), clear, autocalc (automatic tabs).",
-            ReadTools.Schema(("op", "string"), ("mop", "string"), ("point", "array")), Tabs));
+            ReadTools.Schema(("op", "string"), ("mop", "string"), ("point", "array")), Tabs, "Edit tabs", false, true, false));
         session.Register(new AgentTool("generate_toolpaths",
             "Generates the toolpaths of one MOP or Part (ref: mop:N or part:N) or of all enabled MOPs, in the background; a user edit cancels it. " +
             "Returns per MOP the statistics line and the warnings and errors of this run.",
-            ReadTools.Schema(("ref", "string")), Generate));
+            ReadTools.Schema(("ref", "string")), Generate, "Generate toolpaths", false, false, true));
         session.Register(new AgentTool("post",
             "Produces the gcode of the drawing or of a Part and writes it to the output file; returns the path, the line count and the warnings, never the gcode. " +
             "An unsaved document first opens the Save dialog for the user; if cancelled the result kind is not_saved. The agent does not choose the path.",
-            ReadTools.Schema(("part", "string")), (ctx, args) => Post(ctx, args, chooseSavePath)));
+            ReadTools.Schema(("part", "string")), (ctx, args) => Post(ctx, args, chooseSavePath), "Post gcode", false, true, false));
         session.Register(AgentTool.Sync("manage_library",
             "Tool and preset libraries (not undoable; results return the previous content; the agent does not save libraries). op: create_library{kind:tool|preset,name}; " +
             "add_item{kind,library,name?(preset)}; duplicate{ref}; delete{ref}. ref: tool_library:Name, preset_library:Name, tool:Lib/Index, preset:Lib/Name. " +
             "Edit item values with set_properties.",
-            ReadTools.Schema(("op", "string"), ("params", "object")), ManageLibrary));
+            ReadTools.Schema(("op", "string"), ("params", "object")), ManageLibrary, "Manage library", false, true, false));
         session.Register(new AgentTool("undo_agent_step",
             "Undoes the last undo step if it is an agent step (named \"Agent: <tool>\"); a user step is never undone.",
             ReadTools.Schema(), (ctx, _) =>
@@ -51,7 +51,7 @@ public static class CamTools
                 if (name is null || !name.StartsWith("Agent: ", StringComparison.Ordinal)) throw new ArgumentException("The last undo step is not an agent step.");
                 ctx.Apply(ws.UndoLast);
                 return Task.FromResult(new JsonObject { ["undone"] = name });
-            }));
+            }, "Undo agent step", false, true, false));
     }
 
     // ------------------------------------------------------------------ create_mop, tabs
