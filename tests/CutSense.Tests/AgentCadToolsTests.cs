@@ -61,6 +61,13 @@ public class AgentCadToolsTests
 
     private static string[] Refs(JsonObject r, string key) => r[key]!.AsArray().Select(x => (string)x!).ToArray();
 
+    private static string TempJsonFile(string content)
+    {
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        File.WriteAllText(path, content);
+        return path;
+    }
+
     public static IEnumerable<object[]> Ops() => new[]
     {
         new object[] { "move", """{"dx":3,"dy":-2,"dz":0}""" },
@@ -326,6 +333,115 @@ public class AgentCadToolsTests
         var r = await Call(s, "create_entities", """{"entities":[{"center":[0,0,0],"diameter":10}]}""", "error");
         Assert.StartsWith("entities[0] (no type): ", (string?)r["message"]);
         Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task CreateEntities_FromPath_CreatesThree()
+    {
+        var path = TempJsonFile("""[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Line","points":[[0,0],[10,5]]},{"type":"Rectangle","lowerLeft":[0,0],"width":20,"height":10}]""");
+        try
+        {
+            var ws = new Workspace();
+            var r = await Call(Session(ws), "create_entities", JsonSerializer.Serialize(new { path }));
+            Assert.Equal(new[] { "entity:1..3" }, Refs(r, "created"));
+            Assert.Equal(6, r["bbox"]!.AsArray().Count);
+            Assert.Equal(3, (int)r["affected_count"]!);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CreateEntities_FromPath_BadPolylinePoint_CreatesNothing()
+    {
+        var path = TempJsonFile("""[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Circle","center":[20,0,0],"diameter":10},{"type":"Polyline","closed":true,"points":[[0,0,0,0,0],[10,0,0],[10,10,0]]}]""");
+        try
+        {
+            var ws = Doc();
+            var r = await Call(Session(ws), "create_entities", JsonSerializer.Serialize(new { path }), "error");
+            Assert.StartsWith("entities[2] (Polyline):", (string?)r["message"]);
+            Assert.Equal(3, ws.Drawing.AllEntities.Count());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CreateEntities_FromPath_ScriptIsBlockedAndCreatesNothing()
+    {
+        var path = TempJsonFile("""[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Script","script":"x"}]""");
+        try
+        {
+            var ws = Doc();
+            await Call(Session(ws), "create_entities", JsonSerializer.Serialize(new { path }), "blocked");
+            Assert.Equal(3, ws.Drawing.AllEntities.Count());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CreateEntities_FromPath_HonorsLayer()
+    {
+        var path = TempJsonFile("""[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Circle","center":[20,0,0],"diameter":10}]""");
+        try
+        {
+            var ws = Doc();
+            var top = ws.Drawing.AddLayer("Top");
+            await Call(Session(ws), "create_entities", JsonSerializer.Serialize(new { path, layer = $"layer:{top.Id}" }));
+            Assert.Equal(2, top.EntityCount);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CreateEntities_BothEntitiesAndPathAndNeither_AreErrors()
+    {
+        var path = TempJsonFile("[]");
+        try
+        {
+            var ws = Doc();
+            var s = Session(ws);
+            var both = await Call(s, "create_entities", JsonSerializer.Serialize(new { path, entities = Array.Empty<object>() }), "error");
+            Assert.Equal("Give exactly one of entities and path.", (string?)both["message"]);
+            var neither = await Call(s, "create_entities", "{}", "error");
+            Assert.Equal("Give exactly one of entities and path.", (string?)neither["message"]);
+            Assert.Equal(3, ws.Drawing.AllEntities.Count());
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CreateEntities_FromPath_MissingFileInvalidJsonAndRootObject()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        var missing = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        var r1 = await Call(s, "create_entities", JsonSerializer.Serialize(new { path = missing }), "error");
+        Assert.Equal($"No file {missing}.", (string?)r1["message"]);
+        var invalid = TempJsonFile("{not json");
+        try
+        {
+            var r2 = await Call(s, "create_entities", JsonSerializer.Serialize(new { path = invalid }), "error");
+            Assert.StartsWith($"Invalid JSON in {invalid}:", (string?)r2["message"]);
+        }
+        finally { File.Delete(invalid); }
+        var rootObject = TempJsonFile("""{"type":"Circle"}""");
+        try
+        {
+            var r3 = await Call(s, "create_entities", JsonSerializer.Serialize(new { path = rootObject }), "error");
+            Assert.Equal($"{rootObject} must contain a JSON array of entity objects.", (string?)r3["message"]);
+        }
+        finally { File.Delete(rootObject); }
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public void CreateEntities_Schema_PathIsStringAndEntitiesNotRequired()
+    {
+        var s = Session(new Workspace());
+        var tool = s.ListTools().Select(t => t!.AsObject()).Single(t => (string?)t["name"] == "create_entities");
+        var schema = tool["inputSchema"]!.AsObject();
+        var required = schema["required"]?.AsArray().Select(v => (string)v!).ToList() ?? new List<string>();
+        Assert.DoesNotContain("entities", required);
+        Assert.Equal("string", (string?)schema["properties"]!["path"]!["type"]);
     }
 
     [Fact]

@@ -14,12 +14,7 @@ User (Romanian): "implementeaza toate 3" — the three improvements proposed fro
 ## Tasks
 ### [X] 1. Compact entity reference lists — results write runs of >= 3 consecutive IDs as entity:A..B; every entity ID input accepts ranges
 
-### [ ] 2. create_entities from a JSON file (depends on 1)
-- Scope: `src/CutSense.Core/Agent/CadTools.cs` (`CreateEntities`, registration), `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`); tests `AgentCadToolsTests.cs`, `AgentSessionTests.cs`.
-- Parameter `path` (string): UTF-8 JSON file whose root is an array of entity objects, same format as `entities`. Exactly one of `entities` and `path`; both or neither → error. Missing file → `No file <path>.` (as import_file). Invalid JSON or non-array root → error naming the path. Per-entity errors keep the `entities[i] (type):` prefix; Script → blocked; nothing created on any error; `layer` works with path; result identical in shape to inline.
-- Instructions: workflow hint to write many generated entities to a JSON file and call create_entities{path} (verbatim text chosen in contract).
-- Acceptance: file with 3 entities → ok, 3 created, bbox; file with bad point at index 2 → error prefixed `entities[2] (...)`, nothing created; Script in file → blocked; both entities and path → error; neither → error; nonexistent path → `No file`; invalid JSON → error with path; root object → error; schema: `entities` no longer required, `path` described.
-- Specs: agent-mcp.md "CAD tools", "Server instructions".
+### [X] 2. create_entities from a JSON file — `path` (UTF-8 JSON array) as alternative to inline `entities`, same validation and result
 
 ### [ ] 3. Per-character font fallback for Text
 - Scope: `src/CutSense.Core/Model/TextOutline.cs` (`Convert`, typeface resolution); tests in the existing text outline tests file (worker locates) or new `tests/CutSense.Tests/TextOutlineTests.cs`.

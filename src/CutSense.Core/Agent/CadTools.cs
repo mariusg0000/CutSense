@@ -7,6 +7,8 @@
 // row; AgentPolicy.PropertyNameAliases covers the few get_object keys that still differ. Writes to the
 // blocked properties, script entities and gcode files are rejected as `blocked` before anything changes.
 // Results list the entity IDs that appeared or disappeared, so the agent need not re-read the document.
+using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CutSense.Core.Geometry;
 using CutSense.Core.Io;
@@ -38,9 +40,10 @@ public static class CadTools
     public static void Register(AgentSession session, Action<IReadOnlyList<Entity>>? zoom = null)
     {
         session.Register(AgentTool.Sync("create_entities",
-            "Adds entities to a layer in one undo step. Returns created and removed entity references; created lists the new entities in input order (created[i] is entities[i]).",
+            "Adds entities, given inline or in a JSON file, to a layer in one undo step. Returns created and removed entity references; created lists the new entities in input order (created[i] is entities[i]).",
             ReadTools.Schema(
-                ReadTools.P("entities", "array", "Entity objects in the file format, e.g. {\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, {\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]}; Line, Arc, Text, Region, Spline and Point entities likewise. Points are [x,y] or [x,y,z] (z defaults to 0); Polyline and Region points may add a bulge: [x,y,z,bulge] (default 0). Script entities are not allowed.", items: ReadTools.ItemSchema("object"), required: true),
+                ReadTools.P("entities", "array", "Entity objects in the file format, e.g. {\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, {\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]}; Line, Arc, Text, Region, Spline and Point entities likewise. Points are [x,y] or [x,y,z] (z defaults to 0); Polyline and Region points may add a bulge: [x,y,z,bulge] (default 0). Script entities are not allowed. Give exactly one of entities and path.", items: ReadTools.ItemSchema("object")),
+                ReadTools.P("path", "string", "UTF-8 JSON file whose root is an array of entity objects in the entities format; use it for many generated entities. Give exactly one of entities and path."),
                 ReadTools.P("layer", "string", "Target layer reference layer:N; default the active layer.")), CreateEntities, "Create entities", false, false, false));
         session.Register(AgentTool.Sync("set_properties",
             "Sets named properties on one or more objects with the property grid's setter and validation, in one undo step. Returns the changed properties with their previous values. Gcode text properties and scripts are blocked.",
@@ -81,7 +84,20 @@ public static class CadTools
     private static JsonObject CreateEntities(ToolContext ctx, JsonObject args)
     {
         var ws = ctx.Workspace;
-        var items = args["entities"] as JsonArray ?? throw new ArgumentException("entities is required.");
+        // WHAT: Exactly one source: inline entities or a JSON file in path; the file's array then goes
+        // through the same per-entity loop below, so parsing, validation and atomicity are identical.
+        if ((args["entities"] is not null) == (args["path"] is not null))
+            throw new ArgumentException("Give exactly one of entities and path.");
+        JsonArray items;
+        if (args["path"]?.GetValue<string>() is { } path)
+        {
+            if (!File.Exists(path)) throw new ArgumentException($"No file {path}.");
+            JsonNode? parsed;
+            try { parsed = JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8)); }
+            catch (JsonException e) { throw new ArgumentException($"Invalid JSON in {path}: {e.Message}"); }
+            items = parsed as JsonArray ?? throw new ArgumentException($"{path} must contain a JSON array of entity objects.");
+        }
+        else items = args["entities"] as JsonArray ?? throw new ArgumentException("entities must be an array.");
         var cs = new ChangeSet();
         if (args["layer"]?.GetValue<string>() is { } layer) cs.Layer = (Layer)Node(ws, layer);
         // WHAT: Every entity is parsed into the change set before anything is applied, so one bad entity
