@@ -9,3 +9,6 @@ obj/
 TestResults/
 *.log
 dist/
+
+# Local agent instructions (not part of the published sources)
+CLAUDE.md
