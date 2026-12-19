@@ -26,6 +26,7 @@ public partial class MainWindow
         ReadTools.Register(_agent);
         CadTools.Register(_agent, entities => _view.ZoomTo(entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()))));
         CamTools.Register(_agent, ChooseSavePath);
+        DescribeTool.Register(_agent);
         _agent.Register(ReadTools.Read("screenshot", "PNG of the live view (a display setting, not the document). Returns width, height and the base64 image_png.",
             ReadTools.Schema(
                 ReadTools.P("ids", "array", "Entity IDs to frame (the view zooms to them); omit to use zoom or the current view.", items: ReadTools.ItemSchema("integer")),

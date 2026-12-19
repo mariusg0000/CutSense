@@ -65,15 +65,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 
 ### [X] 5b. MOP reference keys round trip — set_properties accepts get_object forms of MOP sources, source_groups, tool
 
-### [ ] 6. describe tool (depends on 5)
-- Scope: new `src/CutSense.Core/Agent/DescribeTool.cs` (or in ReadTools), registration, tests.
-- describe{ref}: rows from PropertyRows.For / LibraryRows.For: name, category, kind, unit, choices, value, own/inherited and inherited value (MOP: origin as in get_object), read_only, blocked (AgentPolicy), active (row shown), help (row description).
-- describe{entity_type}: file-format JSON example of a default instance (DrawingFile.EntityToJson), field list, writable properties after creation; creatable types only (no Script).
-- describe{mop_type}: applicable properties (MopSchema.Applies) with default, kind, unit, choices, help (MopHelp); NcFile excluded.
-- describe{} : lists entity types and MOP types.
-- Read-only annotations; rich schema (task 3).
-- Acceptance: describe{entity_type:"Arc"} example passes create_entities unchanged; describe{mop_type:"Pocket"} contains TargetDepth with default and help; describe{ref:"mop:N"} marks CustomMopHeader blocked; describe{ref} names accepted by set_properties.
-- Specs: agent-mcp.md "Read tools".
+### [X] 6. describe tool — describe{ref|entity_type|mop_type|} with rows, kinds, units, choices, defaults, help, blocked
 
 ### [ ] 7. measure and validate tools (depends on 6)
 - Scope: new tools in Core Agent folder; tests.

@@ -22,7 +22,7 @@ public static class PropertyRows
         Entity e => EntityRows(ws, e),
         Machining m => MachiningRows(ws, m),
         Part p => PartRows(ws, p),
-        Mop m => MopRows(ws, m),
+        Mop m => MopRows(ws, m, ws.Drawing.Machining.PartOf(m)),
         _ => new List<PropertyRow>(),
     };
 
@@ -373,10 +373,19 @@ public static class PropertyRows
     private static int SectionRank(string section) =>
         section switch { "Feeds and speeds" => 98, "More" => 99, _ => Array.IndexOf(SectionOrder, section) is var i and >= 0 ? i : 50 };
 
-    private static List<PropertyRow> MopRows(Workspace ws, Mop mop)
+    /// <summary>Grid row label of a MOP schema property: "ToolNumber" is shown as "Tool", the flat clearing tool spelled out.</summary>
+    internal static string MopRowLabel(string defName) => defName switch
     {
-        var machining = ws.Drawing.Machining;
-        var part = machining.PartOf(mop);
+        MopProp.ToolNumber => "Tool",
+        MopProp.FlatClearingTool => "Flat Clearing Tool",
+        _ => Spaced(defName),
+    };
+
+    // WHAT: MOP rows for `mop` in `part`; a null part (MOP outside every part) gets only the header rows.
+    // Callers describing a MOP type pass any part without adding the MOP to it, so building rows never
+    // touches the document collections.
+    internal static List<PropertyRow> MopRows(Workspace ws, Mop mop, Part? part)
+    {
         var rows = new List<PropertyRow>
         {
             Str(ws, "General", "Name", "Name of the MOP; it appears in the tree and in gcode comments.", () => mop.Name, v => mop.Name = v, section: "Header"),
@@ -395,8 +404,8 @@ public static class PropertyRows
         var library = ws.ToolsFor(ctx);
         foreach (var def in MopSchema.For(mop.Type))
         {
-            if (def.Name == MopProp.ToolNumber) rows.Add(ToolRow(ws, mop, ctx, def, library, "Tool"));
-            else if (def.Name == MopProp.FlatClearingTool) rows.Add(ToolRow(ws, mop, ctx, def, library, "Flat Clearing Tool"));
+            if (def.Name == MopProp.ToolNumber || def.Name == MopProp.FlatClearingTool)
+                rows.Add(ToolRow(ws, mop, ctx, def, library, MopRowLabel(def.Name)));
             else rows.Add(MopPropertyRow(ws, mop, ctx, def));
         }
         rows.Add(new PropertyRow
@@ -456,7 +465,7 @@ public static class PropertyRows
             _ when choices.Length > 0 => choices.Length <= 3 ? RowKind.Segmented : RowKind.Choice,
             _ => RowKind.MultiLine,
         };
-        var label = Spaced(name);
+        var label = MopRowLabel(name);
         var adv = AdvancedMop.Contains(name);
         return new PropertyRow
         {

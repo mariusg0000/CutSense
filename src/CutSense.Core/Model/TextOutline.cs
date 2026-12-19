@@ -7,6 +7,7 @@
 // of each line; vertical Bottom puts the last baseline at Location, Top the ascent of the first line,
 // Center the middle of the block. Quadratic, conic and cubic segments are flattened to `tolerance`
 // (drawing units); contours keep the font's orientation, so holes are recognised by containment.
+using System.Collections.Concurrent;
 using CutSense.Core.Geometry;
 using SkiaSharp;
 
@@ -15,7 +16,9 @@ namespace CutSense.Core.Model;
 public static class TextOutline
 {
     private const float Em = 1000f;
-    private static readonly Dictionary<(string, bool, bool), SKTypeface> Typefaces = new();
+    // Concurrent: toolpath generation runs off the UI thread (Task.Run in CamTools.Generate) and can
+    // resolve text outlines while the UI thread computes extents; tests run test classes in parallel.
+    private static readonly ConcurrentDictionary<(string, bool, bool), SKTypeface> Typefaces = new();
 
     /// <summary>Family used by text entities without a font (option Default Font Family).</summary>
     public static string DefaultFont { get; set; } = "";

@@ -386,9 +386,9 @@ public static class ReadTools
     }
 
     /// <summary>"Own" / "Auto" / "Schema" stay; a preset source such as "Preset:Name" becomes "preset Name".</summary>
-    private static string Origin(string source) => source.StartsWith("Preset:", StringComparison.Ordinal) ? "preset " + source[7..] : source;
+    internal static string Origin(string source) => source.StartsWith("Preset:", StringComparison.Ordinal) ? "preset " + source[7..] : source;
 
-    private static JsonNode? Value(object v) => v switch
+    internal static JsonNode? Value(object v) => v switch
     {
         double x => x,
         bool b => b,
