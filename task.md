@@ -63,12 +63,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: move {dx:5} of a 10×10 rectangle at origin → bbox [5,0,0,15,10,0]; rename returns new name; get_document of fixture: extents, counts per type, dirty false after save/true after edit, file_path.
 - Specs: agent-mcp.md "Read tools", "CAD tools".
 
-### [ ] 5b. MOP reference keys round trip (depends on 5)
-- Scope: `CadTools.cs` (`SetProperties` value conversion for MOP rows), tests `AgentCadToolsTests.cs` (round-trip test: remove skip of sources/source_groups/tool).
-- Reason: task 2 left MOP `sources`, `source_groups`, `tool` not round-trippable (get_object returns refs entity:N, group:N, tool:Library/Index; setters take plain ids / tool number). Global rule: in-scope limitation must be fixed.
-- set_properties on MOP accepts the get_object forms: sources [entity:N or N], source_groups [group:N or N], tool "tool:Library/Index" (library must be the MOP's tool library for its units, else error) or number. Plain forms keep working.
-- Acceptance: round-trip test covers all MOP keys incl. sources, source_groups, tool; `{"tool":"tool:Other/1"}` with wrong library → error naming the expected library.
-- Specs: agent-mcp.md "Tolerant property names" (remove the exception).
+### [X] 5b. MOP reference keys round trip — set_properties accepts get_object forms of MOP sources, source_groups, tool
 
 ### [ ] 6. describe tool (depends on 5)
 - Scope: new `src/CutSense.Core/Agent/DescribeTool.cs` (or in ReadTools), registration, tests.

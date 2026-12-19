@@ -30,6 +30,8 @@ public static class AgentPolicy
         ["origin"] = "Machining Origin",
         ["units"] = "Drawing Units",
         ["source"] = "Source File",
+        ["sources"] = "Primitive IDs",
+        ["sourcegroups"] = "Group IDs",
         ["toolnumber"] = "Tool",
     };
 }

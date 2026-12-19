@@ -46,7 +46,7 @@ public static class CadTools
             "Sets named properties on one or more objects with the property grid's setter and validation, in one undo step. Returns the changed properties with their previous values. Gcode text properties and scripts are blocked.",
             ReadTools.Schema(
                 ReadTools.P("ref", ReadTools.Types("string", "array"), "Object reference or array of references: entity:N, layer:N, group:N, part:N, mop:N, machining, document, tool:Lib/Index, preset:Lib/Name, tool_library:Name or preset_library:Name.", items: ReadTools.ItemSchema("string"), required: true),
-                ReadTools.P("properties", "object", "Properties {name: value}; names as in the grid or as get_object returns them, matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its inherited value (preset, auto or schema).", required: true)), SetProperties, "Set properties", false, true, true));
+                ReadTools.P("properties", "object", "Properties {name: value}; names as in the grid or as get_object returns them, matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its inherited value (preset, auto or schema). On a MOP, sources/source_groups also accept entity:N/group:N refs or plain ids, and tool accepts tool:Library/Index or a number.", required: true)), SetProperties, "Set properties", false, true, true));
         session.Register(AgentTool.Sync("edit_entities",
             "Runs one edit command on entities in a single undo step. Returns created and removed entity references.",
             ReadTools.Schema(
@@ -127,7 +127,7 @@ public static class CadTools
                 var row = FindRow(rows, key) ?? throw new ArgumentException(UnknownProperty(r, key, rows));
                 if (row.IsReadonly) throw new ArgumentException($"Property {key} of {r} is read-only.");
                 if (value is null && row.Reset is null) throw new ArgumentException($"Property {key} of {r} has no default to return to.");
-                plan.Add((r, key, row, value));
+                plan.Add((r, key, row, ConvertMopValue(ws, node, row, value)));
             }
         }
         var changed = new JsonArray();
@@ -142,6 +142,37 @@ public static class CadTools
         if (written.Count > 0)
             AddAffected(result, ws, written.Select(x => ws.Drawing.FindEntity(x.Id)).OfType<Entity>());
         return result;
+    }
+
+    /// <summary>Converts a MOP reference value (entity:N, group:N, tool:Library/Index) to the plain form its grid row takes; other values unchanged.</summary>
+    private static JsonNode? ConvertMopValue(Workspace ws, object node, PropertyRow row, JsonNode? value)
+    {
+        if (value is null || node is not Mop mop) return value;
+        if (row.Name is "Primitive IDs" or "Group IDs")
+        {
+            var kind = row.Name == "Primitive IDs" ? "entity" : "group";
+            if (value is JsonArray a)
+                return new JsonArray(a.Select(x => (JsonNode)JsonValue.Create(ReadTools.RefId(x!, kind).ToString())).ToArray());
+            if (value is JsonValue v && v.TryGetValue<string>(out var s) && s.Contains(':'))
+                return JsonValue.Create(ReadTools.RefId(value, kind).ToString());
+            return value;
+        }
+        if (row.Name is "Tool" or "Flat Clearing Tool" && value is JsonValue tv && tv.TryGetValue<string>(out var text))
+        {
+            var (kind, _, name) = ReadTools.SplitName(text);
+            if (kind == "tool")
+            {
+                var slash = name.LastIndexOf('/');
+                var library = slash >= 0 ? name[..slash] : name;
+                var index = slash >= 0 ? name[(slash + 1)..] : "";
+                var part = ws.Drawing.Machining.PartOf(mop)!;
+                var expected = ws.ContextFor(part, mop).ToolLibraryName(ws.Drawing.Units);
+                if (library != expected) throw new ArgumentException($"Tool library of mop:{mop.Id} is '{expected}', got '{library}'.");
+                if (index.Length == 0) throw new ArgumentException($"Tool reference '{text}' has no tool index.");
+                return JsonValue.Create(index);
+            }
+        }
+        return value;
     }
 
     /// <summary>The grid's text form of a JSON value: points as "x, y, z", point lists joined by "; ".</summary>

@@ -418,11 +418,53 @@ public class AgentCadToolsTests
         Assert.Contains("Diameter", (string?)r["message"]);
     }
 
+    [Fact]
+    public async Task SetProperties_MopSourcesAcceptReferences()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var group = GroupCommands.Group(ws, Pick(ws, 1, 2))!;
+        var s = Session(ws);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":"entity:2"}}""");
+        Assert.Equal(new[] { 2 }, mop.PrimitiveIds);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":["entity:2",3]}}""");
+        Assert.Equal(new[] { 2, 3 }, mop.PrimitiveIds);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"source_groups":["group:{{{group.Id}}}"]}}""");
+        Assert.Equal(new[] { group.Id }, mop.GroupIds);
+    }
+
+    [Fact]
+    public async Task SetProperties_MopToolAcceptsToolReferenceAndRejectsWrongLibrary()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var part = ws.Drawing.Machining.PartOf(mop)!;
+        var ctx = ws.ContextFor(part, mop);
+        var expected = ctx.ToolLibraryName(ws.Drawing.Units);
+        var tool = ws.ToolsFor(ctx)!.Tools[0];
+        var before = ctx.ToolNumber;
+        var s = Session(ws);
+        var wrong = await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"tool":"tool:Other/1"}}""", "error");
+        Assert.Contains(expected, (string?)wrong["message"]);
+        Assert.Equal(before, ws.ContextFor(part, mop).ToolNumber);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"tool":"tool:{{{expected}}}/{{{tool.Index}}}"}}""");
+        Assert.Equal(tool.Index, ws.ContextFor(part, mop).ToolNumber);
+    }
+
+    [Fact]
+    public async Task SetProperties_MopSourcesRejectWrongReferenceKind()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = Session(ws);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":["group:1"]}}""", "error");
+        Assert.Equal(new[] { 1 }, mop.PrimitiveIds);
+    }
+
     // WHAT: Every get_object full key that maps to a writable grid row (same mapping as set_properties:
     // CadTools.FindRow, not readonly, not blocked) written back with its own value succeeds.
-    // HOW: Skipped: nested containers without a flat row (stock, nesting) and MOP sources/source_groups/tool,
-    // whose values are ref strings ("entity:N", "tool:Lib/N") while the setters take plain ids — a value
-    // conversion beyond aliasing. Ids, type, read-only and geometry-only keys have no writable row.
+    // HOW: Skipped are nested containers without a flat row (stock, nesting) and keys without a writable row
+    // (ids, type, read-only, blocked, geometry-only).
     [Fact]
     public async Task SetProperties_RoundTripsGetObjectFullKeys()
     {
@@ -451,6 +493,8 @@ public class AgentCadToolsTests
         part.MachiningOrigin = new Point3(3, 4, 0);
         var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
         mop.StartPoint = new Point3(1, 1, 0);
+        var sourceGroup = GroupCommands.Group(ws, Pick(ws, 1, 2))!;
+        mop.GroupIds.Add(sourceGroup.Id);
         var s = new AgentSession(ws, w => w());
         CadTools.Register(s);
         ReadTools.Register(s);
@@ -467,7 +511,7 @@ public class AgentCadToolsTests
         targets.Add(("document", ws.Drawing));
         targets.Add(("mop:" + mop.Id, mop));
         foreach (var (reference, node) in targets) await RoundTripKeys(s, ws, reference, node, seen);
-        foreach (var aliasKey in new[] { "color", "units", "source", "origin", "ToolNumber" })
+        foreach (var aliasKey in new[] { "color", "units", "source", "origin", "ToolNumber", "sources", "source_groups", "tool" })
             Assert.Contains(aliasKey, seen);
     }
 
@@ -479,7 +523,6 @@ public class AgentCadToolsTests
         void Consider(string key, JsonNode? value)
         {
             if (value is null or JsonObject) return;
-            if (key is "sources" or "source_groups" or "tool") return;
             var row = CadTools.FindRow(rows, key);
             if (row is null || row.IsReadonly || AgentPolicy.IsBlocked(key)) return;
             props[key] = value.DeepClone();
