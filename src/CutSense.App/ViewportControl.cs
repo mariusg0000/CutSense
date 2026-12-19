@@ -72,6 +72,9 @@ public sealed class ViewportControl : Control, IDisposable
     /// <summary>Entities drawn in the Accent colour: the geometry of the MOP shown in Properties (or the working set of the pick mode).</summary>
     public IReadOnlyCollection<Entity> Highlight { get; set; } = Array.Empty<Entity>();
 
+    /// <summary>Screenshot annotation (ticks, origin, scale bar, entity labels); null in the live view.</summary>
+    public ViewAnnotation? Annotation { get; set; }
+
     /// <summary>Toolpath view filter (Ctrl+F): null shows everything.</summary>
     public ToolpathFilter? Filter { get; set; }
 
@@ -431,6 +434,7 @@ public sealed class ViewportControl : Control, IDisposable
         if (_sceneDirty) Rebuild();
         foreach (var b in _scene) context.DrawGeometry(b.Fill, b.Pen, b.Geometry);
         DrawOverlay(context);
+        if (Annotation is { } annotation) DrawAnnotation(context, annotation);
     }
 
     private readonly Dictionary<BitmapEntity, (string Key, Avalonia.Media.Imaging.Bitmap? Image)> _images = new();
@@ -910,6 +914,58 @@ public sealed class ViewportControl : Control, IDisposable
             var rect = new Rect(Math.Min(_pressPoint.X, _last.X), Math.Min(_pressPoint.Y, _last.Y), Math.Abs(_last.X - _pressPoint.X), Math.Abs(_last.Y - _pressPoint.Y));
             context.DrawRectangle(new SolidColorBrush(Col("ViewHover", 40)), new Pen(new SolidColorBrush(Col("ViewHover")), 1, DashStyle.Dash), rect);
         }
+    }
+
+    /// <summary>Draws the screenshot annotation after the overlay: edge ticks and values, origin, scale bar and entity labels.</summary>
+    private void DrawAnnotation(DrawingContext context, ViewAnnotation annotation)
+    {
+        var w = Math.Max(Bounds.Width, 1);
+        var h = Math.Max(Bounds.Height, 1);
+        var textBrush = new SolidColorBrush(Col("ViewText"));
+        var backBrush = new SolidColorBrush(Col("ViewBackground"));
+        var tickPen = new Pen(new SolidColorBrush(Col("ViewGridMajor")), 1);
+        FormattedText Text(string s) => new(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Typeface.Default, 11, textBrush);
+        void Label(FormattedText ft, Point topLeft)
+        {
+            var p = new Point(
+                Math.Clamp(topLeft.X, 0, Math.Max(0, w - ft.Width)),
+                Math.Clamp(topLeft.Y, 0, Math.Max(0, h - ft.Height)));
+            context.FillRectangle(backBrush, new Rect(p.X - 1, p.Y - 1, ft.Width + 2, ft.Height + 2));
+            context.DrawText(ft, p);
+        }
+        foreach (var t in annotation.XTicks)
+        {
+            context.DrawLine(tickPen, new Point(t.Position, h), new Point(t.Position, h - 6));
+            var ft = Text(ViewAnnotation.FormatValue(t.Value));
+            Label(ft, new Point(t.Position - ft.Width / 2, h - 6 - ft.Height - 2));
+        }
+        foreach (var t in annotation.YTicks)
+        {
+            context.DrawLine(tickPen, new Point(0, t.Position), new Point(6, t.Position));
+            var ft = Text(ViewAnnotation.FormatValue(t.Value));
+            Label(ft, new Point(8, t.Position - ft.Height / 2));
+        }
+        if (annotation.Origin is { } o)
+        {
+            var markerPen = new Pen(new SolidColorBrush(Col("ViewMarker")), 1.5);
+            var p = new Point(o.X, o.Y);
+            context.DrawEllipse(null, markerPen, p, 4, 4);
+            Label(Text("0,0"), new Point(p.X + 6, p.Y + 6));
+        }
+        if (annotation.ScaleBar is { } bar)
+        {
+            var x1 = w - 10;
+            var x0 = x1 - bar.PixelLength;
+            var y = h - 30;
+            var barPen = new Pen(textBrush, 1.5);
+            context.DrawLine(barPen, new Point(x0, y), new Point(x1, y));
+            context.DrawLine(barPen, new Point(x0, y - 3), new Point(x0, y + 3));
+            context.DrawLine(barPen, new Point(x1, y - 3), new Point(x1, y + 3));
+            var ft = Text(bar.Label);
+            Label(ft, new Point((x0 + x1) / 2 - ft.Width / 2, y - ft.Height - 3));
+        }
+        foreach (var label in annotation.Labels)
+            Label(Text(label.EntityId.ToString(CultureInfo.InvariantCulture)), new Point(label.X + 4, label.Y + 4));
     }
 
 }

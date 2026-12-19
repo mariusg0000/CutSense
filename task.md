@@ -86,7 +86,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: Core test of view rectangle math; manual: screenshot leaves user view unchanged.
 - Specs: agent-mcp.md "Read tools".
 
-### [ ] 10. Screenshot annotations (depends on 9)
+### [X] 10. Screenshot annotations — ticks, origin, scale bar, entity labels
 - Scope: `ViewportControl.cs` (overlay drawing), Core layout helper + tests, `MainWindow.Agent.cs`.
 - annotate (bool, default true): coordinate tick labels along bottom and left edges at major grid spacing (drawing units), origin label when visible, scale bar with length label, entity number labels at bbox center for entities in frame when ≤ 100 (otherwise only ids/highlighted) — result labeled count and labels_omitted. Theme colors.
 - Acceptance: Core test: layout for a known view rect gives expected tick values and label positions; >100 entities → labels_omitted true.

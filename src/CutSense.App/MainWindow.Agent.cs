@@ -32,13 +32,14 @@ public partial class MainWindow
         SvgTool.Register(_agent);
         _agent.Register(ReadTools.Read("screenshot", "PNG rendered offscreen with its own camera; the user's view is never changed. " +
             "Parameters: ids (entity IDs as integers or entity:N references), frame (\"view\" to keep the user's framing at the requested size, \"all\" to fit the whole drawing, or \"ids\" to fit the ids entities; default \"ids\" when ids is given, else \"view\"), " +
-            "highlight (draw the ids entities highlighted; default true when ids is given), size ([width,height] in pixels, default [1024,768], each side 64..2048). " +
-            "Returns width, height, image_png (base64 PNG) and view {min_x, min_y, max_x, max_y, px_per_unit, units} with the visible model rectangle for a top orthographic view; otherwise view is null and projection is \"perspective\" or \"orthographic\".",
+            "highlight (draw the ids entities highlighted; default true when ids is given), annotate (draw coordinate ticks, origin, scale bar and entity number labels; default true), size ([width,height] in pixels, default [1024,768], each side 64..2048). " +
+            "Returns width, height, image_png (base64 PNG) and view {min_x, min_y, max_x, max_y, px_per_unit, units} with the visible model rectangle for a top orthographic view; otherwise view is null and projection is \"perspective\" or \"orthographic\". When annotate is true, also returns labeled (number of entity labels drawn) and labels_omitted (true when labels were limited to the requested ids entities).",
             ReadTools.Schema(
                 ReadTools.P("ids", "array", "Entity IDs (integers) or entity:N references to frame and optionally highlight.",
                     items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }),
                 ReadTools.P("frame", "string", "Framing: \"view\" (the user's framing), \"all\" (whole drawing) or \"ids\" (the ids entities); default \"ids\" when ids is given, else \"view\".", ScreenshotFrames),
                 ReadTools.P("highlight", "boolean", "Highlight the ids entities; default true when ids is given, otherwise nothing is highlighted."),
+                ReadTools.P("annotate", "boolean", "Draw coordinate ticks, origin, scale bar and entity number labels; default true."),
                 ReadTools.P("size", "array", "Image size [width,height] in pixels; default [1024,768], each side 64..2048.", items: ReadTools.ItemSchema("integer"), def: new JsonArray(1024, 768))), Screenshot, "Take screenshot"));
         var server = new McpServer(_agent, _options.AgentServerPort);
         try
@@ -74,6 +75,7 @@ public partial class MainWindow
         if (!ScreenshotFrames.Contains(frame)) throw new ArgumentException("frame must be view, all or ids.");
         if (frame == "ids" && !hasIds) throw new ArgumentException("frame \"ids\" requires ids.");
         var highlight = args["highlight"]?.GetValue<bool>() ?? hasIds;
+        var annotate = args["annotate"]?.GetValue<bool>() ?? true;
         var (width, height) = ScreenshotSize(args);
         var entitiesBox = entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()));
         if (frame == "ids" && entitiesBox.IsEmpty) throw new ArgumentException("No entity with those ids.");
@@ -100,6 +102,8 @@ public partial class MainWindow
             case "all": view.ZoomFit(); break;
             case "ids": view.ZoomTo(entitiesBox); break;
         }
+        if (annotate)
+            view.Annotation = ViewAnnotation.Layout(view.Camera, _options.GridFor(ws.Drawing.Units).Major, ws.Drawing.Units, ws.Drawing.VisibleEntities, entities);
 
         var size = new PixelSize(width, height);
         using var bitmap = new RenderTargetBitmap(size);
@@ -112,6 +116,11 @@ public partial class MainWindow
             ["height"] = size.Height,
             ["image_png"] = Convert.ToBase64String(stream.ToArray()),
         };
+        if (annotate)
+        {
+            result["labeled"] = view.Annotation!.LabeledCount;
+            result["labels_omitted"] = view.Annotation.LabelsOmitted;
+        }
         if (view.Camera.VisibleRect() is { } rect)
         {
             result["view"] = new JsonObject
