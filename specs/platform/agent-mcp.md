@@ -118,8 +118,8 @@ screenshot(ids?, frame?, highlight?, size?) renders a separate offscreen viewpor
 Rationale: zooming the live view to take a picture disturbed the supervising user, and an image without its model rectangle does not tell the agent where things are.
 Sources: `src/CutSense.App/MainWindow.Agent.cs` (`Screenshot`), `src/CutSense.Core/Geometry/ViewCamera.cs` (`VisibleRect`, `Resize`), `src/CutSense.App/ViewportControl.cs` (`Dispose`)
 
-### [ ] Screenshot annotations
+### [X] Screenshot annotations
 
-Description: screenshot annotate (default true) draws coordinate ticks at major grid spacing along the bottom and left edges, the origin when visible, a scale bar with its length and entity number labels at bbox centres when at most 100 entities are in frame (otherwise only the requested ones); the result reports the labeled count and labels_omitted.
-Acceptance: annotation layout for a known view rectangle gives the expected tick values and label positions; more than 100 entities reports labels omitted.
+screenshot annotate (default true) draws on the offscreen image, in view theme colours: coordinate ticks with values along the bottom and left edges, the origin marker and "0,0" when visible, a scale bar with its length and unit at the bottom right, and entity number labels at projected bbox centres. Tick step is the major grid spacing times the smallest 1, 2 or 5 power of ten giving at least 80 px between ticks; the scale bar is the largest 1, 2 or 5 power of ten within 20% of the image width. Ticks, origin and scale bar exist only for a top orthographic view; labels are computed for any view (in frame: extents intersect the visible rectangle, or projected centre inside the image for other views). Up to 100 entities in frame are all labeled; beyond that only the requested ids are. With annotate the result adds labeled (labels drawn) and labels_omitted. The live view never draws annotations.
 Rationale: an image without coordinates or IDs does not tell the agent where things are or what to change.
+Sources: `src/CutSense.Core/Geometry/ViewAnnotation.cs` (`Layout`), `src/CutSense.App/ViewportControl.cs` (`Annotation`, `DrawAnnotation`), `src/CutSense.App/MainWindow.Agent.cs` (`Screenshot`)
