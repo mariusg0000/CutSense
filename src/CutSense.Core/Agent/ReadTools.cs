@@ -104,7 +104,7 @@ public static class ReadTools
         var parts = new JsonArray(d.Machining.Parts.Select(p => (JsonNode)new JsonObject
         {
             ["ref"] = $"part:{p.Id}", ["name"] = p.Name, ["enabled"] = p.Enabled,
-            ["mops"] = new JsonArray(p.Mops.Select(MopLine).ToArray()),
+            ["mops"] = new JsonArray(p.Mops.Select(m => (JsonNode)MopLine(ws, m)).ToArray()),
         }).ToArray());
         return new JsonObject
         {
@@ -124,7 +124,7 @@ public static class ReadTools
         };
     }
 
-    private static JsonNode MopLine(Mop m) => new JsonObject { ["ref"] = $"mop:{m.Id}", ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled };
+    private static JsonNode MopLine(Workspace ws, Mop m) => new JsonObject { ["ref"] = $"mop:{m.Id}", ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["toolpath"] = ws.ToolpathStateFor(m).ToString().ToLowerInvariant() };
 
     // ---------------------------------------------------------------- list_entities
 
@@ -238,7 +238,7 @@ public static class ReadTools
             case "part":
                 var part = d.Machining.Parts.FirstOrDefault(p => p.Id == id) ?? throw Missing(reference);
                 var pj = (JsonObject)((JsonObject)root["machining"]!)["parts"]!.AsArray().First(p => p!["id"]!.GetValue<int>() == id)!;
-                pj["mops"] = new JsonArray(part.Mops.Select(MopLine).ToArray());
+                pj["mops"] = new JsonArray(part.Mops.Select(m => (JsonNode)MopLine(ws, m)).ToArray());
                 return Shape(reference, pj, detail, "name", "enabled", "mops");
             case "machining":
                 var mj = (JsonObject)root["machining"]!;
@@ -345,7 +345,7 @@ public static class ReadTools
         if (mop.GroupIds.Count > 0) o["source_groups"] = new JsonArray(mop.GroupIds.Select(i => (JsonNode)$"group:{i}").ToArray());
         var library = ctx.ToolLibraryName(d.Units);
         o["tool"] = $"tool:{library}/{ctx.ToolNumber}";
-        o["has_toolpath"] = ws.Toolpaths.ContainsKey(mop);
+        o["toolpath"] = ws.ToolpathStateFor(mop).ToString().ToLowerInvariant();
         if (detail == "medium") return o;
 
         o["tag"] = mop.Tag;

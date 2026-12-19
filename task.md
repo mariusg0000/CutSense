@@ -44,7 +44,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: test over tools/list: every property of every inputSchema has non-empty description; every array has items; every tool with `op` has enum; each enum value of `op` is recognized by its tool (calling with it never yields "Unknown op"); a value outside enum yields "Unknown op".
 - Specs: agent-mcp.md (schema conventions).
 
-### [ ] 4. Toolpath state and structured metrics (depends on 3)
+### [X] 4. Toolpath state and structured metrics — ToolpathState via ContentRevision, ToolpathMetrics shared with statistics, post metrics via NcInterpreter
 - Scope: `src/CutSense.Core/Session/Workspace.cs` (`StoreToolpath`, `Statistics`), new Core metrics type (Cam or Session), `CamTools.cs` (`Generate`, `Post`), `ReadTools.cs` (MopJson, MopLine), `NcInterpreter` use for post; tests.
 - Workspace records ContentRevision per MOP at StoreToolpath; state: none (no toolpath), current (revision equal), stale (different). Removing toolpath on undo of AddMop unchanged.
 - Metrics of a Toolpath: cut_length, rapid_length, time minutes {cut, rapid, total} (same formulas as Statistics), bbox [minX,minY,minZ,maxX,maxY,maxZ], min_z, max_z, move count; follow_up metrics nested when FollowUp present. Statistics text built from it, text unchanged.

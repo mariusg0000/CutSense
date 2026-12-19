@@ -127,6 +127,11 @@ public class AgentCamToolsTests
         var item = (JsonObject)r["mops"]![0]!;
         Assert.Equal($"mop:{mop.Id}", (string)item["ref"]!);
         Assert.Contains("toolpath length", (string)item["statistics"]!);
+        var metrics = item["metrics"]!.AsObject();
+        Assert.True((double)metrics["cut_length"]! > 0);
+        Assert.Equal(6, metrics["bbox"]!.AsArray().Count);
+        Assert.True((int)metrics["move_count"]! > 0);
+        Assert.Equal((double)metrics["time"]!["cut"]! + (double)metrics["time"]!["rapid"]!, (double)metrics["time"]!["total"]!, 5);
         Assert.Equal(undo, ws.Undo.NextUndoName);
         await Call(s, "generate_toolpaths", $$$"""{"ref":"mop:{{{mop.Id}}}"}""");
     }
@@ -160,6 +165,28 @@ public class AgentCamToolsTests
         Assert.Equal(text.Count(c => c == '\n'), (int)r["lines"]!);
         Assert.DoesNotContain("G1", r.ToJsonString());
         Assert.DoesNotContain(text.Split('\n')[3], r.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Post_ReturnsMetricsFromGcode_WithoutGcodeText()
+    {
+        var dir = Temp();
+        var ws = Doc();
+        ws.Save(Path.Combine(dir, "job.cts"));
+        var s = Session(ws);
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"TargetDepth":-3,"DepthIncrement":10}}""");
+        var mop = ws.Drawing.Machining.AllMops.Single();
+        var toolNumber = ws.ContextFor(ws.Drawing.Machining.PartOf(mop)!, mop).ToolNumber;
+        Assert.True(toolNumber > 0);
+        var r = await Call(s, "post", "{}");
+        var metrics = r["metrics"]!.AsObject();
+        Assert.Equal(-3, (double)metrics["min_z"]!, 6);
+        Assert.Equal(-3, (double)metrics["bbox"]![2]!, 6);
+        Assert.True((double)metrics["cut_length"]! > 0);
+        Assert.True((double)metrics["rapid_length"]! >= 0);
+        Assert.Contains(toolNumber, metrics["tools_used"]!.AsArray().Select(t => (int)t!));
+        Assert.DoesNotContain("G1", r.ToJsonString());
+        Assert.DoesNotContain("G0", r.ToJsonString());
     }
 
     [Fact]

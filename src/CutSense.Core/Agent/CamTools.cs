@@ -1,6 +1,7 @@
 // WHAT: The CAM tools of the agent server (platform-agent-mcp.md, "CAM tools, libraries and post"):
 // create_mop, tabs, generate_toolpaths, post, manage_library and undo_agent_step. The agent never sees
-// or writes gcode: post returns the output path, the line count and the warnings only.
+// or writes gcode: post returns the output path, the line count, the warnings and gcode metrics only;
+// generate_toolpaths returns the statistics line and the toolpath metrics of each MOP.
 // HOW: create_mop, tabs, manage_library and undo_agent_step are AgentTool.Sync (one undo step). Generation
 // runs per MOP on a worker thread and is abandoned when the user edits (ToolContext.Cancel); results are
 // stored in one Apply, which is not an undo step. post asks the host for a Save dialog (a callback, the
@@ -44,11 +45,11 @@ public static class CamTools
                 ReadTools.P("mop", "string", "Profile MOP reference mop:N.", required: true),
                 ReadTools.P("point", "array", "Point [x,y] or [x,y,z]; required for add and for remove (removes the nearest tab).", items: ReadTools.ItemSchema("number"))), Tabs, "Edit tabs", false, true, false));
         session.Register(new AgentTool("generate_toolpaths",
-            "Generates toolpaths in the background without an undo step; a user edit cancels it. Returns per MOP its statistics line and the warnings of this run.",
+            "Generates toolpaths in the background without an undo step; a user edit cancels it. Returns per MOP its statistics line, its toolpath metrics (cut_length, rapid_length, time, bbox, min_z, max_z, move_count, follow_up when present) and the warnings of this run.",
             ReadTools.Schema(
                 ReadTools.P("ref", "string", "MOP or part reference mop:N or part:N; omit to generate all enabled MOPs of all enabled parts.")), Generate, "Generate toolpaths", false, false, true));
         session.Register(new AgentTool("post",
-            "Produces the gcode of the drawing or of a Part and writes it to the output file; returns the path, the line count and the warnings, never the gcode. " +
+            "Produces the gcode of the drawing or of a Part and writes it to the output file; returns the path, the line count, the warnings and metrics (bbox, min_z, max_z, cut_length, rapid_length, tools_used) computed from the gcode, never the gcode. " +
             "An unsaved document first opens the Save dialog for the user; if cancelled the result kind is not_saved. The agent does not choose the path.",
             ReadTools.Schema(
                 ReadTools.P("part", "string", "Part reference part:N; omit for the whole drawing.")), (ctx, args) => Post(ctx, args, chooseSavePath), "Post gcode", false, true, false));
@@ -134,11 +135,13 @@ public static class CamTools
             var path = await work;
             string statistics = "";
             ctx.Apply(() => statistics = ws.StoreToolpath(mop, context, path));
-            results.Add(new JsonObject
+            var entry = new JsonObject
             {
                 ["ref"] = $"mop:{mop.Id}", ["name"] = mop.Name, ["statistics"] = statistics,
                 ["warnings"] = new JsonArray(path.Warnings.Select(w => (JsonNode)w).ToArray()),
-            });
+            };
+            if (path.Moves.Count > 0) entry["metrics"] = ws.MetricsFor(context, path).ToJson();
+            results.Add(entry);
         }
         return new JsonObject { ["mops"] = results };
     }
@@ -160,10 +163,12 @@ public static class CamTools
         var target = GcodeDestination.Resolve(ws, ws.Options, part, null, null);
         var path = target.Path ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(ws.FilePath!))!, target.SuggestedName);
         GcodeProducer.Write(path, result.Text, ws.Options.FileBackups);
+        var parsed = NcInterpreter.Parse(result.Text, NcDistanceMode.Absolute, NcArcCenterMode.Relative, expandCycles: true);
         return new JsonObject
         {
             ["path"] = path, ["lines"] = result.Text.Count(c => c == '\n'),
             ["warnings"] = new JsonArray(result.Warnings.Select(w => (JsonNode)w).ToArray()),
+            ["metrics"] = ToolpathMetrics.Compute(parsed).ToJson(),
         };
     }
 

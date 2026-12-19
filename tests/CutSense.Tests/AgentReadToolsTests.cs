@@ -46,6 +46,8 @@ public class AgentReadToolsTests
         Assert.Equal(2, r["layers"]!.AsArray().Count);
         Assert.Equal("group:1", (string?)r["groups"]![0]!["ref"]);
         Assert.Equal($"mop:{mop.Id}", (string?)r["machining"]!["parts"]![0]!["mops"]![0]!["ref"]);
+        Assert.Equal("none", (string?)r["machining"]!["parts"]![0]!["mops"]![0]!["toolpath"]);
+        Assert.False(r["machining"]!["parts"]![0]!["mops"]![0]!.AsObject().ContainsKey("has_toolpath"));
         Assert.Equal("entity:1", (string?)r["selection"]![0]);
         Assert.Equal($"layer:{ws.Drawing.ActiveLayer.Id}", (string?)r["active_layer"]);
     }
@@ -148,7 +150,8 @@ public class AgentReadToolsTests
         Assert.Null(summary["properties"]);
         var medium = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\",\"detail\":\"medium\"}}"));
         Assert.Equal("entity:1", (string?)medium["sources"]![0]);
-        Assert.False((bool)medium["has_toolpath"]!);
+        Assert.Equal("none", (string?)medium["toolpath"]);
+        Assert.False(medium.ContainsKey("has_toolpath"));
         var full = await Call(s, "get_object", Args($"{{\"ref\":\"mop:{mop.Id}\",\"detail\":\"full\"}}"));
         var feed = full["properties"]![MopProp.CutFeedrate]!;
         Assert.Equal(750, (double)feed["value"]!);

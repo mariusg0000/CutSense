@@ -18,12 +18,16 @@ namespace CutSense.Core.Session;
 
 public enum Severity { Error, Warning, Info }
 
+/// <summary>Toolpath of a MOP against the document content: none stored, stored at the current ContentRevision, or stored at an older one.</summary>
+public enum ToolpathState { None, Current, Stale }
+
 public sealed record Message(DateTime Time, Severity Severity, string Text, Mop? Mop = null);
 
 public sealed class Workspace
 {
     private readonly Func<DateTime> _clock;
     private readonly List<Entity> _selection = new();
+    private readonly Dictionary<Mop, int> _toolpathRevisions = new();
 
     public Workspace(SystemFolder? system = null, Func<DateTime>? clock = null)
     {
@@ -260,6 +264,7 @@ public sealed class Workspace
         foreach (var b in drawing.AllEntities.OfType<BitmapEntity>()) b.BaseDirectory = path is null ? null : Path.GetDirectoryName(Path.GetFullPath(path));
         Undo.Clear();
         Toolpaths.Clear();
+        _toolpathRevisions.Clear();
         _selection.Clear();
         RunScripts();
         Revision++;
@@ -516,6 +521,7 @@ public sealed class Workspace
             if (previous is null) machining.Parts.Remove(part);
             machining.ActivePart = previous;
             Toolpaths.Remove(mop);
+            _toolpathRevisions.Remove(mop);
         });
         return mop;
     }
@@ -706,10 +712,21 @@ public sealed class Workspace
         Changed?.Invoke();
     }
 
+    /// <summary>State of the MOP's stored toolpath: none, current (stored at the current ContentRevision) or stale.</summary>
+    public ToolpathState ToolpathStateFor(Mop mop) =>
+        !Toolpaths.ContainsKey(mop) ? ToolpathState.None
+        : _toolpathRevisions.TryGetValue(mop, out var rev) && rev == ContentRevision ? ToolpathState.Current
+        : ToolpathState.Stale;
+
+    /// <summary>The metrics of a toolpath under a MOP context; shared by the statistics text and the agent tools.</summary>
+    public ToolpathMetrics MetricsFor(MopContext ctx, Toolpath path) =>
+        ToolpathMetrics.Compute(path, ctx, Drawing.Units == Units.Inch ? 600 / 25.4 : 600.0);
+
     /// <summary>Keeps a generated toolpath and logs its warnings and statistics; returns the statistics line.</summary>
     public string StoreToolpath(Mop mop, MopContext ctx, Toolpath path)
     {
         Toolpaths[mop] = path;
+        _toolpathRevisions[mop] = ContentRevision;
         foreach (var w in path.Warnings)
             Log(w.StartsWith("Error:", StringComparison.Ordinal) ? Severity.Error : Severity.Warning, w, mop);
         foreach (var i in path.Info) Log(Severity.Info, i, mop, 3);
@@ -733,19 +750,9 @@ public sealed class Workspace
 
     private string Statistics(Mop mop, MopContext ctx, Toolpath path)
     {
-        var rapidSpeed = Drawing.Units == Units.Inch ? 600 / 25.4 : 600.0;
-        double Minutes(FeedKind kind, string feedProp)
-        {
-            var feed = ctx.GetDouble(feedProp);
-            var length = path.LengthOf(m => m.Feed == kind && m.Type is MoveType.Line or MoveType.ArcCw or MoveType.ArcCcw);
-            return feed > 0 ? length / feed : 0;
-        }
-        var cut = Minutes(FeedKind.Cut, MopProp.CutFeedrate) + Minutes(FeedKind.LeadIn, MopProp.CutFeedrate)
-                  + Minutes(FeedKind.LeadOut, MopProp.CutFeedrate) + Minutes(FeedKind.Plunge, MopProp.PlungeFeedrate)
-                  + Minutes(FeedKind.Stepover, MopProp.StepoverFeedrate);
-        var rapid = path.LengthOf(m => m.Type == MoveType.Rapid) / rapidSpeed;
+        var metrics = MetricsFor(ctx, path);
         var unit = Drawing.Units == Units.Inch ? "in" : "mm";
-        return $"{mop.Name}: toolpath length {path.CutLength:0.###} {unit}, machining time {Clock(cut)}, rapid time {Clock(rapid)}, total {Clock(cut + rapid)}.";
+        return $"{mop.Name}: toolpath length {metrics.CutLength:0.###} {unit}, machining time {Clock(metrics.CutMinutes!.Value)}, rapid time {Clock(metrics.RapidMinutes!.Value)}, total {Clock(metrics.TotalMinutes!.Value)}.";
     }
 
     private static string Clock(double minutes)
