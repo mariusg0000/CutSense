@@ -67,10 +67,11 @@ tools/call sets `isError` true only for result kinds error and blocked; ok, user
 Rationale: clients treated protocol states such as user_changes as failures; annotations let a client approve reads automatically and confirm destructive calls.
 Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentTool`, `ListTools`), `src/CutSense.Core/Agent/ReadTools.cs` (`Read`), `src/CutSense.Core/Agent/CadTools.cs` (`Register`), `src/CutSense.Core/Agent/CamTools.cs` (`Register`), `src/CutSense.App/MainWindow.Agent.cs`
 
-### [ ] Server instructions
+### [X] Server instructions
 
-Description: initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion. Tools added later (describe, measure, validate, render_svg) are read-only and idempotent.
-Acceptance: initialize carries the instructions text.
+The initialize result carries an `instructions` text for the client: the CAD/CAM document is live and a human may edit it at any time; the recommended workflow (overview, look, learn names with describe, change, check with bbox/measure/validate, generate toolpaths, post); the reference forms; drawing units, point and angle conventions; the meaning of every result kind (ok, user_changes, document_changed, busy, interrupted, not_saved, blocked, error); undo (each document change is one "Agent: <tool>" step, undo_agent_step undoes only the agent's last step, library edits are not undoable); and the gcode exclusion. The read tools describe, measure, validate, render_svg and screenshot are read-only and idempotent.
+Rationale: a client learns the conventions once at connection instead of discovering them by failed calls.
+Sources: `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`, `Dispatch`)
 
 ### [X] Tolerant property names
 
