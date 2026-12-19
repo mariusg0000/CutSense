@@ -61,11 +61,16 @@ Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`AgentPolicy`), `src/CutSense
 A panel in the GUI (Agent rail) shows server state (Not listening, Listening, Connected meaning a request in the last 60 seconds, Working), the current action, and the history of the last 200 agent calls with kind, arguments and previous values of library changes. A Stop button cancels the running call like a user edit. Working state and Stop are verified by unit tests only, not checked in the GUI.
 Sources: `src/CutSense.App/MainWindow.Agent.cs` (`MainWindow`), `src/CutSense.App/MainWindow.AgentPanel.cs` (`MainWindow`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentSession`)
 
-### [ ] Protocol results, tool annotations and instructions
+### [X] Protocol results and tool annotations
 
-Description: `isError` is true only for result kinds error and blocked; user_changes, document_changed, busy, interrupted and not_saved are protocol states and return `isError` false. tools/list gives every tool a title and MCP annotations: readOnlyHint (read, describe, measure, validate, render and screenshot tools), destructiveHint false for additive tools (create_entities, create_mop, import_file, show, generate_toolpaths) and true for the other changing tools, idempotentHint for read tools, set_properties, show and generate_toolpaths, openWorldHint false. initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion.
-Acceptance: user_changes, busy, interrupted, not_saved results have isError false, error and blocked true; every listed tool has title and the four hints; initialize carries the instructions text.
+tools/call sets `isError` true only for result kinds error and blocked; ok, user_changes, document_changed, busy, interrupted and not_saved are protocol states with `isError` false. tools/list gives every tool a `title` and `annotations` {title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint false}. Read-only and idempotent: get_document, list_entities, get_object, list_library, screenshot. Additive (destructiveHint false): create_entities, create_mop, import_file, show, generate_toolpaths. Destructive: set_properties, edit_entities, organize, delete, tabs, manage_library, undo_agent_step, post. Idempotent among changing tools: set_properties, show, generate_toolpaths.
 Rationale: clients treated protocol states such as user_changes as failures; annotations let a client approve reads automatically and confirm destructive calls.
+Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentTool`, `ListTools`), `src/CutSense.Core/Agent/ReadTools.cs` (`Read`), `src/CutSense.Core/Agent/CadTools.cs` (`Register`), `src/CutSense.Core/Agent/CamTools.cs` (`Register`), `src/CutSense.App/MainWindow.Agent.cs`
+
+### [ ] Server instructions
+
+Description: initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion. Tools added later (describe, measure, validate, render_svg) are read-only and idempotent.
+Acceptance: initialize carries the instructions text.
 
 ### [ ] Tolerant property names
 
