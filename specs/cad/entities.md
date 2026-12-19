@@ -56,6 +56,12 @@ Text converted to outline polylines (arcs where font allows) when used as source
 Rationale: SkiaSharp used for glyph outlines: MIT licensed, finds system fonts, already Avalonia dependency, so no new package.
 Sources: `src/CutSense.Core/Model/Entities.cs` (`TextEntity`), `src/CutSense.Core/Model/TextOutline.cs` (`TextOutline`), `src/CutSense.Core/Session/DrawTools.cs` (`TextTool`), `src/CutSense.App/MainWindow.Commands.cs`
 
+### [ ] Text glyph fallback
+
+Description: a character (code point, not a control character) whose glyph is missing from the text's typeface takes its outline and advance from a system font that has it (font manager character match for the same family and style); line metrics stay those of the text's typeface, and advances, Char Space and alignment include the fallback glyphs. When no system font has the character, the missing-glyph shape is drawn as before. Text without missing glyphs is unchanged.
+Acceptance: text without missing glyphs gives the same outlines as before; a character missing from the default typeface but matched by a system font gives the same outline as the same text with Font set to that font; with no match the outline is unchanged; centered text with a fallback character is centered over its full advance.
+Rationale: a character absent from the font (seen with U+2212 minus) was drawn and engraved as a box, visible only by looking at the drawing.
+
 ### [X] Region
 
 Closed outer shape with any number of closed inner holes. Created from selection of outer/inner closed shapes via Convert To Region ([editing](editing.md#x-convert)). Accepted as source by Pocket, Profile, Engrave. Explodes back to outer/inner polylines; output of boolean commands.

@@ -1,108 +1,33 @@
-# MCP agent interface: AI-friendly visualization and editing
+# MCP agent interface: compact ref lists, entities from file, glyph fallback
 
 ## Request
-User (Romanian): "da, implementeaza tot. go" — implement everything from the merged analysis of the MCP server (own analysis + user's second analysis): AI must see clearly and easily what is drawn, and know easily what and how to change. First wave, second wave, and toolpath staleness.
+User (Romanian): "implementeaza toate 3" — the three improvements proposed from the analysis of an Opus 5.5 agent session that redrew a hand-drawn schematic (1032 entities) by generating a DXF with Python and importing it: (1) compress created/removed entity reference lists, (2) create_entities from a JSON file path, (3) per-character font fallback for Text.
 
 ## Decisions
-- Pre-existing uncommitted change (server always on, `AgentServerEnabled` removed, panel state "Not listening") committed separately before plan: same module and spec, consistent, complete.
-- Excluded: Blaze client image fix (`mcp_client.py` lives in other repo `bench-cutsense`); `agent.json` discovery (fixed default port 21345, README command suffices); push notifications / MCP sessions (spec out of scope; diff on next call covers it); snapshot performance (not measured).
-- `isError` true only for kinds `error` and `blocked`; `user_changes`, `document_changed`, `busy`, `interrupted`, `not_saved` are protocol states, not errors.
-- Property names in agent writes: case-insensitive, spaces, underscores and hyphens ignored; explicit aliases only where a file-format key still differs from the grid name. Goal: every key `get_object` returns for a writable property is accepted by `set_properties` (round trip). Unknown name: error lists up to 5 closest writable names.
-- Toolpath staleness uses `Workspace.ContentRevision` (whole document granularity, same rule as GUI `_generatedRevision`): toolpath state `none | current | stale`, replaces `has_toolpath` (project status development: no compatibility).
-- Toolpath metrics: one Core computation reused by existing statistics text (text unchanged) and agent results.
-- One discovery tool `describe` (object properties, entity type format, MOP type properties) instead of several.
-- `screenshot` must not change the user's view; renders offscreen with its own camera. `zoom` parameter removed (replaced by `frame`).
-- Visual for text-only clients: `render_svg` in Core (reuses `EntityConvert.ToPolylines` + `Flatten` as `PrintPdf`).
-- No new package dependencies (no Avalonia.Headless); App rendering logic that needs tests goes to Core (layout math), App only draws.
-- Server `instructions` written last, when all tools exist; text given verbatim in task 11.
+- Previous uncommitted change (tolerant points, created order, screenshot labels) committed separately before this plan (cb64de4, 4f408be).
+- Blaze client fix dropped: client source is `/mnt/DATA/Work/AI/PROJECTS/BlazeAI/assets/mcp_client.py`, already being changed there (enums, `tools <tool>`).
+- Compact ref lists: lossless; runs of 3 or more consecutive ascending entity IDs in list order become one string `entity:A..B`; shorter runs stay single refs; list order unchanged (no sorting), so created order mapping still holds after expansion. Applies to every entity reference list the agent tools return. Inputs taking entity references accept the same range form (round trip, as for property names).
+- create_entities path: alternative to inline `entities` for script-generated geometry, same parsing/validation/atomicity; file root is the entities array. Mirrors import_file path handling (no new restrictions).
+- Glyph fallback: only for non-control code points whose glyph is missing in the chosen typeface; line metrics stay those of the chosen typeface; no fallback found keeps current behavior (.notdef glyph). Fallback typefaces cached like existing `Typefaces` (typeface objects are kept, not disposed).
+- Project status development: no compatibility for the old list form.
 
 ## Tasks
-### [X] 1. Protocol: isError and tool annotations — isError only error/blocked; title + annotations per tool
-- Scope: `src/CutSense.Core/Agent/McpServer.cs`, `AgentSession.cs` (`AgentTool`), registrations in `ReadTools.cs`, `CadTools.cs`, `CamTools.cs`, `src/CutSense.App/MainWindow.Agent.cs` (screenshot), tests `tests/CutSense.Tests/AgentSessionTests.cs` (or new `McpServerTests.cs`).
-- `isError`: true only for result kind `error` or `blocked`.
-- `AgentTool` carries MCP annotations; `tools/list` emits `title` and `annotations {title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint:false}`.
-- readOnly true: get_document, list_entities, get_object, list_library, screenshot (and later describe, measure, validate, render_svg).
-- readOnly false, destructive false (additive): create_entities, create_mop, import_file, show, generate_toolpaths.
-- readOnly false, destructive true: set_properties, edit_entities, organize, delete, tabs, manage_library, undo_agent_step, post.
-- idempotent true: all read-only tools, set_properties, show, generate_toolpaths; others false.
-- Titles: short human phrase per tool (e.g. "Get document overview").
-- Acceptance: tools/call returning user_changes, busy, interrupted, not_saved → isError false; error, blocked → true; tools/list: every tool has title and the four hints as above.
-- Specs: platform/agent-mcp.md "Server and transport".
+### [ ] 1. Compact entity reference lists — ranges in results, range form accepted in inputs
+- Scope: `src/CutSense.Core/Agent/CadTools.cs` (`Changes`, organize results `moved`/`members`, `Entities`, `Delete`), `src/CutSense.Core/Agent/ReadTools.cs` (`RefId` users: list_entities filter ids, group `members`, any other `$"entity:{..}"` list in results), `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`), tool and parameter descriptions mentioning entity lists; tests `tests/CutSense.Tests/AgentCadToolsTests.cs`, `AgentSessionTests.cs` (instructions literal), read tool tests as needed. Out: user_changes diff format, `affected` (already capped at 20), non-entity refs (group:, layer:, mop:).
+- One helper formats an entity ID sequence: runs of >= 3 consecutive ascending IDs (next = previous + 1) in list order → `entity:A..B`; others `entity:N`. One helper expands inputs: `entity:A..B` (A <= B) → A..B; malformed range (A > B, non-numeric) → ArgumentException naming the value. Inputs: every parameter taking entity IDs or entity refs (edit_entities/organize/show/measure/render_svg/screenshot `ids` via `CadTools.Entities`, list_entities filter `ids`, delete `refs`). Missing entity inside a range → existing missing-entity error naming that entity.
+- Instructions: one sentence (verbatim text chosen in contract) stating the range form in results and inputs.
+- Acceptance: create 1032 entities → created == ["entity:A..B"]; create 2 → two single refs; IDs [1,2,3,5,7,8,9,10] → ["entity:1..3","entity:5","entity:7..10"]; delete of a layer with 1032 entities → removed one range; organize group/move_to_layer large sets → ranges; delete refs ["entity:3..5"] deletes 3 entities; edit_entities move ids ["entity:3..5"] moves 3; list_entities filter ids with range; "entity:5..3" → error; range including a missing ID → missing-entity error, nothing changed; created order test (input order) still passes after expanding ranges.
+- Specs: agent-mcp.md "CAD tools", "Mutation feedback and document overview", "Server and transport" (references), "Server instructions".
 
-### [X] 2. Tolerant property names and suggestions — normalized names, 5 aliases, suggestions; MOP sources/source_groups/tool refs not round-trippable
-- Scope: `CadTools.cs` (`SetProperties`, `Norm`), `CamTools.cs` (`CreateMop`), `AgentPolicy.cs` (same normalization), tests `AgentCadToolsTests.cs`, `AgentCamToolsTests.cs`.
-- Normalize names: case-insensitive; ignore spaces, underscores, hyphens. Blocked check uses same normalization.
-- Alias table only for file keys (DrawingFile/MachiningJson/LibraryFiles JSON as returned by get_object) that still differ from grid row names after normalization.
-- Unknown property: ArgumentException message names up to 5 closest writable property names of that object (similarity ranking; worker chooses metric).
-- Acceptance: round-trip test: for each creatable entity type, each machining-level object (machining, part, document, layer) and a MOP: every key from get_object full that maps to a writable grid row, written back with its own value via set_properties, succeeds. `set_properties entity:N {"diameter":12}` and `{"lower_left":[1,2,0]}` work. `{"Diamter":3}` → error containing "Diameter". Blocked property in any spelling (`custom_mop_header`) → blocked.
-- Specs: agent-mcp.md "CAD tools".
+### [ ] 2. create_entities from a JSON file (depends on 1)
+- Scope: `src/CutSense.Core/Agent/CadTools.cs` (`CreateEntities`, registration), `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`); tests `AgentCadToolsTests.cs`, `AgentSessionTests.cs`.
+- Parameter `path` (string): UTF-8 JSON file whose root is an array of entity objects, same format as `entities`. Exactly one of `entities` and `path`; both or neither → error. Missing file → `No file <path>.` (as import_file). Invalid JSON or non-array root → error naming the path. Per-entity errors keep the `entities[i] (type):` prefix; Script → blocked; nothing created on any error; `layer` works with path; result identical in shape to inline.
+- Instructions: workflow hint to write many generated entities to a JSON file and call create_entities{path} (verbatim text chosen in contract).
+- Acceptance: file with 3 entities → ok, 3 created, bbox; file with bad point at index 2 → error prefixed `entities[2] (...)`, nothing created; Script in file → blocked; both entities and path → error; neither → error; nonexistent path → `No file`; invalid JSON → error with path; root object → error; schema: `entities` no longer required, `path` described.
+- Specs: agent-mcp.md "CAD tools", "Server instructions".
 
-### [X] 3. Rich input schemas — descriptions, enums (shared with dispatch), items, required
-- Scope: `ReadTools.cs` (`Schema` helper replaced or extended), all registrations in `ReadTools.cs`, `CadTools.cs`, `CamTools.cs`, `MainWindow.Agent.cs`; tests.
-- Every parameter: `description`; `enum` for closed sets (detail, op of edit_entities/organize/manage_library/tabs, kind, MOP type, format, scope kinds not enumerable → described); arrays have `items`; `required` lists the mandatory parameters; defaults stated in description or `default`.
-- Mega-tools: `op` enum; `params` description lists fields per op (move{dx,dy,dz}, ...). Tool description: purpose in 1-3 sentences, no duplication of per-parameter text.
-- Acceptance: test over tools/list: every property of every inputSchema has non-empty description; every array has items; every tool with `op` has enum; each enum value of `op` is recognized by its tool (calling with it never yields "Unknown op"); a value outside enum yields "Unknown op".
-- Specs: agent-mcp.md (schema conventions).
-
-### [X] 4. Toolpath state and structured metrics — ToolpathState via ContentRevision, ToolpathMetrics shared with statistics, post metrics via NcInterpreter
-- Scope: `src/CutSense.Core/Session/Workspace.cs` (`StoreToolpath`, `Statistics`), new Core metrics type (Cam or Session), `CamTools.cs` (`Generate`, `Post`), `ReadTools.cs` (MopJson, MopLine), `NcInterpreter` use for post; tests.
-- Workspace records ContentRevision per MOP at StoreToolpath; state: none (no toolpath), current (revision equal), stale (different). Removing toolpath on undo of AddMop unchanged.
-- Metrics of a Toolpath: cut_length, rapid_length, time minutes {cut, rapid, total} (same formulas as Statistics), bbox [minX,minY,minZ,maxX,maxY,maxZ], min_z, max_z, move count; follow_up metrics nested when FollowUp present. Statistics text built from it, text unchanged.
-- generate_toolpaths per MOP: add `metrics`.
-- post: add `metrics` from produced gcode parsed with NcInterpreter: bbox, min_z, max_z, feed length, rapid length, tools used. Never gcode text.
-- get_object MOP (medium, full) and get_document MOP lines: `toolpath: none|current|stale` replaces `has_toolpath`.
-- Acceptance: generate → current; edit a source entity → stale; regenerate → current; MOP never generated → none; metrics of a known rectangle profile: bbox and min_z equal expected (tool radius offset, target depth); statistics text identical to before (existing tests pass); post metrics min_z equals deepest cut.
-- Specs: agent-mcp.md "CAM tools, libraries and post"; cam/operations-common.md if generation contract mentions statistics.
-
-### [X] 5. Mutation feedback and document overview — bbox/affected in mutation results, organize and tabs details, get_document overview
-- Scope: `CadTools.cs`, `CamTools.cs` (`Tabs`), `ReadTools.cs` (`GetDocument`); tests.
-- create_entities, edit_entities, import_file, set_properties (entity refs): add `bbox` (union of extents after the op of created and still-existing input entities) and `affected` (summary-detail entity objects, at most 20) with `affected_count`.
-- organize results: create_layer {ref}; set_active_layer {active_layer}; move_to_layer {layer, moved:[refs]}; group {ref, members}; ungroup {ungrouped:[refs]}; create_part {ref}; set_active_part {active_part}; move_mop {mop, part, index}; rename {ref, name}.
-- tabs: add `tab_points` ([x,y,z] list).
-- get_document adds: file_path (null if unsaved), dirty (Workspace.Dirty), extents (visible entities bbox, null if none), entity_types {TypeName: count}, selection_bbox, stock {defined, size [x,y,z], offset [x,y]}, MOP lines with toolpath state (task 4).
-- Acceptance: move {dx:5} of a 10×10 rectangle at origin → bbox [5,0,0,15,10,0]; rename returns new name; get_document of fixture: extents, counts per type, dirty false after save/true after edit, file_path.
-- Specs: agent-mcp.md "Read tools", "CAD tools".
-
-### [X] 5b. MOP reference keys round trip — set_properties accepts get_object forms of MOP sources, source_groups, tool
-
-### [X] 6. describe tool — describe{ref|entity_type|mop_type|} with rows, kinds, units, choices, defaults, help, blocked
-
-### [X] 7. measure and validate tools — measure{ids} totals and per-entity values, validate{ref?} MOP issues without generation
-
-### [X] 8. render_svg tool — SVG of visible entities and stored toolpaths for text-only clients
-- Scope: new Core file (Io or Agent) + registration; tests.
-- Params: scope (as list_entities, default document), ids (override), labels (bool, default true), toolpaths (bool, default false).
-- Visible entities only; each entity group id `entity:N`, attribute data-layer `layer:M`; paths from EntityConvert.ToPolylines + Flatten (tolerance from extents); layer colors; non-scaling stroke; viewBox in drawing units with Y up; labels: entity number at bbox center; toolpaths: stored toolpaths of scoped MOPs, rapids dashed; coordinates rounded (3 decimals mm, 4 inch). Over 1000 entities → error advising narrower scope.
-- Result: svg (string), entity count, bbox.
-- Acceptance: rectangle 10×10 at origin → valid XML, one group id "entity:N", viewBox covers bbox; labels false → no text; toolpaths true after generation → toolpath group present.
-- Specs: agent-mcp.md "Read tools".
-
-### [X] 9. Offscreen screenshot with view transform and highlight — own camera, frame, size, visible rectangle
-- Scope: `src/CutSense.App/MainWindow.Agent.cs` (`Screenshot`), `ViewportControl.cs` (offscreen use), Core helper for view rectangle math if tested; tests where possible (Core).
-- Renders offscreen with own camera and fixed size; user's view (camera, zoom) unchanged; offscreen control does not stay subscribed to workspace events.
-- Params: ids (int or entity:N), frame: view (copy of user camera, default when no ids) | all | ids (default when ids), highlight (bool, default true when ids: existing ViewportControl.Highlight), size [w,h] default [1024,768], each 64..2048.
-- Result: width, height, view {min_x, min_y, max_x, max_y, px_per_unit, units} for top orthographic view; view null plus projection name otherwise.
-- Stop if offscreen rendering is impossible without new dependencies.
-- Acceptance: Core test of view rectangle math; manual: screenshot leaves user view unchanged.
-- Specs: agent-mcp.md "Read tools".
-
-### [X] 10. Screenshot annotations — ticks, origin, scale bar, entity labels
-- Scope: `ViewportControl.cs` (overlay drawing), Core layout helper + tests, `MainWindow.Agent.cs`.
-- annotate (bool, default true): coordinate tick labels along bottom and left edges at major grid spacing (drawing units), origin label when visible, scale bar with length label, entity number labels at bbox center for entities in frame when ≤ 100 (otherwise only ids/highlighted) — result labeled count and labels_omitted. Theme colors.
-- Acceptance: Core test: layout for a known view rect gives expected tick values and label positions; >100 entities → labels_omitted true.
-- Specs: agent-mcp.md "Read tools".
-
-### [X] 11. Server instructions and documentation — initialize returns instructions; README MCP section with tools, connection, security
-- Scope: `McpServer.cs` (initialize `instructions`), test; `README.md` (connection command, tool list, security note: loopback, no token, any local process can call); project `CLAUDE.md` overview ("off by default" stale).
-- instructions text (verbatim):
-```text
-CutSense MCP server: you edit the CAD/CAM document open in the CutSense GUI while a human watches and may edit at any time.
-Workflow: get_document (overview) -> look: render_svg or screenshot, list_entities, get_object -> learn names and formats: describe -> change: create_entities, set_properties, edit_entities, organize, delete, create_mop -> check: the result's bbox and affected objects, measure, validate -> generate_toolpaths -> post.
-References: entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Library/Index, preset_library:Name, preset:Library/Name. IDs are stable.
-Units: drawing units (get_document.units); points are [x, y, z]; angles in degrees.
-Result kinds: ok; user_changes (the user edited the document, your tool did NOT run: read the diff, then retry if still wanted); document_changed (another document is active, tool did not run: call get_document); busy (a dialog or interactive tool is open: retry later); interrupted (the user edited during the call, no change applied: read the diff); not_saved (post cancelled by the user); blocked (not allowed: gcode text, scripts, NC File); error (fix the arguments).
-Each document change is one undo step named "Agent: <tool>"; undo_agent_step undoes only your last step. Library edits (manage_library) are not undoable.
-You never read or write gcode: post writes the file chosen by the application and returns statistics only.
-```
-- Acceptance: initialize result contains instructions exactly; README lists all tools and `claude mcp add --transport http cutsense http://127.0.0.1:21345/`.
-- Specs: agent-mcp.md "Server and transport".
+### [ ] 3. Per-character font fallback for Text
+- Scope: `src/CutSense.Core/Model/TextOutline.cs` (`Convert`, typeface resolution); tests in the existing text outline tests file (worker locates) or new `tests/CutSense.Tests/TextOutlineTests.cs`.
+- Per line, by code point (surrogate pairs as one): glyph from chosen typeface; if glyph id 0 and code point not control → `SKFontManager.Default.MatchCharacter(family, style, null, codepoint)`; if it returns a typeface with that glyph → path and advance from a font of that typeface at the same em size; else unchanged (.notdef). Advances (with CharSpace) and alignment width include fallback glyphs. Ascent/descent/line distance from the chosen typeface only. Fallback typefaces cached by (family, bold, italic, code point).
+- Acceptance: text without missing glyphs → outlines identical to before (existing tests pass); for a code point missing in the default typeface and found by MatchCharacter (test picks e.g. U+4E2D or U+2212 and computes the fallback at test time), outline of the text equals the outline of the same text with Font set to the fallback family (same polylines); if MatchCharacter finds nothing, outline equals current behavior; mixed "a<missing>b" width with Center alignment centered over the total advance including the fallback glyph.
+- Specs: cad/entities.md Text section.
