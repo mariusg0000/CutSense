@@ -1,4 +1,4 @@
-// WHAT: The Agent panel (platform-agent-mcp.md, "Agent panel"): server state (Off, Listening,
+// WHAT: The Agent panel (platform-agent-mcp.md, "Agent panel"): server state (Not listening, Listening,
 // Connected, Working), the call being executed, the history of agent calls with the values a change
 // overwrote, and a Stop button that cancels the running call like a user edit.
 // HOW: Mirrors AgentSession (Current, History, StateChanged); Connected means a client sent a request
@@ -40,7 +40,7 @@ public partial class MainWindow
 
     private void RefreshAgentPanel()
     {
-        var state = _agent is null || _agentServer is null ? "Off"
+        var state = _agent is null || _agentServer is null ? "Not listening"
             : _agent.Current is not null ? "Working"
             : _agentServer.Connected ? "Connected" : "Listening";
         _agentLamp.Use(Avalonia.Controls.Shapes.Shape.FillProperty, state switch { "Working" => "Warning", "Connected" => "Accent", "Listening" => "Info", _ => "TextMuted" });

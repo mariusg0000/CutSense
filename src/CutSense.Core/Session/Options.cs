@@ -221,10 +221,7 @@ public sealed class Options
     [Option("Files", "Message verbosity: 0 errors only, 1 plus warnings, 2 plus statistics, 3 and 4 information.")]
     public int DiagnosticLevel { get; set; } = 1;
 
-    [Option("Agent", "Let an external AI agent (MCP client) edit the open document; listens on 127.0.0.1 only. Applied at the next start.")]
-    public bool AgentServerEnabled { get; set; }
-
-    [Option("Agent", "TCP port of the agent server on 127.0.0.1.")]
+    [Option("Agent", "TCP port of the agent server on 127.0.0.1. Applied at the next start.")]
     public int AgentServerPort { get; set; } = 21345;
 
     [Option("Files", "Save the settings when the application exits.")]

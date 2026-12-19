@@ -47,8 +47,7 @@ wording.
 - **Extensibility** — C# scripting entities via Roslyn, menu-command plugins
   from .NET assemblies, and optional nesting (grid, iso-grid, manual,
   point-list).
-- **AI-first agent interface** — a built-in, loopback-only MCP server (off by
-  default; 127.0.0.1) lets an external LLM agent work on the open document
+- **AI-first agent interface** — a built-in, loopback-only MCP server (always on while the app runs; 127.0.0.1 only) lets an external LLM agent work on the open document
   live through dedicated CAD and CAM tools: paged reads (`get_document`,
   `list_entities`, `get_object`, `list_library`) at summary/medium/full
   detail, entity and organization edits, MOP creation, tabs, toolpath

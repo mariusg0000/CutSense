@@ -12,7 +12,7 @@ Out of scope: chat inside the application, stdio bridge, push channels to the cl
 
 ### [X] Server and transport
 
-MCP over Streamable HTTP, bound to 127.0.0.1 only, JSON-RPC over HTTP POST. Off by default; switched on in [configuration](../config/config.md); port configurable, default 21345; both applied at next start. No token. Requests whose Host or Origin header is not local are refused; a taken port is logged and the application continues. Every tool takes an optional document_id (default active document); get_document lists open documents. References are entity:N, group:N, layer:N, part:N, mop:N, tool_library:Name, tool:Library/Number, style_library:Name, style:Library/Name, machining; valid within their document. Libraries are global and need no document_id.
+MCP over Streamable HTTP, bound to 127.0.0.1 only, JSON-RPC over HTTP POST. Always on while the application runs; port configurable, default 21345, applied at next start. No token. Requests whose Host or Origin header is not local are refused; a taken port is logged and the application continues. Every tool takes an optional document_id (default active document); get_document lists open documents. References are entity:N, group:N, layer:N, part:N, mop:N, tool_library:Name, tool:Library/Number, style_library:Name, style:Library/Name, machining; valid within their document. Libraries are global and need no document_id.
 Rationale: no token keeps client setup to one command; loopback bind plus header check blocks web pages. document_id is present now so later multi-document support does not change tool contracts.
 Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Core/Agent/AgentSession.cs` (`CallAsync`)
 
@@ -58,5 +58,5 @@ Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`AgentPolicy`), `src/CutSense
 
 ### [X] Agent panel
 
-A panel in the GUI (Agent rail) shows server state (Off, Listening, Connected meaning a request in the last 60 seconds, Working), the current action, and the history of the last 200 agent calls with kind, arguments and previous values of library changes. A Stop button cancels the running call like a user edit. Working state and Stop are verified by unit tests only, not checked in the GUI.
+A panel in the GUI (Agent rail) shows server state (Not listening, Listening, Connected meaning a request in the last 60 seconds, Working), the current action, and the history of the last 200 agent calls with kind, arguments and previous values of library changes. A Stop button cancels the running call like a user edit. Working state and Stop are verified by unit tests only, not checked in the GUI.
 Sources: `src/CutSense.App/MainWindow.Agent.cs` (`MainWindow`), `src/CutSense.App/MainWindow.AgentPanel.cs` (`MainWindow`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentSession`)

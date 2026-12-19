@@ -120,4 +120,4 @@ Postponed: P3 viewer feature, belongs primarily to gcode/UI scope.
 - `WorkerThreads` superseded by decision: single-threaded generation. Requirement deleted, rationale recorded beside Geometry requirement.
 - Proposed defaults in legacy inputs may be revised; delivered defaults above are code reality.
 - `TextCurveTolerance` code reality: `0.01` drawing units. Legacy design text mentioning font units (0–2048) conflicts with code help/default; code wins until changed.
-- Agent/window-layout options present in `Options` (`AgentServerEnabled`, `AgentServerPort`, window/toolbox layout) out of scope for this migration inputs; window/workspace belongs to UI scope.
+- Agent/window-layout options present in `Options` (`AgentServerPort`, window/toolbox layout) out of scope for this migration inputs; window/workspace belongs to UI scope.

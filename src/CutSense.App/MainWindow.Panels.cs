@@ -164,13 +164,10 @@ public partial class MainWindow
         if (_messagesView is null) return;
         _bottomTabs[0].IsChecked = _bottomTab == "Messages";
         _bottomTabs[1].IsChecked = _bottomTab == "Agent";
-        _bottomTabs[1].IsVisible = _options.AgentServerEnabled;
-        if (!_options.AgentServerEnabled) _bottomTab = "Messages";
         _messagesView.IsVisible = _bottomTab == "Messages";
         _agentView!.IsVisible = _bottomTab == "Agent";
         _issues.IsVisible = _unread > 0;
         _issuesText.Text = _unread.ToString();
-        _agentDot.IsVisible = _options.AgentServerEnabled;
         UpdatePanelLayout();
     }
 

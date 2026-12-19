@@ -1,9 +1,9 @@
-// WHAT: Starts and stops the agent MCP server with the main window (platform-agent-mcp.md, "Server
-// and transport"): off unless the Agent Server Enabled option is set, listening on 127.0.0.1 at the
-// configured port. Tool calls run on the UI thread; a call is refused as busy while a dialog or an
-// interactive drawing tool is active.
-// HOW: The server is started once when the window is built (the option is applied at the next start);
-// a taken port is reported in the message log and the application continues without the server.
+// WHAT: Starts the agent MCP server with the main window (platform-agent-mcp.md, "Server
+// and transport"): always on while the window runs, listening on 127.0.0.1 at the configured port.
+// Tool calls run on the UI thread; a call is refused as busy while a dialog or an interactive
+// drawing tool is active.
+// HOW: The server is started once when the window is built; a taken port is reported in the
+// message log and the application continues without the server.
 using System.Net;
 using System.Text.Json.Nodes;
 using Avalonia;
@@ -22,7 +22,6 @@ public partial class MainWindow
 
     private void StartAgentServer()
     {
-        if (!_options.AgentServerEnabled) return;
         _agent = new AgentSession(_ws, work => Dispatcher.UIThread.InvokeAsync(work), () => OwnedWindows.Count > 0 || _view.Tool is not null);
         ReadTools.Register(_agent);
         CadTools.Register(_agent, entities => _view.ZoomTo(entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()))));
