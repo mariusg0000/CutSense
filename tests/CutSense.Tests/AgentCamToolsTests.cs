@@ -106,7 +106,14 @@ public class AgentCamToolsTests
         var s = Session(ws);
         var r = await Call(s, "create_mop", """{"type":"Profile","sources":[1]}""");
         var mop = (string)r["ref"]!;
-        await Call(s, "tabs", $$$"""{"op":"add","mop":"{{{mop}}}","point":[10,0,0]}""");
+        var added = await Call(s, "tabs", $$$"""{"op":"add","mop":"{{{mop}}}","point":[10,0,0]}""");
+        Assert.Equal(1, (int)added["tabs"]!);
+        var tabPoints = added["tab_points"]!.AsArray();
+        Assert.Single(tabPoints);
+        var tabPoint = tabPoints[0]!.AsArray();
+        Assert.True(Math.Abs((double)tabPoint[0]! - 10) < 0.01);
+        Assert.True(Math.Abs((double)tabPoint[1]!) < 0.01);
+        Assert.True(Math.Abs((double)tabPoint[2]!) < 0.01);
         Assert.Equal(Json(gui), Json(ws));
         await Call(s, "tabs", $$$"""{"op":"remove","mop":"{{{mop}}}","point":[11,1,0]}""");
         Assert.Empty(ws.Drawing.Machining.AllMops.Single().TabPoints);

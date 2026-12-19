@@ -6,6 +6,7 @@
 // an array longer than MaxItems is cut and named under "truncated" with its total; get_object never cuts).
 // MOP full detail adds every applicable property resolved, with its origin (Own, Preset, Auto, Schema).
 using System.Text.Json.Nodes;
+using CutSense.Core.Geometry;
 using CutSense.Core.Io;
 using CutSense.Core.Model;
 using CutSense.Core.Session;
@@ -24,7 +25,7 @@ public static class ReadTools
 
     public static void Register(AgentSession session)
     {
-        session.Register(Read("get_document", "Overview of the open document. Returns units, layers, groups, parts with their MOPs, active layer and part, selection and open documents.",
+        session.Register(Read("get_document", "Overview of the open document. Returns name, units, file_path, dirty, extents, entity_types, selection_bbox, stock, entity_count, layers, groups, machining (parts with their MOPs and active part), active layer, selection and open documents.",
             Schema(), GetDocument, "Get document overview"));
         session.Register(Read("list_entities", "Lists entities in a scope, paged and optionally filtered (get_object returns long geometry whole). Returns total, page, page_size, page_count and the entities at the requested detail.",
             Schema(
@@ -106,9 +107,25 @@ public static class ReadTools
             ["ref"] = $"part:{p.Id}", ["name"] = p.Name, ["enabled"] = p.Enabled,
             ["mops"] = new JsonArray(p.Mops.Select(m => (JsonNode)MopLine(ws, m)).ToArray()),
         }).ToArray());
+        var visibleBox = d.VisibleExtents();
+        var selectionBox = ws.Selection.Aggregate(Box3.Empty, (box, e) => box.Union(e.Extents()));
+        var entityTypes = new JsonObject();
+        foreach (var group in d.AllEntities.GroupBy(e => e.TypeName)) entityTypes[group.Key] = group.Count();
+        var stock = d.Machining.Stock;
         return new JsonObject
         {
             ["name"] = d.Name,
+            ["file_path"] = ws.FilePath,
+            ["dirty"] = ws.Dirty,
+            ["extents"] = visibleBox.IsEmpty ? null : BboxArray(visibleBox),
+            ["entity_types"] = entityTypes,
+            ["selection_bbox"] = selectionBox.IsEmpty ? null : BboxArray(selectionBox),
+            ["stock"] = new JsonObject
+            {
+                ["defined"] = stock.IsDefined,
+                ["size"] = new JsonArray(stock.SizeX, stock.SizeY, stock.SizeZ),
+                ["offset"] = new JsonArray(stock.OffsetX, stock.OffsetY),
+            },
             ["units"] = d.Units.ToString(),
             ["entity_count"] = d.AllEntities.Count(),
             ["layers"] = layers,
@@ -125,6 +142,11 @@ public static class ReadTools
     }
 
     private static JsonNode MopLine(Workspace ws, Mop m) => new JsonObject { ["ref"] = $"mop:{m.Id}", ["type"] = m.Type.ToString(), ["name"] = m.Name, ["enabled"] = m.Enabled, ["toolpath"] = ws.ToolpathStateFor(m).ToString().ToLowerInvariant() };
+
+    /// <summary>[minX,minY,minZ,maxX,maxY,maxZ] of a box, numbers rounded to 6 decimals as the agent toolpath metrics do.</summary>
+    internal static JsonArray BboxArray(Box3 box) => new(
+        Math.Round(box.Min.X, 6), Math.Round(box.Min.Y, 6), Math.Round(box.Min.Z, 6),
+        Math.Round(box.Max.X, 6), Math.Round(box.Max.Y, 6), Math.Round(box.Max.Z, 6));
 
     // ---------------------------------------------------------------- list_entities
 
@@ -292,9 +314,9 @@ public static class ReadTools
 
     // ------------------------------------------------------------------- entities
 
-    private static Layer LayerOf(Workspace ws, Entity e) => ws.Drawing.Layers.First(l => l.Entities.Contains(e));
+    internal static Layer LayerOf(Workspace ws, Entity e) => ws.Drawing.Layers.First(l => l.Entities.Contains(e));
 
-    private static JsonObject EntityJson(Workspace ws, Entity e, string detail, bool cut)
+    internal static JsonObject EntityJson(Workspace ws, Entity e, string detail, bool cut)
     {
         var full = (JsonObject)DrawingFile.EntityToJson(e);
         full["layer"] = LayerOf(ws, e).Id;

@@ -39,7 +39,7 @@ public static class CamTools
                 ReadTools.P("preset", "string", "Preset name to apply to the MOP."),
                 ReadTools.P("properties", "object", "MOP properties as in set_properties, e.g. {\"TargetDepth\":-3,\"Tool Number\":2}; preset also sets the Preset property.")), CreateMop, "Create machining operation", false, false, false));
         session.Register(AgentTool.Sync("tabs",
-            "Edits the holding tabs of a Profile MOP in one undo step. Returns the tab count.",
+            "Edits the holding tabs of a Profile MOP in one undo step. Returns the tab count and tab_points.",
             ReadTools.Schema(
                 ReadTools.P("op", "string", "Tab operation: add or remove at point (see point), clear all, or autocalc automatic tabs.", TabsOps, required: true),
                 ReadTools.P("mop", "string", "Profile MOP reference mop:N.", required: true),
@@ -110,7 +110,11 @@ public static class CamTools
             case "autocalc": TabCommands.Autocalc(ws, mop); break;
             default: throw new ArgumentException($"Unknown op '{op}'.");
         }
-        return new JsonObject { ["tabs"] = mop.TabPoints.Count };
+        return new JsonObject
+        {
+            ["tabs"] = mop.TabPoints.Count,
+            ["tab_points"] = new JsonArray(mop.TabPoints.Select(pt => (JsonNode)new JsonArray(pt.X, pt.Y, pt.Z)).ToArray()),
+        };
     }
 
     // ------------------------------------------------------------------ generate_toolpaths

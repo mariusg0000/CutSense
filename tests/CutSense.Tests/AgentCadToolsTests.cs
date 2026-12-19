@@ -28,6 +28,13 @@ public class AgentCadToolsTests
         return ws;
     }
 
+    private static Workspace RectDoc()
+    {
+        var ws = new Workspace();
+        ws.Drawing.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 10, Height = 10 });
+        return ws;
+    }
+
     private static AgentSession Session(Workspace ws)
     {
         var s = new AgentSession(ws, w => w());
@@ -182,6 +189,86 @@ public class AgentCadToolsTests
         Assert.Equal(2, top.EntityCount);
         ws.UndoLast();
         Assert.Equal(0, top.EntityCount);
+    }
+
+    [Fact]
+    public async Task EditEntities_Move_ReturnsBboxAffectedAndCount()
+    {
+        var ws = RectDoc();
+        var r = await Call(Session(ws), "edit_entities", """{"op":"move","ids":[1],"params":{"dx":5}}""");
+        Assert.Equal(new double[] { 5, 0, 0, 15, 10, 0 }, r["bbox"]!.AsArray().Select(v => (double)v!).ToArray());
+        Assert.Equal(1, (int)r["affected_count"]!);
+        Assert.Contains(r["affected"]!.AsArray(), e => (string?)e!["ref"] == "entity:1");
+        Assert.Equal("Rectangle", (string?)r["affected"]![0]!["type"]);
+    }
+
+    [Fact]
+    public async Task CreateEntities_TwentyFive_ReturnsTwentyAffectedAndFullBbox()
+    {
+        var ws = new Workspace();
+        var entities = string.Join(",", Enumerable.Range(0, 25).Select(i => $"{{\"type\":\"Circle\",\"center\":[{i * 10},0,0],\"diameter\":10}}"));
+        var r = await Call(Session(ws), "create_entities", $$"""{"entities":[{{entities}}]}""");
+        Assert.Equal(25, r["created"]!.AsArray().Count);
+        Assert.Equal(20, r["affected"]!.AsArray().Count);
+        Assert.Equal(25, (int)r["affected_count"]!);
+        var bbox = r["bbox"]!.AsArray().Select(v => (double)v!).ToArray();
+        Assert.Equal(-5, bbox[0], 6);
+        Assert.True(Math.Abs(bbox[1] + 5) < 0.02);
+        Assert.Equal(0, bbox[2], 6);
+        Assert.Equal(245, bbox[3], 6);
+        Assert.True(Math.Abs(bbox[4] - 5) < 0.02);
+        Assert.Equal(0, bbox[5], 6);
+    }
+
+    [Fact]
+    public async Task SetProperties_EntityReturnsNewBbox_MopOnlyOmitsAffectedFields()
+    {
+        var ws = RectDoc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = Session(ws);
+        var r = await Call(s, "set_properties", """{"ref":"entity:1","properties":{"Width":44}}""");
+        Assert.Equal(new double[] { 0, 0, 0, 44, 10, 0 }, r["bbox"]!.AsArray().Select(v => (double)v!).ToArray());
+        Assert.Equal(1, (int)r["affected_count"]!);
+        Assert.Equal("entity:1", (string?)r["affected"]![0]!["ref"]);
+        var m = await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"Name":"Outer"}}""");
+        Assert.False(m.ContainsKey("bbox"));
+        Assert.False(m.ContainsKey("affected"));
+        Assert.False(m.ContainsKey("affected_count"));
+    }
+
+    [Fact]
+    public async Task Organize_ReturnsRefsMembersMovedAndActive()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = Session(ws);
+        var layer = await Call(s, "organize", """{"op":"create_layer","params":{"name":"Cuts"}}""");
+        var lref = (string)layer["ref"]!;
+        Assert.StartsWith("layer:", lref);
+        var renamed = await Call(s, "organize", $$$"""{"op":"rename","params":{"ref":"{{{lref}}}","name":"Renamed"}}""");
+        Assert.Equal(lref, (string)renamed["ref"]!);
+        Assert.Equal("Renamed", (string)renamed["name"]!);
+        var active = await Call(s, "organize", $$$"""{"op":"set_active_layer","params":{"layer":"{{{lref}}}"}}""");
+        Assert.Equal(lref, (string)active["active_layer"]!);
+        var moved = await Call(s, "organize", $$$"""{"op":"move_to_layer","params":{"ids":[1,2],"layer":"{{{lref}}}"}}""");
+        Assert.Equal(lref, (string)moved["layer"]!);
+        Assert.Equal(new[] { "entity:1", "entity:2" }, moved["moved"]!.AsArray().Select(x => (string)x!).ToArray());
+        var group = await Call(s, "organize", """{"op":"group","params":{"ids":[1,2]}}""");
+        Assert.StartsWith("group:", (string)group["ref"]!);
+        Assert.Equal(new[] { "entity:1", "entity:2" }, group["members"]!.AsArray().Select(x => (string)x!).ToArray());
+        var ungrouped = await Call(s, "organize", """{"op":"ungroup","params":{"ids":[1]}}""");
+        Assert.Equal(new[] { (string)group["ref"]! }, ungrouped["ungrouped"]!.AsArray().Select(x => (string)x!).ToArray());
+        var part = await Call(s, "organize", """{"op":"create_part"}""");
+        var pref = (string)part["ref"]!;
+        Assert.StartsWith("part:", pref);
+        var activePart = await Call(s, "organize", $$$"""{"op":"set_active_part","params":{"part":"{{{pref}}}"}}""");
+        Assert.Equal(pref, (string)activePart["active_part"]!);
+        var part2 = await Call(s, "organize", """{"op":"create_part"}""");
+        var pref2 = (string)part2["ref"]!;
+        var movedMop = await Call(s, "organize", $$$"""{"op":"move_mop","params":{"mop":"mop:{{{mop.Id}}}","part":"{{{pref2}}}","index":0}}""");
+        Assert.Equal($"mop:{mop.Id}", (string)movedMop["mop"]!);
+        Assert.Equal(pref2, (string)movedMop["part"]!);
+        Assert.Equal(0, (int)movedMop["index"]!);
     }
 
     [Fact]

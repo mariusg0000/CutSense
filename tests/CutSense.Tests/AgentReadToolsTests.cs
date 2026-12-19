@@ -52,6 +52,37 @@ public class AgentReadToolsTests
         Assert.Equal($"layer:{ws.Drawing.ActiveLayer.Id}", (string?)r["active_layer"]);
     }
 
+    [Fact]
+    public async Task GetDocument_OverviewFields()
+    {
+        var (ws, s, circle, _, _) = Setup();
+        var before = await Call(s, "get_document", new JsonObject());
+        Assert.True(before.ContainsKey("file_path"));
+        Assert.Null(before["file_path"]);
+        Assert.Equal(new double[] { 0, 0, 0, 50, 10, 0 }, before["extents"]!.AsArray().Select(v => (double)v!).ToArray());
+        Assert.Equal(1, (int)before["entity_types"]!["Circle"]!);
+        Assert.Equal(1, (int)before["entity_types"]!["Rectangle"]!);
+        Assert.Null(before["selection_bbox"]);
+        Assert.False(before["stock"]!["defined"]!.GetValue<bool>());
+        Assert.Equal(new double[] { 0, 0, 0 }, before["stock"]!["size"]!.AsArray().Select(v => (double)v!).ToArray());
+        Assert.Equal(new double[] { 0, 0 }, before["stock"]!["offset"]!.AsArray().Select(v => (double)v!).ToArray());
+        var path = Path.Combine(Directory.CreateTempSubdirectory().FullName, "doc.cts");
+        ws.Save(path);
+        await s.CallAsync("get_document", new JsonObject());
+        var saved = await Call(s, "get_document", new JsonObject());
+        Assert.Equal(path, (string?)saved["file_path"]);
+        Assert.False(saved["dirty"]!.GetValue<bool>());
+        ws.Select(new Entity[] { circle });
+        await s.CallAsync("get_document", new JsonObject());
+        var selected = await Call(s, "get_document", new JsonObject());
+        var selectionBox = selected["selection_bbox"]!.AsArray().Select(v => (double)v!).ToArray();
+        Assert.True(selectionBox.Zip(new double[] { 0, 0, 0, 10, 10, 0 }).All(p => Math.Abs(p.First - p.Second) < 0.02));
+        ws.Set("Name", () => ws.Drawing.Name, v => ws.Drawing.Name = v, "edited");
+        await s.CallAsync("get_document", new JsonObject());
+        var edited = await Call(s, "get_document", new JsonObject());
+        Assert.True(edited["dirty"]!.GetValue<bool>());
+    }
+
     [Theory]
     [InlineData("document", 2)]
     [InlineData("layer:1", 1)]

@@ -54,7 +54,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: generate → current; edit a source entity → stale; regenerate → current; MOP never generated → none; metrics of a known rectangle profile: bbox and min_z equal expected (tool radius offset, target depth); statistics text identical to before (existing tests pass); post metrics min_z equals deepest cut.
 - Specs: agent-mcp.md "CAM tools, libraries and post"; cam/operations-common.md if generation contract mentions statistics.
 
-### [ ] 5. Mutation feedback and document overview (depends on 4)
+### [X] 5. Mutation feedback and document overview — bbox/affected in mutation results, organize and tabs details, get_document overview
 - Scope: `CadTools.cs`, `CamTools.cs` (`Tabs`), `ReadTools.cs` (`GetDocument`); tests.
 - create_entities, edit_entities, import_file, set_properties (entity refs): add `bbox` (union of extents after the op of created and still-existing input entities) and `affected` (summary-detail entity objects, at most 20) with `affected_count`.
 - organize results: create_layer {ref}; set_active_layer {active_layer}; move_to_layer {layer, moved:[refs]}; group {ref, members}; ungroup {ungrouped:[refs]}; create_part {ref}; set_active_part {active_part}; move_mop {mop, part, index}; rename {ref, name}.
@@ -62,6 +62,13 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - get_document adds: file_path (null if unsaved), dirty (Workspace.Dirty), extents (visible entities bbox, null if none), entity_types {TypeName: count}, selection_bbox, stock {defined, size [x,y,z], offset [x,y]}, MOP lines with toolpath state (task 4).
 - Acceptance: move {dx:5} of a 10×10 rectangle at origin → bbox [5,0,0,15,10,0]; rename returns new name; get_document of fixture: extents, counts per type, dirty false after save/true after edit, file_path.
 - Specs: agent-mcp.md "Read tools", "CAD tools".
+
+### [ ] 5b. MOP reference keys round trip (depends on 5)
+- Scope: `CadTools.cs` (`SetProperties` value conversion for MOP rows), tests `AgentCadToolsTests.cs` (round-trip test: remove skip of sources/source_groups/tool).
+- Reason: task 2 left MOP `sources`, `source_groups`, `tool` not round-trippable (get_object returns refs entity:N, group:N, tool:Library/Index; setters take plain ids / tool number). Global rule: in-scope limitation must be fixed.
+- set_properties on MOP accepts the get_object forms: sources [entity:N or N], source_groups [group:N or N], tool "tool:Library/Index" (library must be the MOP's tool library for its units, else error) or number. Plain forms keep working.
+- Acceptance: round-trip test covers all MOP keys incl. sources, source_groups, tool; `{"tool":"tool:Other/1"}` with wrong library → error naming the expected library.
+- Specs: agent-mcp.md "Tolerant property names" (remove the exception).
 
 ### [ ] 6. describe tool (depends on 5)
 - Scope: new `src/CutSense.Core/Agent/DescribeTool.cs` (or in ReadTools), registration, tests.

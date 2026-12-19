@@ -96,7 +96,9 @@ public static class CadTools
         }
         var before = Ids(ws);
         ws.Apply("Create", cs);
-        return Changes(ws, before);
+        var result = Changes(ws, before);
+        AddAffected(result, ws, CreatedSince(ws, before));
+        return result;
     }
 
     // ----------------------------------------------------------------- set_properties
@@ -113,9 +115,11 @@ public static class CadTools
         };
         // Resolve and validate everything first, so a rejected property changes nothing.
         var plan = new List<(string Ref, string Key, PropertyRow Row, JsonNode? Value)>();
+        var written = new List<Entity>();
         foreach (var r in refs)
         {
             var node = Node(ws, r);
+            if (node is Entity entity && written.All(x => x.Id != entity.Id)) written.Add(entity);
             var rows = node is PresetLibrary or ToolLibrary or Preset or Tool ? LibraryRows.For(ws, node) : PropertyRows.For(ws, node);
             foreach (var (key, value) in props)
             {
@@ -134,7 +138,10 @@ public static class CadTools
             else row.Set!(Text(value));
             changed.Add(new JsonObject { ["ref"] = r, ["property"] = key, ["previous"] = previous, ["value"] = row.Get() });
         }
-        return new JsonObject { ["changed"] = changed };
+        var result = new JsonObject { ["changed"] = changed };
+        if (written.Count > 0)
+            AddAffected(result, ws, written.Select(x => ws.Drawing.FindEntity(x.Id)).OfType<Entity>());
+        return result;
     }
 
     /// <summary>The grid's text form of a JSON value: points as "x, y, z", point lists joined by "; ".</summary>
@@ -196,7 +203,7 @@ public static class CadTools
         var before = Ids(ws);
         switch (op)
         {
-            case "move": EditCommands.Move(ws, e, Num(p, "dx"), Num(p, "dy"), Num(p, "dz")); break;
+            case "move": EditCommands.Move(ws, e, Num(p, "dx", 0), Num(p, "dy", 0), Num(p, "dz", 0)); break;
             case "rotate": EditCommands.Rotate(ws, e, Pt(p["center"]), Num(p, "degrees"), (p["axis"]?.GetValue<string>() ?? "Z").ToUpperInvariant()[0]); break;
             case "resize": EditCommands.Resize(ws, e, Num(p, "sx", 1), Num(p, "sy", 1), Num(p, "sz", 1)); break;
             case "mirror": EditCommands.Mirror(ws, e, Pt(p["a"]), Pt(p["b"])); break;
@@ -230,7 +237,13 @@ public static class CadTools
             case "centers": PointCommands.Centers(ws, e); break;
             default: throw new ArgumentException($"Unknown op '{op}'.");
         }
-        return Changes(ws, before);
+        var result = Changes(ws, before);
+        var affected = new List<Entity>();
+        foreach (var input in e)
+            if (ws.Drawing.FindEntity(input.Id) is { } still) affected.Add(still);
+        affected.AddRange(CreatedSince(ws, before).Where(c => affected.All(a => a.Id != c.Id)));
+        AddAffected(result, ws, affected);
+        return result;
     }
 
     private static (AlignPoint, double) Axis(JsonNode? n)
@@ -252,14 +265,65 @@ public static class CadTools
         switch (op)
         {
             case "create_layer": result["ref"] = $"layer:{TreeCommands.AddLayer(ws, Str(p, "name")).Id}"; break;
-            case "set_active_layer": TreeCommands.SetActive(ws, Get<Layer>(ws, p, "layer")); break;
-            case "move_to_layer": TreeCommands.MoveToLayer(ws, Entities(ws, p, "ids"), Get<Layer>(ws, p, "layer")); break;
-            case "group": result["ref"] = GroupCommands.Group(ws, Entities(ws, p, "ids")) is { } g ? $"group:{g.Id}" : throw new ArgumentException("A group needs at least two entities."); break;
-            case "ungroup": GroupCommands.Ungroup(ws, Entities(ws, p, "ids")); break;
+            case "set_active_layer":
+            {
+                var layer = Get<Layer>(ws, p, "layer");
+                TreeCommands.SetActive(ws, layer);
+                result["active_layer"] = $"layer:{layer.Id}";
+                break;
+            }
+            case "move_to_layer":
+            {
+                var entities = Entities(ws, p, "ids").GroupBy(e => e.Id).Select(g => g.First()).ToList();
+                var layer = Get<Layer>(ws, p, "layer");
+                var from = entities.ToDictionary(e => e.Id, e => ReadTools.LayerOf(ws, e).Id);
+                TreeCommands.MoveToLayer(ws, entities, layer);
+                result["layer"] = $"layer:{layer.Id}";
+                result["moved"] = new JsonArray(entities.Where(e => from[e.Id] != layer.Id).Select(e => (JsonNode)$"entity:{e.Id}").ToArray());
+                break;
+            }
+            case "group":
+            {
+                var entities = Entities(ws, p, "ids").GroupBy(e => e.Id).Select(g => g.First()).ToList();
+                result["ref"] = GroupCommands.Group(ws, entities) is { } g ? $"group:{g.Id}" : throw new ArgumentException("A group needs at least two entities.");
+                result["members"] = new JsonArray(entities.Select(e => (JsonNode)$"entity:{e.Id}").ToArray());
+                break;
+            }
+            case "ungroup":
+            {
+                var entities = Entities(ws, p, "ids");
+                var groups = entities.Select(e => e.GroupId).Where(id => id != 0).Distinct().ToList();
+                GroupCommands.Ungroup(ws, entities);
+                result["ungrouped"] = new JsonArray(groups.Select(id => (JsonNode)$"group:{id}").ToArray());
+                break;
+            }
             case "create_part": result["ref"] = $"part:{TreeCommands.AddPart(ws).Id}"; break;
-            case "set_active_part": TreeCommands.SetActivePart(ws, Get<Part>(ws, p, "part")); break;
-            case "move_mop": TreeCommands.MoveMop(ws, Get<Mop>(ws, p, "mop"), Get<Part>(ws, p, "part"), (int)Num(p, "index")); break;
-            case "rename": TreeCommands.Rename(ws, Node(ws, Str(p, "ref")), Str(p, "name")); break;
+            case "set_active_part":
+            {
+                var part = Get<Part>(ws, p, "part");
+                TreeCommands.SetActivePart(ws, part);
+                result["active_part"] = $"part:{part.Id}";
+                break;
+            }
+            case "move_mop":
+            {
+                var mop = Get<Mop>(ws, p, "mop");
+                var part = Get<Part>(ws, p, "part");
+                TreeCommands.MoveMop(ws, mop, part, (int)Num(p, "index"));
+                result["mop"] = $"mop:{mop.Id}";
+                result["part"] = $"part:{part.Id}";
+                result["index"] = part.Mops.IndexOf(mop);
+                break;
+            }
+            case "rename":
+            {
+                var reference = Str(p, "ref");
+                var node = Node(ws, reference);
+                TreeCommands.Rename(ws, node, Str(p, "name"));
+                result["ref"] = reference;
+                result["name"] = TreeCommands.NameOf(node);
+                break;
+            }
             default: throw new ArgumentException($"Unknown op '{op}'.");
         }
         return result;
@@ -320,6 +384,7 @@ public static class CadTools
             else throw new BlockedException($"Files of type '{ext}' are not accepted (gcode and unknown types cannot be imported).");
         }
         foreach (var (k, v) in Changes(ws, before)) result[k] = v?.DeepClone();
+        AddAffected(result, ws, CreatedSince(ws, before));
         return result;
     }
 
@@ -333,6 +398,21 @@ public static class CadTools
     // --------------------------------------------------------------------- helpers
 
     private static HashSet<int> Ids(Workspace ws) => ws.Drawing.AllEntities.Select(e => e.Id).ToHashSet();
+
+    private static List<Entity> CreatedSince(Workspace ws, HashSet<int> before) =>
+        ws.Drawing.AllEntities.Where(e => !before.Contains(e.Id)).OrderBy(e => e.Id).ToList();
+
+    // WHAT: Adds bbox/affected/affected_count to a mutation result: the union of the extents of `entities`
+    // (resolved after the op, in reporting order) and the first 20 of them at summary detail, the same
+    // JSON list_entities returns at summary. bbox is null when there are no such entities.
+    private static void AddAffected(JsonObject result, Workspace ws, IEnumerable<Entity> entities)
+    {
+        var list = entities.GroupBy(e => e.Id).Select(g => g.First()).ToList();
+        var box = list.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()));
+        result["bbox"] = box.IsEmpty ? null : ReadTools.BboxArray(box);
+        result["affected_count"] = list.Count;
+        result["affected"] = new JsonArray(list.Take(20).Select(e => (JsonNode)ReadTools.EntityJson(ws, e, "summary", true)).ToArray());
+    }
 
     private static JsonObject Changes(Workspace ws, HashSet<int> before)
     {
