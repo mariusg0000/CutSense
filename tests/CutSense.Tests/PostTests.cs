@@ -348,7 +348,7 @@ public class PostTests
     public void ClearanceAndCheck()
     {
         var (d, mop) = Setup();
-        var post = Minimal.Replace("[MOP]\n{$blocks}", "[MOP]\n{$clearance}\n{$check(3,4,-1)}\n{$check(3,4,-1)}\n{$set(z,NaN)}{$clearance}");
+        var post = Minimal.Replace("{$blocks}", "{$clearance}\n{$check(3,4,-1)}\n{$check(3,4,-1)}\n{$set(z,NaN)}{$clearance}");
         Assert.Equal(new[] { "G0 Z5", "X3 Y4", "G1 Z-1 F50", "G0 Z5" }, Run(d, mop, new Toolpath(), post));
     }
 

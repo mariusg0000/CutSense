@@ -3,6 +3,7 @@
 // reject blocked properties; create, organize, delete and import behave as the GUI commands.
 // HOW: Two identical workspaces: the GUI command runs directly on one, the tool through AgentSession on the other;
 // the drawings are compared as native JSON.
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using CutSense.Core.Agent;
 using CutSense.Core.Geometry;
@@ -291,12 +292,12 @@ public class AgentCadToolsTests
         File.WriteAllText(nc, "G0 X0 Y0\n");
         var ws = new Workspace();
         var s = Session(ws);
-        var r = await Call(s, "import_file", $$"""{"path":"{{dxf}}"}""");
+        var r = await Call(s, "import_file", JsonSerializer.Serialize(new { path = dxf }));
         Assert.Equal(3, r["created"]!.AsArray().Count);
-        await Call(s, "import_file", $$"""{"path":"{{stl}}"}""");
+        await Call(s, "import_file", JsonSerializer.Serialize(new { path = stl }));
         Assert.Equal(4, ws.Drawing.AllEntities.Count());
-        await Call(s, "import_file", $$"""{"path":"{{nc}}"}""", "blocked");
-        await Call(s, "import_file", $$"""{"path":"{{dir}}/missing.dxf"}""", "error");
+        await Call(s, "import_file", JsonSerializer.Serialize(new { path = nc }), "blocked");
+        await Call(s, "import_file", JsonSerializer.Serialize(new { path = Path.Combine(dir, "missing.dxf") }), "error");
         ws.UndoLast();
         Assert.Equal(3, ws.Drawing.AllEntities.Count());
     }

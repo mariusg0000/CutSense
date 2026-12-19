@@ -188,7 +188,8 @@ public class AcceptanceTests
 
     private static Workspace CarveSetup(double target)
     {
-        var ws = Make();
+        var ws = new Workspace(clock: () => new DateTime(2026, 10, 7, 12, 0, 0));
+        ws.New(Units.Mm);
         var rect = new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 20, Height = 40 };
         ws.AddEntity(rect);
         var mop = ws.AddMop(MopType.VCarve, new Entity[] { rect });
