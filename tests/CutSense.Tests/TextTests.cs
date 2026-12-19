@@ -3,6 +3,7 @@
 // spacing, scale) so they hold for whichever fallback font the machine provides.
 using CutSense.Core.Geometry;
 using CutSense.Core.Model;
+using SkiaSharp;
 using Xunit;
 
 namespace CutSense.Tests;
@@ -71,6 +72,127 @@ public class TextTests
         two.LineSpace = 2;
         var gap2 = Box(two).Height - single.Height;
         Assert.Equal(gap1 * 2, gap2, 3);
+    }
+
+    private static SKFontStyle RegularStyle =>
+        new(SKFontStyleWeight.Normal, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright);
+
+    private static SKTypeface DefaultTypeface()
+    {
+        var family = TextOutline.DefaultFont;
+        return (family.Length > 0 ? SKTypeface.FromFamilyName(family, RegularStyle) : null)
+            ?? SKTypeface.FromFamilyName(null, RegularStyle) ?? SKTypeface.Default;
+    }
+
+    private static (int CodePoint, string FamilyName)? FindFallback()
+    {
+        using var defaultFont = new SKFont(DefaultTypeface(), 1000) { Subpixel = true, Hinting = SKFontHinting.None };
+        foreach (var codepoint in new[] { 0x4E2D, 0x2212, 0x0416, 0x03A9 })
+        {
+            if (defaultFont.GetGlyph(codepoint) != 0) continue;
+            var fallback = SKFontManager.Default.MatchCharacter(TextOutline.DefaultFont, RegularStyle, null, codepoint);
+            if (fallback is null) continue;
+            var familyName = fallback.FamilyName;
+            bool hasGlyph;
+            using (var fallbackFont = new SKFont(fallback, 1000) { Subpixel = true, Hinting = SKFontHinting.None })
+                hasGlyph = fallbackFont.GetGlyph(codepoint) != 0;
+            if (hasGlyph) return (codepoint, familyName);
+        }
+        return null;
+    }
+
+    private static void AssertPolylinesEqual(List<Polyline> expected, List<Polyline> actual)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            Assert.Equal(expected[i].Closed, actual[i].Closed);
+            Assert.Equal(expected[i].Points.Count, actual[i].Points.Count);
+            for (var j = 0; j < expected[i].Points.Count; j++)
+            {
+                var e = expected[i].Points[j];
+                var a = actual[i].Points[j];
+                Assert.True(Math.Abs(e.X - a.X) <= 1e-9 && Math.Abs(e.Y - a.Y) <= 1e-9
+                    && Math.Abs(e.Z - a.Z) <= 1e-9 && Math.Abs(e.Bulge - a.Bulge) <= 1e-9,
+                    $"polyline {i} point {j}: expected ({e.X}, {e.Y}, {e.Z}), got ({a.X}, {a.Y}, {a.Z})");
+            }
+        }
+    }
+
+    private static double GlyphWidth(SKTypeface typeface, int codepoint)
+    {
+        using var font = new SKFont(typeface, 1000) { Subpixel = true, Hinting = SKFontHinting.None };
+        return font.GetGlyphWidths(new[] { font.GetGlyph(codepoint) })[0];
+    }
+
+    [Fact]
+    public void FallbackGlyphEqualsDirectFont()
+    {
+        var found = FindFallback();
+        if (found is null) return;
+        var (codepoint, familyName) = found.Value;
+        var text = char.ConvertFromUtf32(codepoint) + char.ConvertFromUtf32(codepoint);
+        var direct = Text(text);
+        direct.Font = familyName;
+        var fallbackOutlines = TextOutline.Convert(Text(text), 0.01);
+        var directOutlines = TextOutline.Convert(direct, 0.01);
+        Assert.NotEmpty(directOutlines);
+        AssertPolylinesEqual(directOutlines, fallbackOutlines);
+    }
+
+    [Fact]
+    public void FallbackAdvanceIncludedInCentredWidth()
+    {
+        var found = FindFallback();
+        if (found is null) return;
+        var (codepoint, familyName) = found.Value;
+        var fallbackTypeface = SKTypeface.FromFamilyName(familyName, RegularStyle);
+        if (fallbackTypeface is null) return;
+        var defaultTypeface = DefaultTypeface();
+        var width = GlyphWidth(defaultTypeface, 'a') + GlyphWidth(fallbackTypeface, codepoint) + GlyphWidth(defaultTypeface, 'b');
+        var text = "a" + char.ConvertFromUtf32(codepoint) + "b";
+        var leftText = Text(text);
+        var centreText = Text(text, HorizontalAlign.Center);
+        var left = TextOutline.Convert(leftText, 0.01);
+        var centre = TextOutline.Convert(centreText, 0.01);
+        Assert.NotEmpty(left);
+        Assert.Equal(left.Count, centre.Count);
+        var shift = -width / 2 * (leftText.Height / 1000);
+        for (var i = 0; i < left.Count; i++)
+        {
+            Assert.Equal(left[i].Points.Count, centre[i].Points.Count);
+            for (var j = 0; j < left[i].Points.Count; j++)
+            {
+                var l = left[i].Points[j];
+                var c = centre[i].Points[j];
+                Assert.True(Math.Abs(c.X - (l.X + shift)) <= 1e-9 && Math.Abs(c.Y - l.Y) <= 1e-9
+                    && Math.Abs(c.Z - l.Z) <= 1e-9 && Math.Abs(c.Bulge - l.Bulge) <= 1e-9,
+                    $"polyline {i} point {j}: expected ({l.X + shift}, {l.Y}, {l.Z}), got ({c.X}, {c.Y}, {c.Z})");
+            }
+        }
+    }
+
+    [Fact]
+    public void UnmatchedCodePointUsesNotdefGlyph()
+    {
+        var matched = SKFontManager.Default.MatchCharacter(TextOutline.DefaultFont, RegularStyle, null, 0x10FFFD);
+        if (matched is not null) return;
+        var unmatched = TextOutline.Convert(Text("\U0010FFFD"), 0.01);
+        var other = TextOutline.Convert(Text("\U0010FFFC"), 0.01);
+        AssertPolylinesEqual(other, unmatched);
+        using var font = new SKFont(DefaultTypeface(), 1000) { Subpixel = true, Hinting = SKFontHinting.None };
+        using var path = font.GetGlyphPath(0);
+        var contours = 0;
+        if (path is not null)
+        {
+            var points = new SKPoint[4];
+            using var iterator = path.CreateRawIterator();
+            SKPathVerb verb;
+            while ((verb = iterator.Next(points)) != SKPathVerb.Done)
+                if (verb == SKPathVerb.Move) contours++;
+        }
+        Assert.Equal(contours, unmatched.Count);
+        if (contours > 0) Assert.NotEmpty(unmatched);
     }
 
     [Fact]

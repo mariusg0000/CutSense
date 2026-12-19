@@ -1,13 +1,16 @@
 // WHAT: Converts a Text entity into closed outline polylines in drawing coordinates before the entity
 // Transform (cad-entities.md, Text): used for extents, as a MOP source and by Explode.
 // HOW: Glyph outlines come from SkiaSharp (system fonts, resolved by family name and style flags, the
-// default typeface when the family is unknown). Layout runs in em units (em square = 1000) and is
+// default typeface when the family is unknown). A character missing from the text's typeface (glyph 0,
+// non-control) takes its outline and advance from the system fallback typeface for that code point when
+// one has the glyph. Layout runs in em units (em square = 1000) and is
 // scaled by Height / 1000, so Height is the em size. Char Space scales each glyph advance, Line Space
 // scales the line distance (ascent + descent + leading). Horizontal alignment uses the advance width
 // of each line; vertical Bottom puts the last baseline at Location, Top the ascent of the first line,
 // Center the middle of the block. Quadratic, conic and cubic segments are flattened to `tolerance`
 // (drawing units); contours keep the font's orientation, so holes are recognised by containment.
 using System.Collections.Concurrent;
+using System.Text;
 using CutSense.Core.Geometry;
 using SkiaSharp;
 
@@ -19,6 +22,9 @@ public static class TextOutline
     // Concurrent: toolpath generation runs off the UI thread (Task.Run in CamTools.Generate) and can
     // resolve text outlines while the UI thread computes extents; tests run test classes in parallel.
     private static readonly ConcurrentDictionary<(string, bool, bool), SKTypeface> Typefaces = new();
+    // Fallback lookups by resolved family, style and code point (null = no match). Typefaces are kept
+    // for the process lifetime, as in Typefaces.
+    private static readonly ConcurrentDictionary<(string, bool, bool, int), SKTypeface?> FallbackTypefaces = new();
 
     /// <summary>Family used by text entities without a font (option Default Font Family).</summary>
     public static string DefaultFont { get; set; } = "";
@@ -32,43 +38,83 @@ public static class TextOutline
         if (t.Height <= 0 || string.IsNullOrEmpty(t.Text)) return result;
         var scale = t.Height / Em;
         var flatTolerance = Math.Max(tolerance / scale, CurveTolerance);
+        var family = t.Font.Length == 0 ? DefaultFont : t.Font;
         using var font = new SKFont(Typeface(t.Font, t.Bold, t.Italic), Em) { Subpixel = true, Hinting = SKFontHinting.None };
-        font.GetFontMetrics(out var metrics);
-        double ascent = -metrics.Ascent, descent = metrics.Descent;
-        var lineDistance = (ascent + descent + metrics.Leading) * t.LineSpace;
+        var fallbackFonts = new Dictionary<SKTypeface, SKFont>();
+        try
+        {
+            font.GetFontMetrics(out var metrics);
+            double ascent = -metrics.Ascent, descent = metrics.Descent;
+            var lineDistance = (ascent + descent + metrics.Leading) * t.LineSpace;
 
-        var lines = t.Text.Replace("\r", "").Split('\n');
-        var last = lines.Length - 1;
-        var offsetY = t.VerticalAlignment switch
-        {
-            VerticalAlign.Top => -ascent,
-            VerticalAlign.Center => -(ascent - last * lineDistance - descent) / 2,
-            _ => last * lineDistance,
-        };
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var glyphs = font.GetGlyphs(lines[i]);
-            var advances = font.GetGlyphWidths(glyphs).Select(w => w * t.CharSpace).ToArray();
-            var width = advances.Sum();
-            var x = t.HorizontalAlignment switch { HorizontalAlign.Center => -width / 2, HorizontalAlign.Right => -width, _ => 0.0 };
-            var baseline = offsetY - i * lineDistance;
-            for (var g = 0; g < glyphs.Length; g++)
+            var lines = t.Text.Replace("\r", "").Split('\n');
+            var last = lines.Length - 1;
+            var offsetY = t.VerticalAlignment switch
             {
-                using var path = font.GetGlyphPath(glyphs[g]);
-                if (path is not null)
-                    AddContours(path, result, x, baseline, scale, t.Location, flatTolerance);
-                x += advances[g];
+                VerticalAlign.Top => -ascent,
+                VerticalAlign.Center => -(ascent - last * lineDistance - descent) / 2,
+                _ => last * lineDistance,
+            };
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var glyphs = new List<(SKFont Font, ushort Glyph, double Advance)>();
+                foreach (var rune in lines[i].EnumerateRunes())
+                {
+                    var glyphFont = font;
+                    var glyph = font.GetGlyph(rune.Value);
+                    if (glyph == 0 && !Rune.IsControl(rune))
+                    {
+                        var fallback = FallbackTypeface(family, t.Bold, t.Italic, rune.Value);
+                        if (fallback is not null)
+                        {
+                            if (!fallbackFonts.TryGetValue(fallback, out var fallbackFont))
+                            {
+                                fallbackFont = new SKFont(fallback, Em) { Subpixel = true, Hinting = SKFontHinting.None };
+                                fallbackFonts[fallback] = fallbackFont;
+                            }
+                            var fallbackGlyph = fallbackFont.GetGlyph(rune.Value);
+                            if (fallbackGlyph != 0) { glyphFont = fallbackFont; glyph = fallbackGlyph; }
+                        }
+                    }
+                    glyphs.Add((glyphFont, glyph, glyphFont.GetGlyphWidths(new[] { glyph })[0] * t.CharSpace));
+                }
+                var width = glyphs.Sum(g => g.Advance);
+                var x = t.HorizontalAlignment switch { HorizontalAlign.Center => -width / 2, HorizontalAlign.Right => -width, _ => 0.0 };
+                var baseline = offsetY - i * lineDistance;
+                foreach (var (glyphFont, glyph, advance) in glyphs)
+                {
+                    using var path = glyphFont.GetGlyphPath(glyph);
+                    if (path is not null)
+                        AddContours(path, result, x, baseline, scale, t.Location, flatTolerance);
+                    x += advance;
+                }
             }
+            return result;
         }
-        return result;
+        finally
+        {
+            foreach (var fallbackFont in fallbackFonts.Values) fallbackFont.Dispose();
+        }
+    }
+
+    private static SKFontStyle FontStyle(bool bold, bool italic) =>
+        new(bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
+            italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
+
+    private static SKTypeface? FallbackTypeface(string family, bool bold, bool italic, int codepoint)
+    {
+        var key = (family, bold, italic, codepoint);
+        if (FallbackTypefaces.TryGetValue(key, out var cached)) return cached;
+        var typeface = SKFontManager.Default.MatchCharacter(family, FontStyle(bold, italic), null, codepoint);
+        FallbackTypefaces[key] = typeface;
+        return typeface;
     }
 
     private static SKTypeface Typeface(string family, bool bold, bool italic)
     {
         if (family.Length == 0) family = DefaultFont;
         if (Typefaces.TryGetValue((family, bold, italic), out var cached)) return cached;
-        var style = new SKFontStyle(bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal, SKFontStyleWidth.Normal,
-            italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright);
+        var style = FontStyle(bold, italic);
         var typeface = (family.Length > 0 ? SKTypeface.FromFamilyName(family, style) : null) ?? SKTypeface.FromFamilyName(null, style) ?? SKTypeface.Default;
         return Typefaces[(family, bold, italic)] = typeface;
     }

@@ -16,8 +16,4 @@ User (Romanian): "implementeaza toate 3" — the three improvements proposed fro
 
 ### [X] 2. create_entities from a JSON file — `path` (UTF-8 JSON array) as alternative to inline `entities`, same validation and result
 
-### [ ] 3. Per-character font fallback for Text
-- Scope: `src/CutSense.Core/Model/TextOutline.cs` (`Convert`, typeface resolution); tests in the existing text outline tests file (worker locates) or new `tests/CutSense.Tests/TextOutlineTests.cs`.
-- Per line, by code point (surrogate pairs as one): glyph from chosen typeface; if glyph id 0 and code point not control → `SKFontManager.Default.MatchCharacter(family, style, null, codepoint)`; if it returns a typeface with that glyph → path and advance from a font of that typeface at the same em size; else unchanged (.notdef). Advances (with CharSpace) and alignment width include fallback glyphs. Ascent/descent/line distance from the chosen typeface only. Fallback typefaces cached by (family, bold, italic, code point).
-- Acceptance: text without missing glyphs → outlines identical to before (existing tests pass); for a code point missing in the default typeface and found by MatchCharacter (test picks e.g. U+4E2D or U+2212 and computes the fallback at test time), outline of the text equals the outline of the same text with Font set to the fallback family (same polylines); if MatchCharacter finds nothing, outline equals current behavior; mixed "a<missing>b" width with Center alignment centered over the total advance including the fallback glyph.
-- Specs: cad/entities.md Text section.
+### [X] 3. Per-character font fallback for Text — missing glyphs take outline and advance from a matching system font
