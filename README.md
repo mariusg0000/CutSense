@@ -40,24 +40,55 @@ wording.
   numbering, and rotary (4th-axis) wrapping produce deterministic gcode:
   regenerating the same drawing yields byte-identical output apart from date
   macros.
-- **Libraries and presets** — tool and CAM style libraries in a system folder;
+- **Libraries and presets** — tool and preset libraries in a system folder;
   MOP parameters resolve through *own value > preset > auto > schema default*.
 - **Import / export** — DXF, STL, 3DS, RAW, STEP, Gerber/Excellon, gcode
   (NC File back-plotting), STL and DXF export, and PDF printing.
 - **Extensibility** — C# scripting entities via Roslyn, menu-command plugins
   from .NET assemblies, and optional nesting (grid, iso-grid, manual,
   point-list).
-- **AI-first agent interface** — a built-in, loopback-only MCP server (always on while the app runs; 127.0.0.1 only) lets an external LLM agent work on the open document
-  live through dedicated CAD and CAM tools: paged reads (`get_document`,
-  `list_entities`, `get_object`, `list_library`) at summary/medium/full
-  detail, entity and organization edits, MOP creation, tabs, toolpath
-  generation, library management and posting. The tools use the native file's
-  JSON names and references, run through the same commands and validation as
-  the GUI, and each change is one undoable agent step. The agent never sees
-  or writes gcode text — `post` returns only the output path, line count and
-  warnings, and a human confirms save paths.
+- **AI-first agent interface** — a built-in, loopback-only MCP server (always
+  on while the app runs; 127.0.0.1 only) lets an external LLM agent work on
+  the open document live through 22 dedicated CAD and CAM tools (see [MCP
+  server](#mcp-server)). The tools use the native file's JSON names and
+  references, run through the same commands and validation as the GUI, and
+  each change is one undoable agent step (toolpath generation, posting and
+  library management excepted). The agent never sees or writes gcode text —
+  `post` returns only the output path, line count, warnings and metrics, and a
+  human confirms save paths.
 - **Headless CLI** — generate gcode from a saved drawing without the UI, for
   batch posting and tests.
+
+## MCP server
+
+The MCP server starts with the main window and is always on while the app runs,
+listening on loopback only. Default endpoint: `http://127.0.0.1:21345/` — the
+port (21345 by default) is configurable in settings (`AgentServerPort`, applied
+at the next start); if the port is taken, a warning is logged and the app
+continues without the server. `initialize` returns usage instructions for the
+client. Connect e.g. Claude Code with:
+
+```bash
+claude mcp add --transport http cutsense http://127.0.0.1:21345/
+```
+
+Security: loopback only (bound to 127.0.0.1/localhost; non-local `Host`/`Origin`
+headers are rejected) and no token or other authentication — any local process
+can call it while the app runs, so treat it as trusted-local only.
+
+Tools (22):
+
+- Read-only: `get_document`, `list_entities`, `get_object`, `list_library`,
+  `describe` (property names, kinds, allowed values and defaults for an object
+  or a creatable entity/MOP type), `measure`, `validate`, `render_svg` (SVG of
+  visible entities, optionally with toolpaths, for text-only clients),
+  `screenshot` (offscreen PNG with its own camera; the user's view is unchanged).
+- Changes: `create_entities`, `set_properties`, `edit_entities`, `organize`,
+  `delete`, `import_file`, `create_mop`, `tabs`, `manage_library`,
+  `generate_toolpaths`, `post` (writes gcode to the stored or application-chosen
+  output file and returns only path, line count, warnings and metrics — never
+  gcode text; for an unsaved document a human confirms the save path),
+  `show` (selects entities in the GUI and zooms to them), `undo_agent_step`.
 
 ## Workflow
 

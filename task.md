@@ -92,7 +92,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: Core test: layout for a known view rect gives expected tick values and label positions; >100 entities → labels_omitted true.
 - Specs: agent-mcp.md "Read tools".
 
-### [ ] 11. Server instructions and documentation (depends on 10)
+### [X] 11. Server instructions and documentation — initialize returns instructions; README MCP section with tools, connection, security
 - Scope: `McpServer.cs` (initialize `instructions`), test; `README.md` (connection command, tool list, security note: loopback, no token, any local process can call); project `CLAUDE.md` overview ("off by default" stale).
 - instructions text (verbatim):
 ```text
@@ -101,7 +101,7 @@ Workflow: get_document (overview) -> look: render_svg or screenshot, list_entiti
 References: entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Library/Index, preset_library:Name, preset:Library/Name. IDs are stable.
 Units: drawing units (get_document.units); points are [x, y, z]; angles in degrees.
 Result kinds: ok; user_changes (the user edited the document, your tool did NOT run: read the diff, then retry if still wanted); document_changed (another document is active, tool did not run: call get_document); busy (a dialog or interactive tool is open: retry later); interrupted (the user edited during the call, no change applied: read the diff); not_saved (post cancelled by the user); blocked (not allowed: gcode text, scripts, NC File); error (fix the arguments).
-Each change is one undo step named "Agent: <tool>"; undo_agent_step undoes only your last step.
+Each document change is one undo step named "Agent: <tool>"; undo_agent_step undoes only your last step. Library edits (manage_library) are not undoable.
 You never read or write gcode: post writes the file chosen by the application and returns statistics only.
 ```
 - Acceptance: initialize result contains instructions exactly; README lists all tools and `claude mcp add --transport http cutsense http://127.0.0.1:21345/`.
