@@ -1,5 +1,6 @@
 # CutSense
 
+[![CI](https://github.com/mariusg0000/CutSense/actions/workflows/ci.yml/badge.svg)](https://github.com/mariusg0000/CutSense/actions/workflows/ci.yml)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
 [![Avalonia 12](https://img.shields.io/badge/Avalonia-12-8B5CF6)](https://avaloniaui.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
