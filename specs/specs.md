@@ -67,7 +67,7 @@ Progress legend: `[X]` implemented, `[ ]` planned, `[~]` partial, `[P]` postpone
 
 ## platform
 
-- [X] [platform/agent-mcp.md](platform/agent-mcp.md) — Built-in MCP server letting an external agent read and edit the open document live without ever writing gcode.
+- [~] [platform/agent-mcp.md](platform/agent-mcp.md) — Built-in MCP server letting an external agent read and edit the open document live without ever writing gcode.
   Keywords: agent, mcp, llm, tools, diff, snapshot, live, loopback, interruption, libraries
 - [~] [platform/architecture.md](platform/architecture.md) — Decided technology stack, layering, native formats, scripting and plugin interfaces, rendering, and packaging.
   Keywords: architecture, layers, stack, dotnet, avalonia, formats, scripting, plugins, rendering, packaging
