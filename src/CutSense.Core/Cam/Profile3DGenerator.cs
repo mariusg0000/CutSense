@@ -88,12 +88,12 @@ public static class Profile3DGenerator
     private static List<(Point3 A, Point3 B, Point3 C)> Collect(Drawing drawing, Mop mop, List<string> warnings)
     {
         var tris = new List<(Point3, Point3, Point3)>();
-        SourceShapes.GroupWarnings(drawing, mop, warnings);
+        SourceShapes.MissingWarnings(drawing, mop, warnings);
         foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
-            if (entity is null) warnings.Add($"Source object {id} no longer exists.");
-            else if (entity is not SurfaceEntity s) warnings.Add($"{entity.Label} is not a surface and is ignored by a 3D Profile.");
+            if (entity is null) continue;
+            if (entity is not SurfaceEntity s) warnings.Add($"{entity.Label} is not a surface and is ignored by a 3D Profile.");
             else
                 for (var i = 0; i + 2 < s.Faces.Count; i += 3)
                     tris.Add((s.Transform.Transform(s.Vertices[s.Faces[i]]), s.Transform.Transform(s.Vertices[s.Faces[i + 1]]), s.Transform.Transform(s.Vertices[s.Faces[i + 2]])));

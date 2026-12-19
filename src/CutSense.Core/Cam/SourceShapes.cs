@@ -9,29 +9,31 @@ namespace CutSense.Core.Cam;
 
 public static class SourceShapes
 {
-    /// <summary>Warns about source groups that no longer exist.</summary>
-    public static void GroupWarnings(Drawing drawing, Mop mop, ICollection<string> warnings)
+    /// <summary>Reports the source groups and source objects that no longer exist.</summary>
+    public static void MissingWarnings(Drawing drawing, Mop mop, ICollection<string> target)
     {
-        foreach (var id in mop.MissingGroups(drawing)) warnings.Add($"Source group {id} no longer exists.");
+        foreach (var id in mop.MissingGroups(drawing)) target.Add($"Source group {id} no longer exists.");
+        foreach (var id in mop.MissingSources(drawing).Distinct()) target.Add($"Source object {id} no longer exists.");
     }
 
-    public static List<Polyline> Collect(Drawing drawing, Mop mop, ICollection<string> warnings, double tolerance)
+    // WHAT: The MOP's source shapes as polylines; missing sources are reported through MissingWarnings
+    // and skipped silently in the loop below.
+    // HOW: When `errors` is given, the missing-source reports and the "no valid source shapes" report go
+    // there instead of `warnings` (the agent validate tool maps them to error severity); generation
+    // callers pass nothing and see the same warnings as before. Unusable entities always warn.
+    public static List<Polyline> Collect(Drawing drawing, Mop mop, ICollection<string> warnings, double tolerance, ICollection<string>? errors = null)
     {
         var shapes = new List<Polyline>();
-        GroupWarnings(drawing, mop, warnings);
+        MissingWarnings(drawing, mop, errors ?? warnings);
         foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
-            if (entity is null)
-            {
-                warnings.Add($"Source object {id} no longer exists.");
-                continue;
-            }
+            if (entity is null) continue;
             var found = EntityConvert.ToPolylines(entity, tolerance);
             if (found.Count == 0) warnings.Add($"{entity.Label} cannot be used as a source and is ignored.");
             shapes.AddRange(found);
         }
-        if (shapes.Count == 0) warnings.Add($"{mop.Name}: no valid source shapes.");
+        if (shapes.Count == 0) (errors ?? warnings).Add($"{mop.Name}: no valid source shapes.");
         return shapes;
     }
 }

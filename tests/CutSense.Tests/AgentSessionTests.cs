@@ -258,6 +258,7 @@ public class AgentSessionTests
         CadTools.Register(s);
         CamTools.Register(s);
         DescribeTool.Register(s);
+        CheckTools.Register(s);
         return (s, $"mop:{mop.Id}");
     }
 
@@ -356,12 +357,13 @@ public class AgentSessionTests
         CadTools.Register(s);
         CamTools.Register(s);
         DescribeTool.Register(s);
+        CheckTools.Register(s);
         var port = FreePort();
         using var server = new McpServer(s, port);
         server.Start();
         var list = await Post(port, new { jsonrpc = "2.0", id = 1, method = "tools/list" });
         var tools = list.Body!["result"]!["tools"]!.AsArray().Select(t => t!.AsObject()).ToList();
-        Assert.Equal(18, tools.Count); // screenshot is registered only by the app (MainWindow.Agent)
+        Assert.Equal(20, tools.Count); // screenshot is registered only by the app (MainWindow.Agent)
         foreach (var tool in tools)
         {
             var title = (string?)tool["title"];

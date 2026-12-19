@@ -67,12 +67,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 
 ### [X] 6. describe tool — describe{ref|entity_type|mop_type|} with rows, kinds, units, choices, defaults, help, blocked
 
-### [ ] 7. measure and validate tools (depends on 6)
-- Scope: new tools in Core Agent folder; tests.
-- measure{ids}: count, bbox, size, center, total length (flattened), total area of closed shapes, closed_count, open_count; per-entity {ref, length, area, closed} when ≤ 20 ids.
-- validate{ref?} (mop:N, part:N or all): issues [{severity: error|warning, ref, message}]: MOP without sources; missing sources; tool number not in its library; source shapes not applicable to MOP type (reuse existing applicability/source checks; none found → skip and report); enabled MOP toolpath none or stale (warning). Read-only.
-- Acceptance: closed 10×20 rectangle → length 60, area 200, closed_count 1; Pocket on an open line → issue; MOP whose source was deleted → missing sources error; clean fixture → no issues.
-- Specs: agent-mcp.md "Read tools".
+### [X] 7. measure and validate tools — measure{ids} totals and per-entity values, validate{ref?} MOP issues without generation
 
 ### [ ] 8. render_svg tool (depends on 7)
 - Scope: new Core file (Io or Agent) + registration; tests.

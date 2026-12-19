@@ -61,15 +61,13 @@ public static class DrillGenerator
     private static List<Hole> CollectHoles(Drawing drawing, Mop mop, List<string> warnings)
     {
         var holes = new List<Hole>();
-        SourceShapes.GroupWarnings(drawing, mop, warnings);
+        SourceShapes.MissingWarnings(drawing, mop, warnings);
         foreach (var id in mop.SourceIds(drawing))
         {
             var entity = drawing.FindEntity(id);
+            if (entity is null) continue;
             switch (entity)
             {
-                case null:
-                    warnings.Add($"Source object {id} no longer exists.");
-                    break;
                 case PointListEntity list:
                     holes.AddRange(list.Points.Select(p => new Hole(entity.Transform.Transform(p), 0)));
                     break;
