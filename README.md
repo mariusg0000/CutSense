@@ -11,7 +11,18 @@ CNC gcode. Draw or import a design, define machining operations (MOPs), inspect
 the generated toolpaths, simulate the cut, and export controller-ready gcode
 through a macro-based post processor.
 
-CutSense is an independent CAD/CAM implementation, with its own native `.cts` document format, its own UI, and specifications written in its own wording.
+**CutSense is AI-first by design.** It was conceived from the outset to be
+operated by AI agents, with the human supervising in the GUI — not the other
+way round. The application exposes a built-in MCP server, and its tools are
+designed to be as AI-friendly as possible: structured references, paged reads,
+the same property and reference names in the tools as in the native file
+format, validation shared with the GUI, and every agent change applied as a
+single undoable step. The human stays in the loop where it matters — saving
+and gcode output are never chosen or seen by the agent.
+
+CutSense is an independent CAD/CAM implementation, with its own native
+`.cts` document format, its own UI, and specifications written in its own
+wording.
 
 ## Highlights
 
@@ -36,9 +47,16 @@ CutSense is an independent CAD/CAM implementation, with its own native `.cts` do
 - **Extensibility** — C# scripting entities via Roslyn, menu-command plugins
   from .NET assemblies, and optional nesting (grid, iso-grid, manual,
   point-list).
-- **Optional agent interface** — a loopback-only MCP server (off by default)
-  lets an external LLM agent read and edit the open document live; it never
-  writes gcode.
+- **AI-first agent interface** — a built-in, loopback-only MCP server (off by
+  default; 127.0.0.1) lets an external LLM agent work on the open document
+  live through dedicated CAD and CAM tools: paged reads (`get_document`,
+  `list_entities`, `get_object`, `list_library`) at summary/medium/full
+  detail, entity and organization edits, MOP creation, tabs, toolpath
+  generation, library management and posting. The tools use the native file's
+  JSON names and references, run through the same commands and validation as
+  the GUI, and each change is one undoable agent step. The agent never sees
+  or writes gcode text — `post` returns only the output path, line count and
+  warnings, and a human confirms save paths.
 - **Headless CLI** — generate gcode from a saved drawing without the UI, for
   batch posting and tests.
 
@@ -112,7 +130,7 @@ flowchart TD
 | Project | Role |
 | --- | --- |
 | `src/CutSense.App` | Avalonia 12 desktop UI — three stages, customizable toolbox, Project/Properties panels, Ctrl+K search, OpenGL simulator view |
-| `src/CutSense.Core` | UI-free logic: document model, engines, session, scripting host, plugin loader, agent server |
+| `src/CutSense.Core` | UI-free logic: document model, engines, session, scripting host, plugin loader, MCP agent server |
 | `src/CutSense.Cli` | Headless entry point (`cutsense post <file.cts>`) |
 | `tests/CutSense.Tests` | xUnit tests for Core, including deterministic gcode scenarios |
 
@@ -127,6 +145,11 @@ Design rules worth noting:
 - **Robust 2D geometry.** Polygon offsetting and booleans use Clipper2 rather
   than a hand-rolled kernel; the V-Carve skeleton (medial axis) is an own
   implementation in Core.
+- **AI-first, human second.** The UI-free session layer is the shared
+  contract: the GUI, the headless CLI, the test suite and the MCP tools all
+  drive the same commands. Further development is steered the same way —
+  new capabilities are designed as agent-operable tools first, with the GUI
+  as the human's supervision and inspection surface.
 
 ## Specifications
 
