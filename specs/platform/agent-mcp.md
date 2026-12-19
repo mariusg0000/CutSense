@@ -72,6 +72,45 @@ Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Cor
 Description: initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion. Tools added later (describe, measure, validate, render_svg) are read-only and idempotent.
 Acceptance: initialize carries the instructions text.
 
+### [X] Tolerant property names
+
+Property names written by the agent (set_properties, create_mop properties) match case-insensitively with spaces, underscores and hyphens ignored; the blocked-property check uses the same normalization. A few get_object keys that still differ after normalization are aliased to their grid row: color, origin, units, source, toolnumber. Every get_object key of a writable property can be written back with its own value, except MOP sources, source_groups and tool, which get_object returns as references (entity:N, group:N, tool:Library/Index) while their setters take plain IDs or tool numbers. An unknown name returns an error naming up to 5 closest writable properties of that object (edit distance on normalized names).
+Rationale: get_object returns file-format keys (`lowerLeft`) while writes required grid names (`Lower Left`), so read values could not be written back.
+Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`NormalizePropertyName`, `PropertyNameAliases`, `IsBlocked`), `src/CutSense.Core/Agent/CadTools.cs` (`FindRow`, `SetProperties`), `src/CutSense.Core/Agent/CamTools.cs` (`CreateMop`)
+
+### [X] CAD tools
+
+create_entities (several entities in one step, JSON as in the file format), set_properties(ref, properties) with the same setter and validation as the property grid (entities, layers, groups, parts, stock, MOPs, machining, library items), edit_entities(op, ids, params) covering all edit and point commands: move, rotate, resize, mirror, align, center, array, polar array, explode, join, offset, open offset, union, subtract, intersect, trim, fillet, break, convert to polylines or region, reverse, clean, arc fit, set start point, remove overlaps, apply transform, divide, step around, fill, centers. organize (create layer, set active layer, move to layer, group, ungroup, create part, set active part, move MOP, rename), delete, import_file (DXF, STL, STEP, Gerber, bitmap; adds to the open document, DXF and Gerber to the active layer), show (select and zoom in the GUI).
+Sources: `src/CutSense.Core/Agent/CadTools.cs` (`CadTools`), `src/CutSense.Core/Agent/CadTools.cs` (`CreateEntities`), `src/CutSense.Core/Agent/CadTools.cs` (`SetProperties`), `src/CutSense.Core/Agent/CadTools.cs` (`EditEntities`)
+
+### [X] CAM tools, libraries and post
+
+create_mop(type, part, sources, preset?, properties?), tabs(op, mop, point?), generate_toolpaths(ref?) returning statistics per MOP and new warnings and errors, post(part?), manage_library(op, ...) covering create library, add item, duplicate, delete for tool and preset libraries and their items, undo_agent_step (only if the last undo step is the agent's). Library edits are not undoable in the application; every library change result returns previous values and the Agent panel lists them. Library delete is in-memory and the file stays. Libraries are part of the snapshot and the diff. post returns output path, line count and warnings, never the gcode. The file is written next to the saved document using application naming; if the document is unsaved the application opens the save dialog and the call waits (cancel returns not_saved); the agent never chooses a path and does not save the document or libraries.
+Rationale: the save dialog for an unsaved document is opened by the application; the agent never chooses a path. Library edits are not undoable, so results and the panel keep previous values.
+Sources: `src/CutSense.Core/Agent/CamTools.cs` (`CamTools`), `src/CutSense.Core/Agent/CamTools.cs` (`CreateMop`), `src/CutSense.Core/Agent/CamTools.cs` (`ManageLibrary`)
+
+### [X] Gcode exclusion
+
+The agent cannot write gcode or code: properties holding free text that reaches output or runs (custom MOP header and footer, custom script, equivalents at part and machining level, custom file header and footer, post macros, tool change text) are read-only for it and return blocked; script entities, scripts, NC File MOPs and post processor definitions cannot be created, edited or run through the server; import_file does not accept gcode or other unsupported types.
+Rationale: gcode must be produced only by the application from the model, never composed line by line by the LLM. Blocking free-text properties and script/NC File creation, enforced in the tools, leaves no agent path to the output; post returns statistics only.
+Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`AgentPolicy`), `src/CutSense.Core/Agent/CadTools.cs` (`SetProperties`)
+
+### [X] Agent panel
+
+A panel in the GUI (Agent rail) shows server state (Not listening, Listening, Connected meaning a request in the last 60 seconds, Working), the current action, and the history of the last 200 agent calls with kind, arguments and previous values of library changes. A Stop button cancels the running call like a user edit. Working state and Stop are verified by unit tests only, not checked in the GUI.
+Sources: `src/CutSense.App/MainWindow.Agent.cs` (`MainWindow`), `src/CutSense.App/MainWindow.AgentPanel.cs` (`MainWindow`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentSession`)
+
+### [X] Protocol results and tool annotations
+
+tools/call sets `isError` true only for result kinds error and blocked; ok, user_changes, document_changed, busy, interrupted and not_saved are protocol states with `isError` false. tools/list gives every tool a `title` and `annotations` {title, readOnlyHint, destructiveHint, idempotentHint, openWorldHint false}. Read-only and idempotent: get_document, list_entities, get_object, list_library, screenshot. Additive (destructiveHint false): create_entities, create_mop, import_file, show, generate_toolpaths. Destructive: set_properties, edit_entities, organize, delete, tabs, manage_library, undo_agent_step, post. Idempotent among changing tools: set_properties, show, generate_toolpaths.
+Rationale: clients treated protocol states such as user_changes as failures; annotations let a client approve reads automatically and confirm destructive calls.
+Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Core/Agent/AgentSession.cs` (`AgentTool`, `ListTools`), `src/CutSense.Core/Agent/ReadTools.cs` (`Read`), `src/CutSense.Core/Agent/CadTools.cs` (`Register`), `src/CutSense.Core/Agent/CamTools.cs` (`Register`), `src/CutSense.App/MainWindow.Agent.cs`
+
+### [ ] Server instructions
+
+Description: initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion. Tools added later (describe, measure, validate, render_svg) are read-only and idempotent.
+Acceptance: initialize carries the instructions text.
+
 ### [ ] Tolerant property names
 
 Description: property names written by the agent (set_properties, create_mop) match case-insensitively, ignoring spaces, underscores and hyphens; aliases cover file-format keys that still differ from grid names, so every key get_object returns for a writable property can be written back. The blocked-property check uses the same matching. An unknown name returns an error naming up to 5 closest writable properties of that object.
