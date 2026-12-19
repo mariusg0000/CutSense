@@ -67,7 +67,7 @@ public static class CamTools
         if (args["preset"] is { } preset) props["Preset"] = preset.DeepClone();
         // Blocked properties are rejected before anything changes.
         foreach (var key in props.Select(p => p.Key))
-            if (AgentPolicy.IsBlocked(key.Replace(" ", ""))) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
+            if (AgentPolicy.IsBlocked(key)) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
         if (args["part"]?.GetValue<string>() is { } part) TreeCommands.SetActivePart(ws, (Part)CadTools.Node(ws, part));
         var mop = ws.AddMop(type, sources);
         if (props.Count > 0) CadTools.SetProperties(ctx, new JsonObject { ["ref"] = $"mop:{mop.Id}", ["properties"] = props });

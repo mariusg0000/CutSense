@@ -29,7 +29,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: tools/call returning user_changes, busy, interrupted, not_saved → isError false; error, blocked → true; tools/list: every tool has title and the four hints as above.
 - Specs: platform/agent-mcp.md "Server and transport".
 
-### [ ] 2. Tolerant property names and suggestions (depends on 1)
+### [X] 2. Tolerant property names and suggestions — normalized names, 5 aliases, suggestions; MOP sources/source_groups/tool refs not round-trippable
 - Scope: `CadTools.cs` (`SetProperties`, `Norm`), `CamTools.cs` (`CreateMop`), `AgentPolicy.cs` (same normalization), tests `AgentCadToolsTests.cs`, `AgentCamToolsTests.cs`.
 - Normalize names: case-insensitive; ignore spaces, underscores, hyphens. Blocked check uses same normalization.
 - Alias table only for file keys (DrawingFile/MachiningJson/LibraryFiles JSON as returned by get_object) that still differ from grid row names after normalization.

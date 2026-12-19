@@ -2,7 +2,9 @@
 // set_properties, edit_entities, organize, delete, import_file and show. Each changes the document
 // through the same commands and property setters as the GUI, as one undo step "Agent: <tool>".
 // HOW: Tools are AgentTool.Sync, so the whole call runs inside one ToolContext.Apply. Property keys are
-// the names of the property grid with spaces ignored (the names get_object returns). Writes to the
+// matched by the one normalization in AgentPolicy (case-insensitive; spaces, underscores and hyphens
+// ignored), so the names get_object returns and every reasonable spelling of a grid name hit the same
+// row; AgentPolicy.PropertyNameAliases covers the few get_object keys that still differ. Writes to the
 // blocked properties, script entities and gcode files are rejected as `blocked` before anything changes.
 // Results list the entity IDs that appeared or disappeared, so the agent need not re-read the document.
 using System.Text.Json.Nodes;
@@ -27,8 +29,8 @@ public static class CadTools
             ReadTools.Schema(("entities", "array"), ("layer", "string")), CreateEntities, "Create entities", false, false, false));
         session.Register(AgentTool.Sync("set_properties",
             "Sets properties with the property grid's setter and validation. ref: entity:N, layer:N, group:N, part:N, mop:N, machining, document, " +
-            "tool:Lib/Index, preset:Lib/Name, tool_library:Name, preset_library:Name (a string or an array of them). properties: {name: value}; names as in the grid, spaces ignored " +
-            "(\"LineWidth\", \"Cut Depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to inherited (preset, auto or schema value). " +
+            "tool:Lib/Index, preset:Lib/Name, tool_library:Name, preset_library:Name (a string or an array of them). properties: {name: value}; names as in the grid or as get_object returns them, " +
+            "matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to inherited (preset, auto or schema value). " +
             "Gcode text properties and scripts are blocked. The result lists the previous values.",
             ReadTools.Schema(("ref", "string"), ("properties", "object")), SetProperties, "Set properties", false, true, true));
         session.Register(AgentTool.Sync("edit_entities",
@@ -102,8 +104,8 @@ public static class CadTools
             var rows = node is PresetLibrary or ToolLibrary or Preset or Tool ? LibraryRows.For(ws, node) : PropertyRows.For(ws, node);
             foreach (var (key, value) in props)
             {
-                if (AgentPolicy.IsBlocked(Norm(key))) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
-                var row = rows.FirstOrDefault(x => Norm(x.Name) == Norm(key)) ?? throw new ArgumentException($"{r} has no property {key}.");
+                if (AgentPolicy.IsBlocked(key)) throw new BlockedException($"Property {key} holds gcode or script text and cannot be written by the agent.");
+                var row = FindRow(rows, key) ?? throw new ArgumentException(UnknownProperty(r, key, rows));
                 if (row.IsReadonly) throw new ArgumentException($"Property {key} of {r} is read-only.");
                 if (value is null && row.Reset is null) throw new ArgumentException($"Property {key} of {r} has no default to return to.");
                 plan.Add((r, key, row, value));
@@ -131,7 +133,41 @@ public static class CadTools
         _ => throw new ArgumentException("Unsupported value."),
     };
 
-    private static string Norm(string name) => name.Replace(" ", "");
+    /// <summary>The row a property key names: direct normalized match first, then a get_object alias (AgentPolicy).</summary>
+    public static PropertyRow? FindRow(IReadOnlyList<PropertyRow> rows, string key)
+    {
+        var normalized = AgentPolicy.NormalizePropertyName(key);
+        var row = rows.FirstOrDefault(x => AgentPolicy.NormalizePropertyName(x.Name) == normalized);
+        if (row is null && AgentPolicy.PropertyNameAliases.TryGetValue(normalized, out var target))
+            row = rows.FirstOrDefault(x => AgentPolicy.NormalizePropertyName(x.Name) == AgentPolicy.NormalizePropertyName(target));
+        return row;
+    }
+
+    /// <summary>Unknown-name error naming up to 5 closest writable rows by edit distance on normalized names.</summary>
+    private static string UnknownProperty(string reference, string key, IReadOnlyList<PropertyRow> rows)
+    {
+        var normalized = AgentPolicy.NormalizePropertyName(key);
+        var closest = rows.Where(x => !x.IsReadonly)
+            .OrderBy(x => EditDistance(normalized, AgentPolicy.NormalizePropertyName(x.Name)))
+            .Take(5).Select(x => x.Name).ToList();
+        return closest.Count == 0
+            ? $"{reference} has no property {key}."
+            : $"{reference} has no property {key}. Closest writable properties: {string.Join(", ", closest)}.";
+    }
+
+    private static int EditDistance(string a, string b)
+    {
+        var previous = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var current = new int[b.Length + 1];
+            current[0] = i;
+            for (var j = 1; j <= b.Length; j++)
+                current[j] = Math.Min(Math.Min(current[j - 1] + 1, previous[j] + 1), previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
+            previous = current;
+        }
+        return previous[b.Length];
+    }
 
     // ----------------------------------------------------------------- edit_entities
 

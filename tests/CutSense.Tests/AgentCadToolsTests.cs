@@ -221,7 +221,7 @@ public class AgentCadToolsTests
         var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
         var s = Session(ws);
         var before = Json(ws);
-        foreach (var name in new[] { "CustomMopHeader", "Custom Mop Footer", "CustomScript" })
+        foreach (var name in new[] { "CustomMopHeader", "Custom Mop Footer", "CustomScript", "custom_mop_header", "CUSTOM MOP HEADER" })
             await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"Name":"X","{{{name}}}":"G1 X0"}}""", "blocked");
         await Call(s, "set_properties", """{"ref":"machining","properties":{"CustomFileHeader":"M3"}}""", "blocked");
         await Call(s, "set_properties", """{"ref":"machining","properties":{"PostProcessorMacros":"x"}}""", "blocked");
@@ -315,5 +315,96 @@ public class AgentCadToolsTests
         Assert.Single(zoomed);
         await Call(s, "show", "{}");
         Assert.Empty(ws.Selection);
+    }
+
+    [Fact]
+    public async Task SetProperties_NormalizedSpellingsAndSuggestion()
+    {
+        var ws = Doc();
+        ws.Drawing.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 30, Height = 20 });
+        var s = Session(ws);
+        await Call(s, "set_properties", """{"ref":"entity:2","properties":{"diameter":12}}""");
+        Assert.Equal(12, ((CircleEntity)ws.Drawing.FindEntity(2)!).Diameter);
+        await Call(s, "set_properties", """{"ref":"entity:4","properties":{"lower_left":[1,2,0]}}""");
+        Assert.Equal(new Point3(1, 2, 0), ((RectangleEntity)ws.Drawing.FindEntity(4)!).LowerLeft);
+        var r = await Call(s, "set_properties", """{"ref":"entity:2","properties":{"Diamter":3}}""", "error");
+        Assert.Contains("Diameter", (string?)r["message"]);
+    }
+
+    // WHAT: Every get_object full key that maps to a writable grid row (same mapping as set_properties:
+    // CadTools.FindRow, not readonly, not blocked) written back with its own value succeeds.
+    // HOW: Skipped: nested containers without a flat row (stock, nesting) and MOP sources/source_groups/tool,
+    // whose values are ref strings ("entity:N", "tool:Lib/N") while the setters take plain ids — a value
+    // conversion beyond aliasing. Ids, type, read-only and geometry-only keys have no writable row.
+    [Fact]
+    public async Task SetProperties_RoundTripsGetObjectFullKeys()
+    {
+        var ws = Doc();
+        ws.Drawing.AddEntity(new ArcEntity { Center = new Point3(1, 2, 0), Radius = 5, Start = 10, Sweep = 90 });
+        ws.Drawing.AddEntity(new RectangleEntity { LowerLeft = new Point3(0, 0, 0), Width = 30, Height = 20, CornerRadius = 2 });
+        var points = new PointListEntity();
+        points.Points.AddRange(new[] { new Point3(1, 1, 0), new Point3(2, 2, 0) });
+        ws.Drawing.AddEntity(points);
+        var surface = new SurfaceEntity();
+        surface.AddTriangle(new Point3(0, 0, 0), new Point3(1, 0, 0), new Point3(0, 1, 0));
+        ws.Drawing.AddEntity(surface);
+        ws.Drawing.AddEntity(new TextEntity { Text = "Hi", Font = "Arial", Height = 5, Location = new Point3(1, 2, 0) });
+        var region = new RegionEntity();
+        region.Outer.Points.AddRange(new[] { new PolyPoint(0, 0), new PolyPoint(10, 0), new PolyPoint(10, 10) });
+        var hole = new Polyline { Closed = true };
+        hole.Points.AddRange(new[] { new PolyPoint(2, 2), new PolyPoint(4, 2), new PolyPoint(4, 4) });
+        region.Holes.Add(hole);
+        ws.Drawing.AddEntity(region);
+        var spline = new SplineEntity();
+        spline.ControlPoints.AddRange(new[] { new Point3(0, 0, 0), new Point3(5, 5, 0), new Point3(10, 0, 0) });
+        spline.Weights.AddRange(new[] { 1.0, 1.0, 1.0 });
+        ws.Drawing.AddEntity(spline);
+        ws.Drawing.AddEntity(new BitmapEntity { Source = "img.png", Position = new Point3(1, 2, 0), Width = 10, Height = 20 });
+        var part = ws.Drawing.Machining.ActivePart!;
+        part.MachiningOrigin = new Point3(3, 4, 0);
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        mop.StartPoint = new Point3(1, 1, 0);
+        var s = new AgentSession(ws, w => w());
+        CadTools.Register(s);
+        ReadTools.Register(s);
+        var mopArgs = new JsonObject { ["ref"] = $"mop:{mop.Id}", ["properties"] = new JsonObject { ["Tool"] = 1.0 } };
+        var toolResult = (JsonObject)await s.CallAsync("set_properties", mopArgs);
+        Assert.True((string?)toolResult["kind"] == "ok", toolResult.ToJsonString());
+        var seen = new HashSet<string>();
+        var targets = new List<(string, object)>();
+        foreach (var e in ws.Drawing.AllEntities) targets.Add(("entity:" + e.Id, e));
+        var layer = ws.Drawing.Layers.First();
+        targets.Add(("layer:" + layer.Id, layer));
+        targets.Add(("part:" + part.Id, part));
+        targets.Add(("machining", ws.Drawing.Machining));
+        targets.Add(("document", ws.Drawing));
+        targets.Add(("mop:" + mop.Id, mop));
+        foreach (var (reference, node) in targets) await RoundTripKeys(s, ws, reference, node, seen);
+        foreach (var aliasKey in new[] { "color", "units", "source", "origin", "ToolNumber" })
+            Assert.Contains(aliasKey, seen);
+    }
+
+    private static async Task RoundTripKeys(AgentSession s, Workspace ws, string reference, object node, HashSet<string> seen)
+    {
+        var full = await Call(s, "get_object", JsonSerializer.Serialize(new { @ref = reference, detail = "full" }));
+        var rows = PropertyRows.For(ws, node);
+        var props = new JsonObject();
+        void Consider(string key, JsonNode? value)
+        {
+            if (value is null or JsonObject) return;
+            if (key is "sources" or "source_groups" or "tool") return;
+            var row = CadTools.FindRow(rows, key);
+            if (row is null || row.IsReadonly || AgentPolicy.IsBlocked(key)) return;
+            props[key] = value.DeepClone();
+            seen.Add(key);
+        }
+        foreach (var (key, value) in full) Consider(key, value);
+        if (node is Mop && full["properties"] is JsonObject mopProps)
+            foreach (var (key, entry) in mopProps) Consider(key, entry?["value"]);
+        if (props.Count == 0) return;
+        var parsed = (JsonObject)JsonNode.Parse(props.ToJsonString())!;
+        var args = new JsonObject { ["ref"] = reference, ["properties"] = parsed };
+        var r = (JsonObject)await s.CallAsync("set_properties", args);
+        Assert.True((string?)r["kind"] == "ok", reference + ": " + r.ToJsonString());
     }
 }

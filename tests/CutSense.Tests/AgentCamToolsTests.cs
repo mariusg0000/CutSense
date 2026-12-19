@@ -85,6 +85,18 @@ public class AgentCamToolsTests
     }
 
     [Fact]
+    public async Task CreateMop_NormalizedPropertySpelling()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"target_depth":-3}}""");
+        var mop = ws.Drawing.Machining.AllMops.Single();
+        Assert.Equal(-3.0, ws.ContextFor(ws.Drawing.Machining.Parts[0], mop).GetDouble(MopProp.TargetDepth));
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"custom_mop_header":"x"}}""", "blocked");
+        await Call(s, "create_mop", """{"type":"Profile","sources":[1],"properties":{"CUSTOM-MOP-HEADER":"x"}}""", "blocked");
+    }
+
+    [Fact]
     public async Task Tabs_MatchGuiCommands()
     {
         var gui = Doc();
