@@ -117,10 +117,10 @@ Description: property names written by the agent (set_properties, create_mop) ma
 Acceptance: round trip of get_object full keys through set_properties for every creatable entity type, document, layer, part, machining and a MOP; `diameter` and `lower_left` accepted; a misspelled name returns suggestions; a blocked property is blocked in any spelling.
 Rationale: get_object returns file-format keys (`lowerLeft`) while writes required grid names (`Lower Left`), so read values could not be written back.
 
-### [ ] Self-describing input schemas
+### [X] Self-describing input schemas
 
-Description: every tool parameter has a description; closed sets (detail, op, kind, MOP type, format) are enums; arrays declare items; mandatory parameters are listed as required. Tools with an op parameter describe the fields of each op in the params description; tool descriptions state purpose only.
-Acceptance: every inputSchema property has a description, every array has items, every op parameter has an enum whose values are all accepted by the tool and a value outside it is rejected.
+Every tool parameter has a description; closed sets are enums (detail, list_library kind, create_mop type without NcFile, import_file format, op of edit_entities, organize, tabs and manage_library); arrays declare items; mandatory parameters are listed in `required`; defaults appear as `default` or in the description. Tools with an op parameter list the fields of each op in the params description; tool descriptions state purpose and result shape only. The op enums are the arrays the handlers validate against, so every advertised op is accepted and any other value fails with "Unknown op '<op>'" before other argument checks.
+Sources: `src/CutSense.Core/Agent/ReadTools.cs` (`P`, `Schema`, `DetailValues`, `LibraryKinds`), `src/CutSense.Core/Agent/CadTools.cs` (`EditOps`, `OrganizeOps`), `src/CutSense.Core/Agent/CamTools.cs` (`TabsOps`, `ManageOps`, `CreatableMopTypes`)
 
 ### [ ] Discovery tool
 
