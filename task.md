@@ -77,7 +77,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: rectangle 10×10 at origin → valid XML, one group id "entity:N", viewBox covers bbox; labels false → no text; toolpaths true after generation → toolpath group present.
 - Specs: agent-mcp.md "Read tools".
 
-### [ ] 9. Offscreen screenshot with view transform and highlight (depends on 8)
+### [X] 9. Offscreen screenshot with view transform and highlight — own camera, frame, size, visible rectangle
 - Scope: `src/CutSense.App/MainWindow.Agent.cs` (`Screenshot`), `ViewportControl.cs` (offscreen use), Core helper for view rectangle math if tested; tests where possible (Core).
 - Renders offscreen with own camera and fixed size; user's view (camera, zoom) unchanged; offscreen control does not stay subscribed to workspace events.
 - Params: ids (int or entity:N), frame: view (copy of user camera, default when no ids) | all | ids (default when ids), highlight (bool, default true when ids: existing ViewportControl.Highlight), size [w,h] default [1024,768], each 64..2048.

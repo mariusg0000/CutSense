@@ -105,4 +105,26 @@ public sealed class ViewCamera
 
     /// <summary>Shows one drawing unit as its real size on a screen with `pixelsPerInch`.</summary>
     public void ActualSize(bool inch, double pixelsPerInch = 96) => Scale = inch ? pixelsPerInch : pixelsPerInch / 25.4;
+
+    /// <summary>The XY area shown in Width x Height pixels for a top orthographic view (Scale pixels per unit); null otherwise.</summary>
+    public (double MinX, double MinY, double MaxX, double MaxY)? VisibleRect()
+    {
+        if (!IsTopView || Perspective) return null;
+        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+        foreach (var (sx, sy) in new[] { (0.0, 0.0), (Width, 0.0), (0.0, Height), (Width, Height) })
+        {
+            var p = Unproject(sx, sy)!.Value;
+            minX = Math.Min(minX, p.X); maxX = Math.Max(maxX, p.X);
+            minY = Math.Min(minY, p.Y); maxY = Math.Max(maxY, p.Y);
+        }
+        return (minX, minY, maxX, maxY);
+    }
+
+    /// <summary>Sets the pixel size keeping Target and Rotation; Scale shrinks by the smaller size ratio, so everything visible before stays visible.</summary>
+    public void Resize(double width, double height)
+    {
+        if (Width > 0 && Height > 0) Scale *= Math.Min(width / Width, height / Height);
+        Width = width;
+        Height = height;
+    }
 }

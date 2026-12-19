@@ -17,7 +17,7 @@ using CutSense.Core.Session;
 
 namespace CutSense.App;
 
-public sealed class ViewportControl : Control
+public sealed class ViewportControl : Control, IDisposable
 {
     private readonly record struct Batch(IPen? Pen, Geometry Geometry, IBrush? Fill = null);
 
@@ -48,6 +48,15 @@ public sealed class ViewportControl : Control
         _ws.Changed += MarkDirty;
         _ws.SelectionChanged += MarkDirty;
         ApplyProjection();
+    }
+
+    /// <summary>Removes the workspace subscriptions (the workspace outlives an offscreen control) and releases cached bitmaps.</summary>
+    public void Dispose()
+    {
+        _ws.Changed -= MarkDirty;
+        _ws.SelectionChanged -= MarkDirty;
+        foreach (var cached in _images.Values) cached.Image?.Dispose();
+        _images.Clear();
     }
 
     public ViewCamera Camera { get; } = new();

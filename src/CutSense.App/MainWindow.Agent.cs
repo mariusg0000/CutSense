@@ -11,6 +11,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CutSense.Core.Agent;
 using CutSense.Core.Geometry;
+using CutSense.Core.Model;
 using CutSense.Core.Session;
 
 namespace CutSense.App;
@@ -29,10 +30,16 @@ public partial class MainWindow
         DescribeTool.Register(_agent);
         CheckTools.Register(_agent);
         SvgTool.Register(_agent);
-        _agent.Register(ReadTools.Read("screenshot", "PNG of the live view (a display setting, not the document). Returns width, height and the base64 image_png.",
+        _agent.Register(ReadTools.Read("screenshot", "PNG rendered offscreen with its own camera; the user's view is never changed. " +
+            "Parameters: ids (entity IDs as integers or entity:N references), frame (\"view\" to keep the user's framing at the requested size, \"all\" to fit the whole drawing, or \"ids\" to fit the ids entities; default \"ids\" when ids is given, else \"view\"), " +
+            "highlight (draw the ids entities highlighted; default true when ids is given), size ([width,height] in pixels, default [1024,768], each side 64..2048). " +
+            "Returns width, height, image_png (base64 PNG) and view {min_x, min_y, max_x, max_y, px_per_unit, units} with the visible model rectangle for a top orthographic view; otherwise view is null and projection is \"perspective\" or \"orthographic\".",
             ReadTools.Schema(
-                ReadTools.P("ids", "array", "Entity IDs to frame (the view zooms to them); omit to use zoom or the current view.", items: ReadTools.ItemSchema("integer")),
-                ReadTools.P("zoom", "string", "\"fit\" to frame the whole drawing, or a numeric zoom factor as a string (e.g. \"2\"); ignored when ids is given.")), Screenshot, "Take screenshot"));
+                ReadTools.P("ids", "array", "Entity IDs (integers) or entity:N references to frame and optionally highlight.",
+                    items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }),
+                ReadTools.P("frame", "string", "Framing: \"view\" (the user's framing), \"all\" (whole drawing) or \"ids\" (the ids entities); default \"ids\" when ids is given, else \"view\".", ScreenshotFrames),
+                ReadTools.P("highlight", "boolean", "Highlight the ids entities; default true when ids is given, otherwise nothing is highlighted."),
+                ReadTools.P("size", "array", "Image size [width,height] in pixels; default [1024,768], each side 64..2048.", items: ReadTools.ItemSchema("integer"), def: new JsonArray(1024, 768))), Screenshot, "Take screenshot"));
         var server = new McpServer(_agent, _options.AgentServerPort);
         try
         {
@@ -57,25 +64,82 @@ public partial class MainWindow
         return path;
     }
 
+    private static readonly string[] ScreenshotFrames = { "view", "all", "ids" };
+
     private JsonObject Screenshot(Workspace ws, JsonObject args)
     {
-        if (args["ids"] is JsonArray ids)
+        var hasIds = args["ids"] is not null;
+        var entities = hasIds ? CadTools.Entities(ws, args, "ids") : new List<Entity>();
+        var frame = args["frame"]?.GetValue<string>() ?? (hasIds ? "ids" : "view");
+        if (!ScreenshotFrames.Contains(frame)) throw new ArgumentException("frame must be view, all or ids.");
+        if (frame == "ids" && !hasIds) throw new ArgumentException("frame \"ids\" requires ids.");
+        var highlight = args["highlight"]?.GetValue<bool>() ?? hasIds;
+        var (width, height) = ScreenshotSize(args);
+        var entitiesBox = entities.Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()));
+        if (frame == "ids" && entitiesBox.IsEmpty) throw new ArgumentException("No entity with those ids.");
+
+        using var view = new ViewportControl(ws, _options);
+        var camera = _view.Camera;
+        view.Camera.Rotation = camera.Rotation;
+        view.Camera.Scale = camera.Scale;
+        view.Camera.Target = camera.Target;
+        view.Camera.Perspective = camera.Perspective;
+        view.Camera.FocalLength = camera.FocalLength;
+        view.Camera.Width = camera.Width;
+        view.Camera.Height = camera.Height;
+        view.ShowAxis = _view.ShowAxis;
+        view.Filter = _view.Filter;
+        view.FreeView = _view.FreeView;
+        foreach (var mop in _view.SelectedMops) view.SelectedMops.Add(mop);
+        if (highlight && entities.Count > 0) view.Highlight = entities;
+        view.Measure(new Size(width, height));
+        view.Arrange(new Rect(0, 0, width, height));
+        switch (frame)
         {
-            var want = ids.Select(i => i!.GetValue<int>()).ToHashSet();
-            var box = ws.Drawing.AllEntities.Where(e => want.Contains(e.Id)).Aggregate(Box3.Empty, (b, e) => b.Union(e.Extents()));
-            if (box.IsEmpty) throw new ArgumentException("No entity with those ids.");
-            _view.ZoomTo(box);
+            case "view": view.Camera.Resize(width, height); break;
+            case "all": view.ZoomFit(); break;
+            case "ids": view.ZoomTo(entitiesBox); break;
         }
-        else if (args["zoom"]?.ToString() is { } zoom)
-        {
-            if (zoom == "fit") _view.ZoomFit();
-            else _view.Zoom(double.Parse(zoom, System.Globalization.CultureInfo.InvariantCulture));
-        }
-        var size = new PixelSize(Math.Max((int)_view.Bounds.Width, 1), Math.Max((int)_view.Bounds.Height, 1));
+
+        var size = new PixelSize(width, height);
         using var bitmap = new RenderTargetBitmap(size);
-        bitmap.Render(_view);
+        bitmap.Render(view);
         using var stream = new MemoryStream();
         bitmap.Save(stream);
-        return new JsonObject { ["width"] = size.Width, ["height"] = size.Height, ["image_png"] = Convert.ToBase64String(stream.ToArray()) };
+        var result = new JsonObject
+        {
+            ["width"] = size.Width,
+            ["height"] = size.Height,
+            ["image_png"] = Convert.ToBase64String(stream.ToArray()),
+        };
+        if (view.Camera.VisibleRect() is { } rect)
+        {
+            result["view"] = new JsonObject
+            {
+                ["min_x"] = rect.MinX,
+                ["min_y"] = rect.MinY,
+                ["max_x"] = rect.MaxX,
+                ["max_y"] = rect.MaxY,
+                ["px_per_unit"] = view.Camera.Scale,
+                ["units"] = ws.Drawing.Units == Units.Inch ? "inch" : "mm",
+            };
+        }
+        else
+        {
+            result["view"] = null;
+            result["projection"] = view.Camera.Perspective ? "perspective" : "orthographic";
+        }
+        return result;
+    }
+
+    private static (int Width, int Height) ScreenshotSize(JsonObject args)
+    {
+        if (args["size"] is null) return (1024, 768);
+        var size = args["size"] as JsonArray;
+        var width = size is { Count: 2 } ? size[0]?.GetValue<int>() ?? 0 : 0;
+        var height = size is { Count: 2 } ? size[1]?.GetValue<int>() ?? 0 : 0;
+        if (size is not { Count: 2 } || width is < 64 or > 2048 || height is < 64 or > 2048)
+            throw new ArgumentException("size must be [width,height] with each side between 64 and 2048.");
+        return (width, height);
     }
 }

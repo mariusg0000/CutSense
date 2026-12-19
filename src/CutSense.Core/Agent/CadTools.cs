@@ -455,7 +455,7 @@ public static class CadTools
         };
     }
 
-    internal static List<Entity> Entities(Workspace ws, JsonObject args, string key)
+    public static List<Entity> Entities(Workspace ws, JsonObject args, string key)
     {
         var ids = args[key] as JsonArray ?? throw new ArgumentException($"{key} is required.");
         return ids.Select(i => ws.Drawing.FindEntity(ReadTools.RefId(i!, "entity")) ?? throw ReadTools.Missing($"entity:{i}")).ToList();
