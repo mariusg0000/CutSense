@@ -1,0 +1,150 @@
+# CutSense
+
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
+[![Avalonia 12](https://img.shields.io/badge/Avalonia-12-8B5CF6)](https://avaloniaui.net/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Windows-lightgrey)]()
+
+**CutSense** is a desktop CAD/CAM application that turns 2D and 3D geometry into
+CNC gcode. Draw or import a design, define machining operations (MOPs), inspect
+the generated toolpaths, simulate the cut, and export controller-ready gcode
+through a macro-based post processor.
+
+CutSense is an independent CAD/CAM implementation, with its own native `.cts` document format, its own UI, and specifications written in its own wording.
+
+## Highlights
+
+- **2D CAD core** — layers, polylines, circles, arcs, splines, text, regions,
+  point lists, groups, transforms, arrays, offsets, booleans, and fillets.
+- **2.5D machining** — Profile, Pocket, Drill, Engrave, and V-Carve (Simple and
+  Advanced, with inlay support), with lead-in/out moves and holding tabs.
+- **3D machining** — surfaces and meshes, bitmap-to-heightmap, and a 3D Profile
+  operation (waterline and scanline, roughing/finishing, back face, mold,
+  boundaries and clip area).
+- **Toolpath preview and material-removal simulator** — inspect toolpaths in
+  the 3D view, then play back a 2.5D heightmap simulation generated from the
+  gcode itself.
+- **Macro-based post processor** — sections, options, number formatting, line
+  numbering, and rotary (4th-axis) wrapping produce deterministic gcode:
+  regenerating the same drawing yields byte-identical output apart from date
+  macros.
+- **Libraries and presets** — tool and CAM style libraries in a system folder;
+  MOP parameters resolve through *own value > preset > auto > schema default*.
+- **Import / export** — DXF, STL, 3DS, RAW, STEP, Gerber/Excellon, gcode
+  (NC File back-plotting), STL and DXF export, and PDF printing.
+- **Extensibility** — C# scripting entities via Roslyn, menu-command plugins
+  from .NET assemblies, and optional nesting (grid, iso-grid, manual,
+  point-list).
+- **Optional agent interface** — a loopback-only MCP server (off by default)
+  lets an external LLM agent read and edit the open document live; it never
+  writes gcode.
+- **Headless CLI** — generate gcode from a saved drawing without the UI, for
+  batch posting and tests.
+
+## Workflow
+
+1. **Design** — draw geometry, or import DXF / mesh / STEP / Gerber / bitmap.
+2. **Machining** — group MOPs into Parts, pick tools and presets, generate
+   toolpaths, and inspect or simulate them.
+3. **Preview & Export** — review the exact gcode before writing it to disk.
+
+```text
+Drawing ──< Layers ──< Entities
+   │
+   └──< Machining ──< Parts ──< MOPs ──> Toolpaths ──> Post processor ──> G-code
+```
+
+## Quick start
+
+### Prerequisites
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- Linux or Windows (x86-64)
+
+### Run from source
+
+```bash
+git clone https://github.com/mariusg0000/CutSense.git
+cd CutSense
+./run.sh            # Linux; or:
+dotnet run --project src/CutSense.App
+```
+
+### Build and test
+
+```bash
+dotnet build CutSense.slnx
+dotnet test CutSense.slnx
+```
+
+The test suite (662 tests) covers the document model, geometry kernel,
+toolpath generators, and golden gcode output, and runs headless — no display
+required.
+
+### Publish self-contained builds
+
+```bash
+./publish.sh        # writes dist/linux-x64 and dist/win-x64
+```
+
+### Command line
+
+```bash
+dotnet run --project src/CutSense.Cli -- post plate.cts -o plate.nc
+dotnet run --project src/CutSense.Cli -- post plate.cts -o -   # to stdout
+```
+
+## Architecture
+
+```mermaid
+flowchart TD
+    App["CutSense.App<br/>Avalonia UI: Design / Machining / Preview and Export"]
+    Cli["CutSense.Cli<br/>headless gcode posting"]
+    Core["CutSense.Core<br/>document model · geometry kernel · CAM engines<br/>post processor · scripting · plugins"]
+    App --> Core
+    Cli --> Core
+    Core -->|Clipper2| Geom["2D offsets &amp; booleans"]
+    Core -->|SkiaSharp| Text["text outlines &amp; bitmaps"]
+    Core -->|Roslyn| Script["C# script entities"]
+```
+
+| Project | Role |
+| --- | --- |
+| `src/CutSense.App` | Avalonia 12 desktop UI — three stages, customizable toolbox, Project/Properties panels, Ctrl+K search, OpenGL simulator view |
+| `src/CutSense.Core` | UI-free logic: document model, engines, session, scripting host, plugin loader, agent server |
+| `src/CutSense.Cli` | Headless entry point (`cutsense post <file.cts>`) |
+| `tests/CutSense.Tests` | xUnit tests for Core, including deterministic gcode scenarios |
+
+Design rules worth noting:
+
+- **Layered, UI-free core.** The Avalonia app and the CLI both drive the same
+  Core library, so a document can be loaded, machined, and posted without a
+  display — which is how the test suite works.
+- **Deterministic files.** Native drawings, libraries, and configuration are
+  UTF-8 JSON with a format version and stable key order; saves diff cleanly,
+  and unknown properties survive a round trip.
+- **Robust 2D geometry.** Polygon offsetting and booleans use Clipper2 rather
+  than a hand-rolled kernel; the V-Carve skeleton (medial axis) is an own
+  implementation in Core.
+
+## Specifications
+
+Behavior is specified module by module in [`specs/`](specs/specs.md) — one
+living document per subject across CAD, CAM, gcode, IO, UI, platform, and more.
+Marks show intent vs. reality: `[X]` implemented, `[~]` partial, `[ ]` planned,
+`[P]` postponed. Current code is the authority where specs lag it.
+
+Delivery is phased: **P1** (2D core and 2.5D machining), **P2** (surfaces,
+bitmaps, 3D Profile, STEP/Gerber, printing, speeds & feeds), and **P3**
+(extensions such as the experimental lathe operation, nesting, rotary wrapping,
+NC File back-plotting, scripting, plugins, and the simulator).
+
+## Third-party components
+
+See [`THIRD-PARTY.md`](THIRD-PARTY.md) and
+[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for dependency and icon
+attribution (Clipper2, Material Design Icons, and others).
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
