@@ -71,6 +71,15 @@ public class AgentDescribeToolTests
             var example = describe["example"]!.DeepClone();
             var created = await Call(s, "create_entities", new JsonObject { ["entities"] = new JsonArray(example) });
             Assert.Single(created["created"]!.AsArray());
+            if (type == "Bitmap")
+            {
+                // A bitmap needs a source image file, so its example stays the default and says so.
+                Assert.Equal("Bitmap example is the default: a bitmap needs a source image file.", (string?)describe["note"]);
+                continue;
+            }
+            var id = int.Parse(((string)created["created"]![0]!).Split(':')[1]);
+            var box = ws.Drawing.FindEntity(id)!.Extents();
+            Assert.True(box.Width > 0 || box.Height > 0 || box.Depth > 0, $"{type} example has zero extent");
         }
         Assert.Equal(types.Count + 1, ws.Drawing.AllEntities.Count());
     }

@@ -6,10 +6,10 @@
 // library objects, resolved through CadTools.Node), so every returned writable name is one
 // set_properties accepts. MOP schema rows are resolved through the same MopContext and origin
 // rendering as get_object full detail (ReadTools.Origin). The entity-type example is the file-format
-// JSON of a default instance (DrawingFile.EntityFromJson/EntityToJson) usable unchanged in
-// create_entities; the MOP-type rows reuse PropertyRows.MopRows on an unattached MOP with an
-// explicitly passed part, so no document collection is touched and the document, its revision and the
-// undo stack are untouched.
+// JSON of a populated sample (DrawingFile.EntityFromJson/EntityToJson) usable unchanged in
+// create_entities (Bitmap: the default example, with a note saying so); the MOP-type rows reuse
+// PropertyRows.MopRows on an unattached MOP with an explicitly passed part, so no document
+// collection is touched and the document, its revision and the undo stack are untouched.
 using System.Text.Json.Nodes;
 using CutSense.Core.Io;
 using CutSense.Core.Model;
@@ -31,7 +31,7 @@ public static class DescribeTool
             "With ref returns {ref, properties}; with entity_type the file-format example usable unchanged in create_entities (example, fields) plus its writable properties; with mop_type its applicable properties with schema defaults; with no parameter {entity_types, mop_types}. At most one parameter.",
             ReadTools.Schema(
                 ReadTools.P("ref", "string", "Object reference as in get_object/set_properties: entity:N, layer:N, group:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, preset_library:Name or preset:Lib/Name."),
-                ReadTools.P("entity_type", "string", "Creatable entity type; returns a default example for create_entities and its writable properties.", CreatableEntityTypes),
+                ReadTools.P("entity_type", "string", "Creatable entity type; returns a populated sample example for create_entities (Bitmap: the default example, with a note) and its writable properties.", CreatableEntityTypes),
                 ReadTools.P("mop_type", "string", "Creatable MOP type; returns its applicable properties with schema defaults.", CamTools.CreatableMopTypes)),
             Describe, "Describe properties"));
     }
@@ -100,7 +100,7 @@ public static class DescribeTool
     {
         var canonical = CreatableEntityTypes.FirstOrDefault(t => string.Equals(t, entityType, StringComparison.OrdinalIgnoreCase))
             ?? throw new ArgumentException($"Unknown entity_type '{entityType}'. Allowed entity types: {string.Join(", ", CreatableEntityTypes)}.");
-        var entity = DrawingFile.EntityFromJson(new JsonObject { ["type"] = canonical });
+        var entity = DrawingFile.EntityFromJson(EntityExample(canonical));
         var example = (JsonObject)DrawingFile.EntityToJson(entity);
         example.Remove("id");
         if (example["tag"]?.GetValue<string>() is { Length: 0 }) example.Remove("tag");
@@ -113,14 +113,37 @@ public static class DescribeTool
             if (row.Description.Length > 0) o["help"] = row.Description;
             props.Add(o);
         }
-        return new JsonObject
+        var result = new JsonObject
         {
             ["entity_type"] = canonical,
             ["example"] = example,
             ["fields"] = new JsonArray(example.Select(p => (JsonNode)p.Key).ToArray()),
             ["properties"] = props,
         };
+        // WHAT: A bitmap cannot be populated without an external image file, so its example stays the
+        // unpopulated default and the result says so instead of pointing at a file that does not exist.
+        if (canonical == "Bitmap")
+            result["note"] = "Bitmap example is the default: a bitmap needs a source image file.";
+        return result;
     }
+
+    // WHAT: A small populated sample per creatable type, so the example (built from it through
+    // EntityFromJson/EntityToJson, the exact file format) can be created unchanged and shows real
+    // geometry instead of empty points or zero size. Bitmap stays the default (see the note above).
+    private static JsonObject EntityExample(string type) => JsonNode.Parse(type switch
+    {
+        "Line" => """{"type":"Line","points":[[0,0,0],[10,0,0]]}""",
+        "Point list" => """{"type":"Point list","points":[[0,0,0],[10,0,0],[10,10,0]]}""",
+        "Surface" => """{"type":"Surface","vertices":[[0,0,0],[10,0,0],[0,10,0]],"faces":[0,1,2]}""",
+        "Polyline" => """{"type":"Polyline","closed":true,"points":[[0,0,0,0],[10,0,0,0.5],[10,10,0,0]]}""",
+        "Circle" => """{"type":"Circle","center":[0,0,0],"diameter":10}""",
+        "Arc" => """{"type":"Arc","center":[0,0,0],"radius":5,"start":0,"sweep":180}""",
+        "Rectangle" => """{"type":"Rectangle","lowerLeft":[0,0,0],"width":20,"height":10}""",
+        "Text" => """{"type":"Text","text":"Example","height":10,"location":[0,0,0]}""",
+        "Region" => """{"type":"Region","outer":[[0,0,0,0],[10,0,0,0],[10,10,0,0],[0,10,0,0]],"holes":[]}""",
+        "Spline" => """{"type":"Spline","controlPoints":[[0,0,0],[5,10,0],[15,10,0],[20,0,0]]}""",
+        _ => """{"type":"Bitmap"}""",
+    })!.AsObject();
 
     // ------------------------------------------------------------------ by MOP type
 

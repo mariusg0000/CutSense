@@ -255,18 +255,25 @@ public static class DrawingFile
         pl.Closed = closed;
         foreach (var p in points as JsonArray ?? new JsonArray())
         {
-            var a = (JsonArray)p!;
+            var a = p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y,z,bulge].");
+            if (a.Count != 4) throw new FileFormatException($"Invalid point: expected [x,y,z,bulge], got {a.Count} element(s).");
             pl.Points.Add(new PolyPoint(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a[2]!.GetValue<double>(), a[3]!.GetValue<double>()));
         }
     }
 
     private static IEnumerable<Point3> ReadPoints(JsonObject o, string key) =>
-        (Take(o, key) as JsonArray ?? new JsonArray()).Select(p => ToPoint((JsonArray)p!)).ToList();
+        (Take(o, key) as JsonArray ?? new JsonArray()).Select(p => ToPoint(p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y,z]."))).ToList();
 
     private static Point3 ReadPt(JsonObject o, string key) =>
         Take(o, key) is JsonArray a ? ToPoint(a) : Point3.Origin;
 
-    private static Point3 ToPoint(JsonArray a) => new(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a[2]!.GetValue<double>());
+    // WHAT: Plain points are exactly [x,y,z] (Polyline points [x,y,z,bulge] in ReadPolyline); any other
+    // element count is a format error naming the expected form, not a silent truncation or index error.
+    private static Point3 ToPoint(JsonArray a)
+    {
+        if (a.Count != 3) throw new FileFormatException($"Invalid point: expected [x,y,z], got {a.Count} element(s).");
+        return new Point3(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a[2]!.GetValue<double>());
+    }
 
     private static Rgb ParseColor(string s) =>
         new(Convert.ToByte(s.Substring(1, 2), 16), Convert.ToByte(s.Substring(3, 2), 16), Convert.ToByte(s.Substring(5, 2), 16));

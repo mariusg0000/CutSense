@@ -21,7 +21,8 @@ public sealed class McpServer : IDisposable
         "CutSense MCP server: you edit the CAD/CAM document open in the CutSense GUI while a human watches and may edit at any time.\n" +
         "Workflow: get_document (overview) -> look: render_svg or screenshot, list_entities, get_object -> learn names and formats: describe -> change: create_entities, set_properties, edit_entities, organize, delete, create_mop -> check: the result's bbox and affected objects, measure, validate -> generate_toolpaths -> post.\n" +
         "References: entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Library/Index, preset_library:Name, preset:Library/Name. IDs are stable.\n" +
-        "Units: drawing units (get_document.units); points are [x, y, z]; angles in degrees.\n" +
+        "Units: drawing units (get_document.units); points are [x, y, z] (Polyline points [x, y, z, bulge]); angles in degrees.\n" +
+        "screenshot returns the PNG as an MCP image block; if your client cannot show images, use render_svg.\n" +
         "Result kinds: ok; user_changes (the user edited the document, your tool did NOT run: read the diff, then retry if still wanted); document_changed (another document is active, tool did not run: call get_document); busy (a dialog or interactive tool is open: retry later); interrupted (the user edited during the call, no change applied: read the diff); not_saved (post cancelled by the user); blocked (not allowed: gcode text, scripts, NC File); error (fix the arguments).\n" +
         "Each document change is one undo step named \"Agent: <tool>\"; undo_agent_step undoes only your last step. Library edits (manage_library) are not undoable.\n" +
         "You never read or write gcode: post writes the file chosen by the application and returns statistics only.";

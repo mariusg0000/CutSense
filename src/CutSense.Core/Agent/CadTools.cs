@@ -84,14 +84,22 @@ public static class CadTools
         var items = args["entities"] as JsonArray ?? throw new ArgumentException("entities is required.");
         var cs = new ChangeSet();
         if (args["layer"]?.GetValue<string>() is { } layer) cs.Layer = (Layer)Node(ws, layer);
-        foreach (var node in items)
+        // WHAT: Every entity is parsed into the change set before anything is applied, so one bad entity
+        // (reported with its index and type) leaves the document untouched. BlockedException (Script)
+        // propagates unwrapped; every other parsing failure becomes an ArgumentException naming the entity.
+        for (var i = 0; i < items.Count; i++)
         {
-            var o = node as JsonObject ?? throw new ArgumentException("Each entity must be an object.");
-            if (o["type"]?.GetValue<string>() == "Script") throw new BlockedException("Script entities cannot be created through the agent server.");
-            try { cs.Add(DrawingFile.EntityFromJson(o)); }
-            catch (Exception e) when (e is FileFormatException or InvalidCastException or KeyNotFoundException or ArgumentException or FormatException)
+            string? type = null;
+            try
             {
-                throw new ArgumentException($"Invalid entity: {e.Message}");
+                var o = items[i] as JsonObject ?? throw new ArgumentException("Each entity must be an object.");
+                if (o["type"] is JsonValue tv && tv.TryGetValue<string>(out var ts)) type = ts;
+                if (type == "Script") throw new BlockedException("Script entities cannot be created through the agent server.");
+                cs.Add(DrawingFile.EntityFromJson(o));
+            }
+            catch (Exception e) when (e is not BlockedException)
+            {
+                throw new ArgumentException($"entities[{i}] ({(string.IsNullOrEmpty(type) ? "no type" : type)}): {e.Message}");
             }
         }
         var before = Ids(ws);

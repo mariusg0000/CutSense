@@ -282,6 +282,28 @@ public class AgentCadToolsTests
     }
 
     [Fact]
+    public async Task CreateEntities_BadPolylinePoint_ReportsIndexTypeAndExpectedForm_AndCreatesNothing()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        var r = await Call(s, "create_entities", """{"entities":[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Polyline","closed":true,"points":[[0,0,0],[10,0,0],[10,10,0]]}]}""", "error");
+        var message = (string?)r["message"];
+        Assert.StartsWith("entities[1] (Polyline): ", message);
+        Assert.Contains("[x,y,z,bulge]", message);
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task CreateEntities_MissingType_ReportsIndexAndNoType_AndCreatesNothing()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        var r = await Call(s, "create_entities", """{"entities":[{"center":[0,0,0],"diameter":10}]}""", "error");
+        Assert.StartsWith("entities[0] (no type): ", (string?)r["message"]);
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
     public async Task SetProperties_UsesGridSettersForEntitiesLayersAndMops()
     {
         var ws = Doc();
