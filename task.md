@@ -37,7 +37,7 @@ User (Romanian): "da, implementeaza tot. go" — implement everything from the m
 - Acceptance: round-trip test: for each creatable entity type, each machining-level object (machining, part, document, layer) and a MOP: every key from get_object full that maps to a writable grid row, written back with its own value via set_properties, succeeds. `set_properties entity:N {"diameter":12}` and `{"lower_left":[1,2,0]}` work. `{"Diamter":3}` → error containing "Diameter". Blocked property in any spelling (`custom_mop_header`) → blocked.
 - Specs: agent-mcp.md "CAD tools".
 
-### [ ] 3. Rich input schemas (depends on 2)
+### [X] 3. Rich input schemas — descriptions, enums (shared with dispatch), items, required
 - Scope: `ReadTools.cs` (`Schema` helper replaced or extended), all registrations in `ReadTools.cs`, `CadTools.cs`, `CamTools.cs`, `MainWindow.Agent.cs`; tests.
 - Every parameter: `description`; `enum` for closed sets (detail, op of edit_entities/organize/manage_library/tabs, kind, MOP type, format, scope kinds not enumerable → described); arrays have `items`; `required` lists the mandatory parameters; defaults stated in description or `default`.
 - Mega-tools: `op` enum; `params` description lists fields per op (move{dx,dy,dz}, ...). Tool description: purpose in 1-3 sentences, no duplication of per-parameter text.

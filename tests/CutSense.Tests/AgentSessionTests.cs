@@ -238,6 +238,93 @@ public class AgentSessionTests
         Assert.NotNull(tool["inputSchema"]!["properties"]!["document_id"]);
     }
 
+    // WHAT: Every real tool's inputSchema is self-describing (description on every property incl. the
+    // document_id ListTools adds, items on arrays, required names present) and every op/detail/type enum
+    // member is a known value to its handler, while an unknown op is reported as "Unknown op".
+    // HOW: Registers Read+Cad+Cam on a small fixture (a rectangle, a circle and a Profile MOP on the
+    // rectangle); each op is called on a fresh fixture with only the prerequisites its handler resolves
+    // before dispatch (ids for edit_entities, mop for tabs), so other errors are allowed.
+    private static (AgentSession Session, string MopRef) SetupRealTools()
+    {
+        var ws = new Workspace(null, () => new DateTime(2026, 1, 1));
+        var rect = new PolylineEntity();
+        rect.Shape.Closed = true;
+        rect.Shape.Points.AddRange(new[] { new PolyPoint(0, 0), new PolyPoint(30, 0), new PolyPoint(30, 20), new PolyPoint(0, 20) });
+        ws.Drawing.AddEntity(rect);
+        ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(15, 10, 0), Diameter = 6 });
+        var mop = ws.AddMop(MopType.Profile, new[] { rect });
+        var s = new AgentSession(ws, work => work());
+        ReadTools.Register(s);
+        CadTools.Register(s);
+        CamTools.Register(s);
+        return (s, $"mop:{mop.Id}");
+    }
+
+    private static JsonObject ToolSchema(AgentSession s, string name) =>
+        s.ListTools().Select(t => t!.AsObject()).Single(t => (string?)t["name"] == name)["inputSchema"]!.AsObject();
+
+    [Fact]
+    public void ListTools_EveryPropertyDescribed_ArraysHaveItems_RequiredNamesExist()
+    {
+        var (s, _) = SetupRealTools();
+        foreach (var tool in s.ListTools().Select(t => t!.AsObject()))
+        {
+            var schema = tool["inputSchema"]!.AsObject();
+            var props = schema["properties"]!.AsObject();
+            Assert.NotEmpty(props);
+            foreach (var (name, prop) in props)
+            {
+                var p = prop!.AsObject();
+                Assert.False(string.IsNullOrWhiteSpace((string?)p["description"]), $"{tool["name"]}.{name}: {p.ToJsonString()}");
+                if (p["type"]!.ToJsonString().Contains("array"))
+                    Assert.NotNull(p["items"]);
+            }
+            if (schema["required"] is JsonArray required)
+                foreach (var r in required)
+                    Assert.Contains((string)r!, props.Select(p => p.Key));
+        }
+    }
+
+    [Fact]
+    public async Task OpEnums_EveryValueIsKnown_AndUnknownOpIsReported()
+    {
+        var cases = new (string Tool, Func<string, string, JsonObject> Args)[]
+        {
+            ("edit_entities", (op, _) => new JsonObject { ["op"] = op, ["ids"] = new JsonArray { 1 } }),
+            ("organize", (op, _) => new JsonObject { ["op"] = op }),
+            ("tabs", (op, mop) => new JsonObject { ["op"] = op, ["mop"] = mop }),
+            ("manage_library", (op, _) => new JsonObject { ["op"] = op }),
+        };
+        foreach (var (tool, args) in cases)
+        {
+            var (s0, _) = SetupRealTools();
+            var opProp = ToolSchema(s0, tool)["properties"]!["op"]!.AsObject();
+            var ops = opProp["enum"]?.AsArray().Select(v => v!.GetValue<string>()).ToList()
+                ?? throw new Xunit.Sdk.XunitException($"{tool} has no op.enum");
+            Assert.NotEmpty(ops);
+            foreach (var op in ops)
+            {
+                var (s, mop) = SetupRealTools();
+                var r = (JsonObject)await s.CallAsync(tool, args(op, mop));
+                var message = (string?)r["message"] ?? "";
+                Assert.False(message.Contains("Unknown op"), $"{tool} op {op}: kind={r["kind"]} message={message}");
+            }
+            var (su, mopu) = SetupRealTools();
+            var ru = (JsonObject)await su.CallAsync(tool, args("no_such_op", mopu));
+            Assert.Equal("error", (string?)ru["kind"]);
+            Assert.Contains("Unknown op", (string?)ru["message"] ?? ru.ToJsonString());
+        }
+    }
+
+    [Fact]
+    public void CreateMop_TypeEnum_IsCreatableMopTypesWithoutNcFile()
+    {
+        var (s, _) = SetupRealTools();
+        var types = ToolSchema(s, "create_mop")["properties"]!["type"]!["enum"]!.AsArray().Select(v => v!.GetValue<string>()).ToList();
+        Assert.Equal(new[] { "Profile", "Pocket", "Drill", "Engrave", "VCarve", "Profile3D", "Lathe" }, types);
+        Assert.DoesNotContain("NcFile", types);
+    }
+
     [Theory]
     [InlineData("ok", false)]
     [InlineData("user_changes", false)]

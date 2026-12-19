@@ -24,26 +24,68 @@ public static class ReadTools
 
     public static void Register(AgentSession session)
     {
-        session.Register(Read("get_document", "Overview of the open document: units, layers, groups, parts with their MOPs, active layer and part, selection, open documents.",
+        session.Register(Read("get_document", "Overview of the open document. Returns units, layers, groups, parts with their MOPs, active layer and part, selection and open documents.",
             Schema(), GetDocument, "Get document overview"));
-        session.Register(Read("list_entities", "Lists entities, paged. scope: document (default), layer:N, group:N, part:N, mop:N or entity:N. " +
-            "filters: {type, layer, group, visible, bbox [minX,minY,maxX,maxY], ids}. detail: summary, medium or full (long geometry is truncated; get_object returns it whole).",
-            Schema(("scope", "string"), ("filters", "object"), ("detail", "string"), ("page", "integer"), ("page_size", "integer")), ListEntities, "List entities"));
-        session.Register(Read("get_object", "One object by reference (entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, preset_library:Name, preset:Lib/Name) at detail summary, medium or full.",
-            Schema(("ref", "string"), ("detail", "string")), GetObject, "Get object"));
-        session.Register(Read("list_library", "Tool and preset libraries. kind: tool or preset. Without library: the libraries with item counts; with library: its items at detail summary or full.",
-            Schema(("kind", "string"), ("library", "string"), ("detail", "string")), ListLibrary, "List library"));
+        session.Register(Read("list_entities", "Lists entities in a scope, paged and optionally filtered (get_object returns long geometry whole). Returns total, page, page_size, page_count and the entities at the requested detail.",
+            Schema(
+                P("scope", "string", "Scope: \"document\" (default), layer:N, group:N, part:N, mop:N or entity:N.", def: "document"),
+                P("filters", "object", "Filters: {type (entity type name or array of names), layer (layer:N or a layer id), group (group:N or a group id), visible (boolean), bbox [minX,minY,maxX,maxY], ids (array of entity IDs or entity:N references)}.") ,
+                P("detail", "string", "Detail: summary (identity and extents), medium (all properties; arrays over 8 items replaced by <name>Count), full (everything; in lists arrays over 200 items are cut and named under truncated).", DetailValues, def: "summary"),
+                P("page", "integer", "Page number, 1-based, clamped to the last page.", def: 1),
+                P("page_size", "integer", "Entities per page, clamped to 1..200.", def: PageSize)), ListEntities, "List entities"));
+        session.Register(Read("get_object", "Returns one object by reference at the requested detail (never truncated).",
+            Schema(
+                P("ref", "string", "Reference: entity:N, group:N, layer:N, part:N, mop:N, machining, document, tool_library:Name, tool:Lib/Index, preset_library:Name or preset:Lib/Name.", required: true),
+                P("detail", "string", "Detail: summary (identity and key properties), medium or full (the whole object).", DetailValues, def: "summary")), GetObject, "Get object"));
+        session.Register(Read("list_library", "Lists tool and preset libraries. Without library: the libraries with item counts; with library: its items.",
+            Schema(
+                P("kind", "string", "Library kind: tool or preset.", LibraryKinds, required: true),
+                P("library", "string", "Library name; omit to list the libraries with their item counts."),
+                P("detail", "string", "Detail for the items: summary (default) or full; medium behaves as full here.", DetailValues, def: "summary")), ListLibrary, "List library"));
     }
 
     // WHAT: A read-only tool (readOnlyHint true, destructiveHint false, idempotentHint true); `title` is its MCP title.
     public static AgentTool Read(string name, string description, JsonObject schema, Func<Workspace, JsonObject, JsonObject> run, string title = "") =>
         new(name, description, schema, (ctx, args) => Task.FromResult(run(ctx.Workspace, args)), title, true, false, true);
 
-    public static JsonObject Schema(params (string Name, string Type)[] props)
+    // WHAT: One input property of a tool schema. `P` builds it and enforces a non-empty description and
+    // items for arrays, so every tools/list property is self-describing. `Schema` emits standard JSON
+    // Schema (type, description, enum, items, default) plus `required` from the Required properties.
+    // HOW: `allowed` is the enum of a closed set, shared with the handler's own validation where practical
+    // (DetailValues, LibraryKinds, the op arrays in CadTools/CamTools, CreatableMopTypes from MopType).
+    public sealed record Prop(string Name, JsonNode Type, string Description, string[]? Allowed = null, JsonNode? Items = null, JsonNode? Def = null, bool Required = false);
+
+    public static readonly string[] DetailValues = { "summary", "medium", "full" };
+    public static readonly string[] LibraryKinds = { "tool", "preset" };
+
+    public static Prop P(string name, JsonNode type, string description, string[]? allowed = null, JsonNode? items = null, JsonNode? def = null, bool required = false)
+    {
+        if (string.IsNullOrWhiteSpace(description)) throw new ArgumentException($"Schema property {name} needs a description.");
+        if (type.ToJsonString().Contains("array") && items is null) throw new ArgumentException($"Schema property {name} is an array and needs items.");
+        return new Prop(name, type, description, allowed, items, def, required);
+    }
+
+    /// <summary>A type union such as string-or-array ("ref" and Gerber "path").</summary>
+    public static JsonArray Types(params string[] types) => new(types.Select(t => (JsonNode)t).ToArray());
+
+    public static JsonObject ItemSchema(string type) => new() { ["type"] = type };
+
+    public static JsonObject Schema(params Prop[] props)
     {
         var p = new JsonObject();
-        foreach (var (n, t) in props) p[n] = new JsonObject { ["type"] = t };
-        return new JsonObject { ["type"] = "object", ["properties"] = p };
+        var required = new JsonArray();
+        foreach (var prop in props)
+        {
+            var o = new JsonObject { ["type"] = prop.Type.DeepClone(), ["description"] = prop.Description };
+            if (prop.Allowed is not null) o["enum"] = new JsonArray(prop.Allowed.Select(v => (JsonNode)v).ToArray());
+            if (prop.Items is not null) o["items"] = prop.Items.DeepClone();
+            if (prop.Def is not null) o["default"] = prop.Def.DeepClone();
+            p[prop.Name] = o;
+            if (prop.Required) required.Add(prop.Name);
+        }
+        var schema = new JsonObject { ["type"] = "object", ["properties"] = p };
+        if (required.Count > 0) schema["required"] = required;
+        return schema;
     }
 
     // ------------------------------------------------------------------ get_document
@@ -339,7 +381,8 @@ public static class ReadTools
         var kind = args["kind"]?.GetValue<string>() ?? throw new ArgumentException("kind is required (tool or preset).");
         var detail = Detail(args);
         var library = args["library"]?.GetValue<string>();
-        var tools = kind switch { "tool" => true, "preset" => false, _ => throw new ArgumentException("kind must be tool or preset.") };
+        if (!LibraryKinds.Contains(kind)) throw new ArgumentException("kind must be tool or preset.");
+        var tools = kind == "tool";
         if (library is null)
         {
             var libs = tools
@@ -373,7 +416,7 @@ public static class ReadTools
     private static string Detail(JsonObject args)
     {
         var d = args["detail"]?.GetValue<string>() ?? "summary";
-        return d is "summary" or "medium" or "full" ? d : throw new ArgumentException("detail must be summary, medium or full.");
+        return DetailValues.Contains(d) ? d : throw new ArgumentException("detail must be summary, medium or full.");
     }
 
     internal static Mop? FindMop(Drawing d, int id) => d.Machining.AllMops.FirstOrDefault(m => m.Id == id);

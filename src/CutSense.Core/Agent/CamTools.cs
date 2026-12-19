@@ -19,31 +19,46 @@ namespace CutSense.Core.Agent;
 
 public static class CamTools
 {
+    // WHAT: The op names of tabs and manage_library (schema enum and dispatch guard share them, so a
+    // listed op can never be reported as unknown) and the creatable MOP types (all MopType values but
+    // NcFile, from the same enum create_mop parses).
+    internal static readonly string[] TabsOps = { "add", "remove", "clear", "autocalc" };
+    internal static readonly string[] ManageOps = { "create_library", "add_item", "duplicate", "delete" };
+    internal static readonly string[] CreatableMopTypes = Enum.GetValues<MopType>().Where(t => t != MopType.NcFile).Select(t => t.ToString()).ToArray();
+
     /// <summary>`chooseSavePath` opens the Save dialog and returns the chosen file or null when cancelled; null in tests.</summary>
     public static void Register(AgentSession session, Func<Task<string?>>? chooseSavePath = null)
     {
         session.Register(AgentTool.Sync("create_mop",
-            "Adds a machining operation to a Part (default: the active Part) from source entities. type: Profile, Pocket, Drill, Engrave, VCarve, Profile3D, Lathe " +
-            "(NC File is not allowed). sources: entity IDs. preset: preset name. properties: as in set_properties (e.g. {\"TargetDepth\":-3,\"Tool Number\":2}). Returns the mop reference.",
-            ReadTools.Schema(("type", "string"), ("part", "string"), ("sources", "array"), ("preset", "string"), ("properties", "object")), CreateMop, "Create machining operation", false, false, false));
+            "Adds a machining operation from source entities in one undo step, applying the preset and properties. Returns the new MOP's ref and name.",
+            ReadTools.Schema(
+                ReadTools.P("type", "string", "MOP type; NcFile cannot be created.", CreatableMopTypes, required: true),
+                ReadTools.P("part", "string", "Target part reference part:N; default the active part."),
+                ReadTools.P("sources", "array", "Source entity IDs.", items: ReadTools.ItemSchema("integer"), required: true),
+                ReadTools.P("preset", "string", "Preset name to apply to the MOP."),
+                ReadTools.P("properties", "object", "MOP properties as in set_properties, e.g. {\"TargetDepth\":-3,\"Tool Number\":2}; preset also sets the Preset property.")), CreateMop, "Create machining operation", false, false, false));
         session.Register(AgentTool.Sync("tabs",
-            "Holding tabs of a Profile MOP. op: add{point} (manual tab at a point [x,y,z]), remove{point} (the nearest tab), clear, autocalc (automatic tabs).",
-            ReadTools.Schema(("op", "string"), ("mop", "string"), ("point", "array")), Tabs, "Edit tabs", false, true, false));
+            "Edits the holding tabs of a Profile MOP in one undo step. Returns the tab count.",
+            ReadTools.Schema(
+                ReadTools.P("op", "string", "Tab operation: add or remove at point (see point), clear all, or autocalc automatic tabs.", TabsOps, required: true),
+                ReadTools.P("mop", "string", "Profile MOP reference mop:N.", required: true),
+                ReadTools.P("point", "array", "Point [x,y] or [x,y,z]; required for add and for remove (removes the nearest tab).", items: ReadTools.ItemSchema("number"))), Tabs, "Edit tabs", false, true, false));
         session.Register(new AgentTool("generate_toolpaths",
-            "Generates the toolpaths of one MOP or Part (ref: mop:N or part:N) or of all enabled MOPs, in the background; a user edit cancels it. " +
-            "Returns per MOP the statistics line and the warnings and errors of this run.",
-            ReadTools.Schema(("ref", "string")), Generate, "Generate toolpaths", false, false, true));
+            "Generates toolpaths in the background without an undo step; a user edit cancels it. Returns per MOP its statistics line and the warnings of this run.",
+            ReadTools.Schema(
+                ReadTools.P("ref", "string", "MOP or part reference mop:N or part:N; omit to generate all enabled MOPs of all enabled parts.")), Generate, "Generate toolpaths", false, false, true));
         session.Register(new AgentTool("post",
             "Produces the gcode of the drawing or of a Part and writes it to the output file; returns the path, the line count and the warnings, never the gcode. " +
             "An unsaved document first opens the Save dialog for the user; if cancelled the result kind is not_saved. The agent does not choose the path.",
-            ReadTools.Schema(("part", "string")), (ctx, args) => Post(ctx, args, chooseSavePath), "Post gcode", false, true, false));
+            ReadTools.Schema(
+                ReadTools.P("part", "string", "Part reference part:N; omit for the whole drawing.")), (ctx, args) => Post(ctx, args, chooseSavePath), "Post gcode", false, true, false));
         session.Register(AgentTool.Sync("manage_library",
-            "Tool and preset libraries (not undoable; results return the previous content; the agent does not save libraries). op: create_library{kind:tool|preset,name}; " +
-            "add_item{kind,library,name?(preset)}; duplicate{ref}; delete{ref}. ref: tool_library:Name, preset_library:Name, tool:Lib/Index, preset:Lib/Name. " +
-            "Edit item values with set_properties.",
-            ReadTools.Schema(("op", "string"), ("params", "object")), ManageLibrary, "Manage library", false, true, false));
+            "Creates, duplicates and deletes tool and preset libraries and their items (not undoable; the agent does not save libraries). Returns the affected ref; delete also returns the previous content.",
+            ReadTools.Schema(
+                ReadTools.P("op", "string", "Library operation (see params for its fields).", ManageOps, required: true),
+                ReadTools.P("params", "object", "Fields per op: create_library{kind: tool|preset, name}; add_item{kind: tool|preset, library, name (required for a preset item)}; duplicate{ref}; delete{ref}. ref: tool_library:Name, preset_library:Name, tool:Lib/Index or preset:Lib/Name. Edit item values with set_properties.")), ManageLibrary, "Manage library", false, true, false));
         session.Register(new AgentTool("undo_agent_step",
-            "Undoes the last undo step if it is an agent step (named \"Agent: <tool>\"); a user step is never undone.",
+            "Undoes the last undo step if it is an agent step (named \"Agent: <tool>\"); a user step is never undone. Returns the undone step's name.",
             ReadTools.Schema(), (ctx, _) =>
             {
                 var ws = ctx.Workspace;
@@ -77,9 +92,10 @@ public static class CamTools
     private static JsonObject Tabs(ToolContext ctx, JsonObject args)
     {
         var ws = ctx.Workspace;
+        var op = args["op"]?.GetValue<string>() ?? throw new ArgumentException("op is required.");
+        if (!TabsOps.Contains(op)) throw new ArgumentException($"Unknown op '{op}'.");
         var mop = CadTools.Node(ws, args["mop"]?.GetValue<string>() ?? throw new ArgumentException("mop is required.")) as Mop
             ?? throw new ArgumentException("mop must be a MOP reference.");
-        var op = args["op"]?.GetValue<string>() ?? throw new ArgumentException("op is required.");
         Point3 At() => args["point"] is JsonArray a && a.Count >= 2
             ? new Point3(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a.Count > 2 ? a[2]!.GetValue<double>() : 0)
             : throw new ArgumentException("point is [x, y] or [x, y, z].");
@@ -157,6 +173,7 @@ public static class CamTools
     {
         var ws = ctx.Workspace;
         var op = args["op"]?.GetValue<string>() ?? throw new ArgumentException("op is required.");
+        if (!ManageOps.Contains(op)) throw new ArgumentException($"Unknown op '{op}'.");
         var p = args["params"] as JsonObject ?? new JsonObject();
         string Str(string key) => p[key]?.GetValue<string>() ?? throw new ArgumentException($"{key} is required.");
         var result = new JsonObject();

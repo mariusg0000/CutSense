@@ -19,40 +19,55 @@ public static class CadTools
 {
     private static readonly string[] BitmapExtensions = { ".png", ".jpg", ".jpeg", ".bmp", ".gif" };
 
+    // WHAT: The op names of the two mega-tools; the schema enum and the dispatch guard use these arrays,
+    // so a listed op can never be reported as unknown (the switch below still carries the literals).
+    internal static readonly string[] EditOps =
+    {
+        "move", "rotate", "resize", "mirror", "align", "center", "array", "polar_array", "explode", "join",
+        "offset", "open_offset", "union", "subtract", "intersect", "trim", "fillet", "intersection_points",
+        "break_at_intersections", "break_at_points", "to_polylines", "to_region", "reverse", "clean", "arc_fit",
+        "set_start_point", "remove_overlaps", "apply_transform", "divide", "step_around", "fill", "centers",
+    };
+    internal static readonly string[] OrganizeOps =
+    {
+        "create_layer", "set_active_layer", "move_to_layer", "group", "ungroup", "create_part", "set_active_part", "move_mop", "rename",
+    };
+    private static readonly string[] ImportFormats = { "gerber" };
+
     /// <summary>`zoom` frames entities in the GUI view (the view is not part of the document); null in tests.</summary>
     public static void Register(AgentSession session, Action<IReadOnlyList<Entity>>? zoom = null)
     {
         session.Register(AgentTool.Sync("create_entities",
-            "Adds entities to a layer (default: the active layer) in one step. entities: objects in the file format, e.g. " +
-            "{\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, " +
-            "{\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]} (points are [x,y,z,bulge]), Line (points [x,y,z]), Arc, Text, Region, Spline, Point list. Script entities are not allowed.",
-            ReadTools.Schema(("entities", "array"), ("layer", "string")), CreateEntities, "Create entities", false, false, false));
+            "Adds entities to a layer in one undo step. Returns created and removed entity references.",
+            ReadTools.Schema(
+                ReadTools.P("entities", "array", "Entity objects in the file format, e.g. {\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, {\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]} (points are [x,y,z,bulge]); Line (points [x,y,z]), Arc, Text, Region, Spline and Point entities likewise. Script entities are not allowed.", items: ReadTools.ItemSchema("object"), required: true),
+                ReadTools.P("layer", "string", "Target layer reference layer:N; default the active layer.")), CreateEntities, "Create entities", false, false, false));
         session.Register(AgentTool.Sync("set_properties",
-            "Sets properties with the property grid's setter and validation. ref: entity:N, layer:N, group:N, part:N, mop:N, machining, document, " +
-            "tool:Lib/Index, preset:Lib/Name, tool_library:Name, preset_library:Name (a string or an array of them). properties: {name: value}; names as in the grid or as get_object returns them, " +
-            "matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to inherited (preset, auto or schema value). " +
-            "Gcode text properties and scripts are blocked. The result lists the previous values.",
-            ReadTools.Schema(("ref", "string"), ("properties", "object")), SetProperties, "Set properties", false, true, true));
+            "Sets named properties on one or more objects with the property grid's setter and validation, in one undo step. Returns the changed properties with their previous values. Gcode text properties and scripts are blocked.",
+            ReadTools.Schema(
+                ReadTools.P("ref", ReadTools.Types("string", "array"), "Object reference or array of references: entity:N, layer:N, group:N, part:N, mop:N, machining, document, tool:Lib/Index, preset:Lib/Name, tool_library:Name or preset_library:Name.", items: ReadTools.ItemSchema("string"), required: true),
+                ReadTools.P("properties", "object", "Properties {name: value}; names as in the grid or as get_object returns them, matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its inherited value (preset, auto or schema).", required: true)), SetProperties, "Set properties", false, true, true));
         session.Register(AgentTool.Sync("edit_entities",
-            "Runs an edit command on entities (ids: entity IDs). op and params: move{dx,dy,dz}; rotate{center,degrees,axis}; resize{sx,sy,sz} about the lower corner; " +
-            "mirror{a,b} (adds a copy); align{x,y,z: {point:none|min|center|max, target}}; center{of_points}; array{count,offset,scale}; polar_array{center,count,angles}; " +
-            "explode; join{tolerance}; offset{distance}; open_offset{distance}; union; subtract (first minus the rest); intersect; trim{cutters:[ids],delete_inside}; fillet{radius}; " +
-            "intersection_points; break_at_intersections; break_at_points; to_polylines; to_region; reverse; clean; arc_fit{tolerance}; set_start_point{point}; remove_overlaps; " +
-            "apply_transform; divide{count}; step_around{distance}; fill{step,offset_rows}; centers. Points are [x,y,z]. Result: created and removed entity IDs.",
-            ReadTools.Schema(("op", "string"), ("ids", "array"), ("params", "object")), EditEntities, "Edit entities", false, true, false));
+            "Runs one edit command on entities in a single undo step. Returns created and removed entity references.",
+            ReadTools.Schema(
+                ReadTools.P("op", "string", "Edit operation (see params for its fields).", EditOps, required: true),
+                ReadTools.P("ids", "array", "Entity IDs the operation applies to; required for every op.", items: ReadTools.ItemSchema("integer"), required: true),
+                ReadTools.P("params", "object", "Fields per op (points are [x,y,z]): move{dx,dy,dz}; rotate{center,degrees,axis (X, Y or Z; default Z)}; resize{sx,sy,sz (default 1)} about the lower corner; mirror{a,b} (adds a copy); align{x,y,z: {point: none|min|center|max, target}}; center{of_points}; array{count,offset,scale (default 1)}; polar_array{center,count,angles}; explode; join{tolerance (default the document tolerance)}; offset{distance}; open_offset{distance}; union; subtract (first minus the rest); intersect; trim{cutters: [entity IDs], delete_inside}; fillet{radius}; intersection_points; break_at_intersections; break_at_points; to_polylines; to_region; reverse; clean; arc_fit{tolerance (default the document tolerance)}; set_start_point{point}; remove_overlaps; apply_transform; divide{count}; step_around{distance}; fill{step,offset_rows}; centers.")), EditEntities, "Edit entities", false, true, false));
         session.Register(AgentTool.Sync("organize",
-            "Layers, groups, parts. op: create_layer{name}; set_active_layer{layer}; move_to_layer{ids,layer}; group{ids}; ungroup{ids}; create_part; set_active_part{part}; " +
-            "move_mop{mop,part,index}; rename{ref,name}. References as in get_object; ids are entity IDs.",
-            ReadTools.Schema(("op", "string"), ("params", "object")), Organize, "Organize document", false, true, false));
+            "Organizes layers, groups and parts in one undo step. Returns the reference of a created layer, group or part where applicable.",
+            ReadTools.Schema(
+                ReadTools.P("op", "string", "Organization operation (see params for its fields).", OrganizeOps, required: true),
+                ReadTools.P("params", "object", "Fields per op (references as in get_object; ids are entity IDs): create_layer{name}; set_active_layer{layer: layer:N}; move_to_layer{ids, layer: layer:N}; group{ids}; ungroup{ids}; create_part (no fields); set_active_part{part: part:N}; move_mop{mop: mop:N, part: part:N, index}; rename{ref, name}.")), Organize, "Organize document", false, true, false));
         session.Register(AgentTool.Sync("delete",
-            "Deletes objects by reference: entity:N, layer:N, part:N, mop:N (an array). The last layer cannot be deleted.",
-            ReadTools.Schema(("refs", "array")), Delete, "Delete objects", false, true, false));
+            "Deletes objects by reference in one undo step. Returns created and removed entity references. The last layer cannot be deleted.",
+            ReadTools.Schema(ReadTools.P("refs", "array", "References to delete: entity:N, layer:N, part:N or mop:N.", items: ReadTools.ItemSchema("string"), required: true)), Delete, "Delete objects", false, true, false));
         session.Register(AgentTool.Sync("import_file",
-            "Adds the content of a file to the open document: .dxf (entities go to the active layer), meshes (.stl .3ds .raw .step .stp), bitmaps (.png .jpg .bmp .gif), " +
-            "or Gerber/drill files with format \"gerber\" (path may then be an array). Gcode files are not accepted.",
-            ReadTools.Schema(("path", "string"), ("format", "string")), ImportFile, "Import file", false, false, false));
-        session.Register(new AgentTool("show", "Selects entities in the GUI and zooms to them. ids: entity IDs; omit to clear the selection.",
-            ReadTools.Schema(("ids", "array")), (ctx, args) =>
+            "Adds the content of a file to the open document in one undo step. Returns created entity references plus skipped/message (DXF) or warnings (Gerber). Gcode files are not accepted.",
+            ReadTools.Schema(
+                ReadTools.P("path", ReadTools.Types("string", "array"), "File path; with format \"gerber\" an array of paths. Accepted: .dxf (entities go to the active layer), meshes (.stl .3ds .raw .step .stp) and bitmaps (.png .jpg .jpeg .bmp .gif).", items: ReadTools.ItemSchema("string"), required: true),
+                ReadTools.P("format", "string", "Set to \"gerber\" for Gerber/drill files; omit to infer the kind from the file extension.", ImportFormats)), ImportFile, "Import file", false, false, false));
+        session.Register(new AgentTool("show", "Selects entities in the GUI and zooms to them. Returns the selected entity references.",
+            ReadTools.Schema(ReadTools.P("ids", "array", "Entity IDs to select and frame; omit to clear the selection.", items: ReadTools.ItemSchema("integer"))), (ctx, args) =>
             {
                 var entities = args["ids"] is null ? new List<Entity>() : Entities(ctx.Workspace, args, "ids");
                 ctx.Workspace.Select(entities);
@@ -175,6 +190,7 @@ public static class CadTools
     {
         var ws = ctx.Workspace;
         var op = args["op"]?.GetValue<string>() ?? throw new ArgumentException("op is required.");
+        if (!EditOps.Contains(op)) throw new ArgumentException($"Unknown op '{op}'.");
         var p = args["params"] as JsonObject ?? new JsonObject();
         var e = Entities(ws, args, "ids");
         var before = Ids(ws);
@@ -230,6 +246,7 @@ public static class CadTools
     {
         var ws = ctx.Workspace;
         var op = args["op"]?.GetValue<string>() ?? throw new ArgumentException("op is required.");
+        if (!OrganizeOps.Contains(op)) throw new ArgumentException($"Unknown op '{op}'.");
         var p = args["params"] as JsonObject ?? new JsonObject();
         var result = new JsonObject();
         switch (op)
@@ -280,7 +297,7 @@ public static class CadTools
             if (!File.Exists(path)) throw new ArgumentException($"No file {path}.");
         var before = Ids(ws);
         var result = new JsonObject();
-        if (args["format"]?.GetValue<string>() == "gerber")
+        if (args["format"]?.GetValue<string>() is { } format && ImportFormats.Contains(format))
         {
             var o = ws.Options;
             var import = GerberFiles.Read(paths, new GerberOptions(o.GerberFlatten, o.GerberSubtractLayers, o.GerberUnionLayers, o.GerberUnionTraces));
