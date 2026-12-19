@@ -286,11 +286,36 @@ public class AgentCadToolsTests
     {
         var ws = Doc();
         var s = Session(ws);
-        var r = await Call(s, "create_entities", """{"entities":[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Polyline","closed":true,"points":[[0,0,0],[10,0,0],[10,10,0]]}]}""", "error");
+        var r = await Call(s, "create_entities", """{"entities":[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Polyline","closed":true,"points":[[0,0,0,0,0],[10,0,0],[10,10,0]]}]}""", "error");
         var message = (string?)r["message"];
         Assert.StartsWith("entities[1] (Polyline): ", message);
         Assert.Contains("[x,y,z,bulge]", message);
         Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task CreateEntities_TwoElementPoints_AcceptedWithFullBbox()
+    {
+        var ws = new Workspace();
+        var r = await Call(Session(ws), "create_entities", """{"entities":[{"type":"Line","points":[[0,0],[10,5]]},{"type":"Polyline","closed":true,"points":[[0,0],[10,0],[10,10]]}]}""");
+        Assert.Equal(new double[] { 0, 0, 0, 10, 10, 0 }, r["bbox"]!.AsArray().Select(v => (double)v!).ToArray());
+    }
+
+    [Fact]
+    public async Task CreateEntities_CreatedFollowsInputOrder()
+    {
+        var ws = Doc();
+        ws.Drawing.RemoveEntity(ws.Drawing.FindEntity(2)!);
+        var r = await Call(Session(ws), "create_entities", """{"entities":[{"type":"Circle","center":[0,0],"diameter":10},{"type":"Line","points":[[0,0],[1,1]]},{"type":"Text","text":"Hi","location":[0,0],"height":5},{"type":"Rectangle","lowerLeft":[0,0],"width":20,"height":10},{"type":"Polyline","closed":true,"points":[[0,0],[10,0],[10,5]]}]}""");
+        var created = r["created"]!.AsArray().Select(x => (string)x!).ToArray();
+        var types = new[] { "Circle", "Line", "Text", "Rectangle", "Polyline" };
+        Assert.Equal(types.Length, created.Length);
+        for (var i = 0; i < types.Length; i++)
+        {
+            Assert.StartsWith("entity:", created[i]);
+            var id = int.Parse(created[i]["entity:".Length..]);
+            Assert.Equal(types[i], ws.Drawing.FindEntity(id)!.TypeName);
+        }
     }
 
     [Fact]

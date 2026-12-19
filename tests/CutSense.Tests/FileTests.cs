@@ -144,6 +144,67 @@ public class FileTests : IDisposable
         Assert.Throws<FileFormatException>(() => DrawingFile.FromJson("not json"));
     }
 
+    private static Entity ReadEntity(string entityJson)
+    {
+        var root = JsonNode.Parse(DrawingFile.ToJson(new Drawing()))!.AsObject();
+        root["layers"]![0]!["entities"] = new JsonArray(JsonNode.Parse(entityJson));
+        return DrawingFile.FromJson(root.ToJsonString()).AllEntities.Single();
+    }
+
+    [Fact]
+    public void Line_TwoElementPoints_ReadWithZZero()
+    {
+        var line = Assert.IsType<LineEntity>(ReadEntity("""{"type":"Line","points":[[0,0],[10,5]]}"""));
+        Assert.Equal(new Point3(0, 0, 0), line.Points[0]);
+        Assert.Equal(new Point3(10, 5, 0), line.Points[1]);
+    }
+
+    [Fact]
+    public void CircleAndRectangle_TwoElementPoints_ReadWithZZero()
+    {
+        var circle = Assert.IsType<CircleEntity>(ReadEntity("""{"type":"Circle","center":[1,2],"diameter":4}"""));
+        Assert.Equal(new Point3(1, 2, 0), circle.Center);
+        var rectangle = Assert.IsType<RectangleEntity>(ReadEntity("""{"type":"Rectangle","lowerLeft":[1,2],"width":10,"height":5}"""));
+        Assert.Equal(new Point3(1, 2, 0), rectangle.LowerLeft);
+    }
+
+    [Fact]
+    public void Polyline_TwoThreeAndFourElementPoints_ReadWithDefaults()
+    {
+        var polyline = Assert.IsType<PolylineEntity>(ReadEntity("""{"type":"Polyline","closed":true,"points":[[0,0],[10,0,1],[10,5,2,0.5]]}"""));
+        Assert.Equal(new PolyPoint(0, 0, 0, 0), polyline.Shape.Points[0]);
+        Assert.Equal(new PolyPoint(10, 0, 1, 0), polyline.Shape.Points[1]);
+        Assert.Equal(new PolyPoint(10, 5, 2, 0.5), polyline.Shape.Points[2]);
+    }
+
+    [Fact]
+    public void Region_TwoAndThreeElementPoints_ReadWithZAndBulgeZero()
+    {
+        var region = Assert.IsType<RegionEntity>(ReadEntity("""{"type":"Region","outer":[[0,0],[10,0,1],[10,5]],"holes":[[[2,2],[3,2,7],[3,3]]]}"""));
+        Assert.Equal(new PolyPoint(0, 0, 0, 0), region.Outer.Points[0]);
+        Assert.Equal(new PolyPoint(10, 0, 1, 0), region.Outer.Points[1]);
+        Assert.Equal(new PolyPoint(10, 5, 0, 0), region.Outer.Points[2]);
+        Assert.Equal(new PolyPoint(2, 2, 0, 0), region.Holes[0].Points[0]);
+        Assert.Equal(new PolyPoint(3, 2, 7, 0), region.Holes[0].Points[1]);
+        Assert.Equal(new PolyPoint(3, 3, 0, 0), region.Holes[0].Points[2]);
+    }
+
+    [Fact]
+    public void Line_PointWithTooFewOrTooManyElements_IsRejected()
+    {
+        var one = Assert.Throws<FileFormatException>(() => ReadEntity("""{"type":"Line","points":[[1],[10,5]]}"""));
+        Assert.Contains("expected [x,y] or [x,y,z], got 1 element(s)", one.Message);
+        var four = Assert.Throws<FileFormatException>(() => ReadEntity("""{"type":"Line","points":[[1,2,3,4],[10,5]]}"""));
+        Assert.Contains("expected [x,y] or [x,y,z], got 4 element(s)", four.Message);
+    }
+
+    [Fact]
+    public void Polyline_PointWithTooManyElements_IsRejected()
+    {
+        var ex = Assert.Throws<FileFormatException>(() => ReadEntity("""{"type":"Polyline","closed":true,"points":[[1,2,3,4,5],[10,5]]}"""));
+        Assert.Contains("expected [x,y], [x,y,z] or [x,y,z,bulge], got 5 element(s)", ex.Message);
+    }
+
     [Fact]
     public void Backups_B1HoldsPreviousAndB2TheOneBefore()
     {

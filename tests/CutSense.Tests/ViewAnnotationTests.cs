@@ -13,8 +13,8 @@ public class ViewAnnotationTests
     private static ViewCamera TopCamera(double scale, double targetX, double targetY) =>
         new() { Width = 1000, Height = 500, Scale = scale, Target = new Point3(targetX, targetY, 0) };
 
-    private static ViewAnnotation Layout(ViewCamera camera, Units units = Units.Mm, IEnumerable<Entity>? visible = null, IReadOnlyCollection<Entity>? requested = null) =>
-        ViewAnnotation.Layout(camera, 10, units, visible ?? Array.Empty<Entity>(), requested ?? Array.Empty<Entity>());
+    private static ViewAnnotation Layout(ViewCamera camera, Units units = Units.Mm, IEnumerable<Entity>? visible = null, IReadOnlyCollection<Entity>? requested = null, bool labels = true) =>
+        ViewAnnotation.Layout(camera, 10, units, visible ?? Array.Empty<Entity>(), requested ?? Array.Empty<Entity>(), labels);
 
     private static LineEntity Line(Drawing d, double x0, double y0, double x1, double y1)
     {
@@ -97,6 +97,23 @@ public class ViewAnnotationTests
         Assert.Equal((50, 450), (a.Labels[0].X, a.Labels[0].Y));
         Assert.Equal((250, 250), (a.Labels[1].X, a.Labels[1].Y));
         Assert.Equal((450, 450), (a.Labels[2].X, a.Labels[2].Y));
+    }
+
+    [Fact]
+    public void LabelsFalse_NoLabelsButTicksOriginScaleBarUnchanged()
+    {
+        var d = new Drawing();
+        Line(d, 0, 0, 10, 10);
+        var camera = TopCamera(10, 50, 25);
+        var withLabels = Layout(camera, visible: d.VisibleEntities, labels: true);
+        Assert.NotEmpty(withLabels.Labels);
+        var without = Layout(camera, visible: d.VisibleEntities, labels: false);
+        Assert.Empty(without.Labels);
+        Assert.False(without.LabelsOmitted);
+        Assert.Equal(withLabels.XTicks, without.XTicks);
+        Assert.Equal(withLabels.YTicks, without.YTicks);
+        Assert.Equal(withLabels.Origin, without.Origin);
+        Assert.Equal(withLabels.ScaleBar, without.ScaleBar);
     }
 
     [Fact]

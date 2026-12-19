@@ -38,9 +38,9 @@ public static class CadTools
     public static void Register(AgentSession session, Action<IReadOnlyList<Entity>>? zoom = null)
     {
         session.Register(AgentTool.Sync("create_entities",
-            "Adds entities to a layer in one undo step. Returns created and removed entity references.",
+            "Adds entities to a layer in one undo step. Returns created and removed entity references; created lists the new entities in input order (created[i] is entities[i]).",
             ReadTools.Schema(
-                ReadTools.P("entities", "array", "Entity objects in the file format, e.g. {\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, {\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]} (points are [x,y,z,bulge]); Line (points [x,y,z]), Arc, Text, Region, Spline and Point entities likewise. Script entities are not allowed.", items: ReadTools.ItemSchema("object"), required: true),
+                ReadTools.P("entities", "array", "Entity objects in the file format, e.g. {\"type\":\"Circle\",\"center\":[0,0,0],\"diameter\":10}, {\"type\":\"Rectangle\",\"lowerLeft\":[0,0,0],\"width\":20,\"height\":10}, {\"type\":\"Polyline\",\"closed\":true,\"points\":[[0,0,0,0],[10,0,0,0],[10,5,0,0]]}; Line, Arc, Text, Region, Spline and Point entities likewise. Points are [x,y] or [x,y,z] (z defaults to 0); Polyline and Region points may add a bulge: [x,y,z,bulge] (default 0). Script entities are not allowed.", items: ReadTools.ItemSchema("object"), required: true),
                 ReadTools.P("layer", "string", "Target layer reference layer:N; default the active layer.")), CreateEntities, "Create entities", false, false, false));
         session.Register(AgentTool.Sync("set_properties",
             "Sets named properties on one or more objects with the property grid's setter and validation, in one undo step. Returns the changed properties with their previous values. Gcode text properties and scripts are blocked.",

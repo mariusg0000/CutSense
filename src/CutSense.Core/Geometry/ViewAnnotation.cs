@@ -32,7 +32,8 @@ public sealed record ViewAnnotation(
         double majorGrid,
         Units units,
         IEnumerable<Entity> visibleEntities,
-        IReadOnlyCollection<Entity> requested)
+        IReadOnlyCollection<Entity> requested,
+        bool labels = true)
     {
         var rect = camera.VisibleRect();
         var xTicks = Array.Empty<(double, double)>();
@@ -51,6 +52,8 @@ public sealed record ViewAnnotation(
             scaleBar = (value * camera.Scale, value, $"{FormatValue(value)} {unit}");
         }
 
+        if (!labels) return new ViewAnnotation(xTicks, yTicks, origin, scaleBar, Array.Empty<(double, double, int)>(), false);
+
         var requestedRefs = new HashSet<Entity>(requested);
         var inFrame = new List<(double X, double Y, Entity Entity)>();
         foreach (var e in visibleEntities)
@@ -64,11 +67,11 @@ public sealed record ViewAnnotation(
             inFrame.Add((sx, sy, e));
         }
         var omitted = inFrame.Count > 100;
-        var labels = (omitted
+        var entityLabels = (omitted
                 ? inFrame.Where(t => requestedRefs.Contains(t.Entity))
                 : inFrame.AsEnumerable())
             .Select(t => (t.X, t.Y, t.Entity.Id)).ToList();
-        return new ViewAnnotation(xTicks, yTicks, origin, scaleBar, labels, omitted);
+        return new ViewAnnotation(xTicks, yTicks, origin, scaleBar, entityLabels, omitted);
     }
 
     // WHAT: The smallest step majorGrid * {1,2,5} * 10^n spanning at least 80 px.

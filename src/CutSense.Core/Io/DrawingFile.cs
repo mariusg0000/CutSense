@@ -255,24 +255,25 @@ public static class DrawingFile
         pl.Closed = closed;
         foreach (var p in points as JsonArray ?? new JsonArray())
         {
-            var a = p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y,z,bulge].");
-            if (a.Count != 4) throw new FileFormatException($"Invalid point: expected [x,y,z,bulge], got {a.Count} element(s).");
-            pl.Points.Add(new PolyPoint(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a[2]!.GetValue<double>(), a[3]!.GetValue<double>()));
+            var a = p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y], [x,y,z] or [x,y,z,bulge].");
+            if (a.Count is < 2 or > 4) throw new FileFormatException($"Invalid point: expected [x,y], [x,y,z] or [x,y,z,bulge], got {a.Count} element(s).");
+            pl.Points.Add(new PolyPoint(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a.Count > 2 ? a[2]!.GetValue<double>() : 0, a.Count > 3 ? a[3]!.GetValue<double>() : 0));
         }
     }
 
     private static IEnumerable<Point3> ReadPoints(JsonObject o, string key) =>
-        (Take(o, key) as JsonArray ?? new JsonArray()).Select(p => ToPoint(p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y,z]."))).ToList();
+        (Take(o, key) as JsonArray ?? new JsonArray()).Select(p => ToPoint(p as JsonArray ?? throw new FileFormatException("Invalid point: expected [x,y] or [x,y,z]."))).ToList();
 
     private static Point3 ReadPt(JsonObject o, string key) =>
         Take(o, key) is JsonArray a ? ToPoint(a) : Point3.Origin;
 
-    // WHAT: Plain points are exactly [x,y,z] (Polyline points [x,y,z,bulge] in ReadPolyline); any other
-    // element count is a format error naming the expected form, not a silent truncation or index error.
+    // WHAT: Plain points are [x,y] or [x,y,z] (missing z = 0; Polyline points are [x,y], [x,y,z] or
+    // [x,y,z,bulge] in ReadPolyline, missing z/bulge = 0); any other element count is a format error
+    // naming the expected form, not a silent truncation or index error.
     private static Point3 ToPoint(JsonArray a)
     {
-        if (a.Count != 3) throw new FileFormatException($"Invalid point: expected [x,y,z], got {a.Count} element(s).");
-        return new Point3(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a[2]!.GetValue<double>());
+        if (a.Count is < 2 or > 3) throw new FileFormatException($"Invalid point: expected [x,y] or [x,y,z], got {a.Count} element(s).");
+        return new Point3(a[0]!.GetValue<double>(), a[1]!.GetValue<double>(), a.Count > 2 ? a[2]!.GetValue<double>() : 0);
     }
 
     private static Rgb ParseColor(string s) =>
