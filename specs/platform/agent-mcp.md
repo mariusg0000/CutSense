@@ -74,9 +74,9 @@ Acceptance: initialize carries the instructions text.
 
 ### [X] Tolerant property names
 
-Property names written by the agent (set_properties, create_mop properties) match case-insensitively with spaces, underscores and hyphens ignored; the blocked-property check uses the same normalization. A few get_object keys that still differ after normalization are aliased to their grid row: color, origin, units, source, toolnumber. Every get_object key of a writable property can be written back with its own value, except MOP sources, source_groups and tool, which get_object returns as references (entity:N, group:N, tool:Library/Index) while their setters take plain IDs or tool numbers. An unknown name returns an error naming up to 5 closest writable properties of that object (edit distance on normalized names).
+Property names written by the agent (set_properties, create_mop properties) match case-insensitively with spaces, underscores and hyphens ignored; the blocked-property check uses the same normalization. A few get_object keys that still differ after normalization are aliased to their grid row: color, origin, units, source, toolnumber, sources, source_groups. Every get_object key of a writable property can be written back with its own value: on a MOP, sources and source_groups accept entity:N / group:N references or plain IDs, and the tool rows accept tool:Library/Index or a tool number; a library other than the MOP's tool library for the drawing units is rejected with an error naming the expected library. Values are converted before any write, so a rejected value changes nothing. An unknown name returns an error naming up to 5 closest writable properties of that object (edit distance on normalized names).
 Rationale: get_object returns file-format keys (`lowerLeft`) while writes required grid names (`Lower Left`), so read values could not be written back.
-Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`NormalizePropertyName`, `PropertyNameAliases`, `IsBlocked`), `src/CutSense.Core/Agent/CadTools.cs` (`FindRow`, `SetProperties`), `src/CutSense.Core/Agent/CamTools.cs` (`CreateMop`)
+Sources: `src/CutSense.Core/Agent/AgentPolicy.cs` (`NormalizePropertyName`, `PropertyNameAliases`, `IsBlocked`), `src/CutSense.Core/Agent/CadTools.cs` (`FindRow`, `SetProperties`, `ConvertMopValue`), `src/CutSense.Core/Agent/CamTools.cs` (`CreateMop`)
 
 ### [X] CAD tools
 
@@ -110,12 +110,6 @@ Sources: `src/CutSense.Core/Agent/McpServer.cs` (`McpServer`), `src/CutSense.Cor
 
 Description: initialize returns `instructions`: workflow, reference forms, units, meaning of every result kind, undo and the gcode exclusion. Tools added later (describe, measure, validate, render_svg) are read-only and idempotent.
 Acceptance: initialize carries the instructions text.
-
-### [ ] Tolerant property names
-
-Description: property names written by the agent (set_properties, create_mop) match case-insensitively, ignoring spaces, underscores and hyphens; aliases cover file-format keys that still differ from grid names, so every key get_object returns for a writable property can be written back. The blocked-property check uses the same matching. An unknown name returns an error naming up to 5 closest writable properties of that object.
-Acceptance: round trip of get_object full keys through set_properties for every creatable entity type, document, layer, part, machining and a MOP; `diameter` and `lower_left` accepted; a misspelled name returns suggestions; a blocked property is blocked in any spelling.
-Rationale: get_object returns file-format keys (`lowerLeft`) while writes required grid names (`Lower Left`), so read values could not be written back.
 
 ### [X] Self-describing input schemas
 
