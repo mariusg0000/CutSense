@@ -128,11 +128,11 @@ Description: describe{ref} lists an object's properties from the property grid r
 Acceptance: the Arc example is accepted unchanged by create_entities; describe{mop_type: Pocket} includes TargetDepth with default and help; describe of a MOP marks the custom header blocked; names from describe are accepted by set_properties.
 Rationale: names, units and allowed values were learned only by trial and error.
 
-### [ ] Toolpath state and metrics
+### [X] Toolpath state and metrics
 
-Description: each stored toolpath records the document content revision at generation; a MOP's toolpath state is none, current or stale (content changed since generation, whole-document granularity as the GUI regeneration rule). get_document MOP lines and get_object MOPs return `toolpath: none|current|stale` instead of `has_toolpath`. generate_toolpaths returns per MOP `metrics`: cut and rapid length, cut, rapid and total time, bounding box, minimum and maximum Z, move count, follow-up metrics when present; the statistics text is built from the same computation and stays unchanged. post returns `metrics` of the produced gcode read by the NC interpreter: bounding box, minimum and maximum Z, feed and rapid length, tools used; never the gcode.
-Acceptance: generate gives current, editing a source gives stale, regenerating gives current, never generated gives none; known profile metrics match tool offset and target depth; post minimum Z equals the deepest cut; statistics text unchanged.
+Each stored toolpath records the document ContentRevision at storing; a MOP's toolpath state is none (nothing stored), current (stored at the current ContentRevision) or stale (content changed since), the same whole-document granularity as the GUI regeneration rule. get_document MOP lines, part MOP lines and get_object MOPs (medium, full) return `toolpath: none|current|stale`. generate_toolpaths returns per MOP `metrics`: cut_length, rapid_length, time {cut, rapid, total} in minutes, bbox [minX,minY,minZ,maxX,maxY,maxZ] (arc extremes included), min_z, max_z, move_count and nested follow_up; omitted when the toolpath has no moves. The statistics text is built from the same computation, unchanged. post returns `metrics` of the written gcode read back by the NC interpreter (cycles expanded): cut_length, rapid_length, bbox, min_z, max_z, move_count, tools_used; no times, never the gcode. JSON numbers are rounded to 6 decimals.
 Rationale: the agent cannot read gcode, so structured metrics are its only way to check a result.
+Sources: `src/CutSense.Core/Cam/ToolpathMetrics.cs` (`ToolpathMetrics`), `src/CutSense.Core/Session/Workspace.cs` (`ToolpathStateFor`, `MetricsFor`, `StoreToolpath`), `src/CutSense.Core/Agent/CamTools.cs` (`Generate`, `Post`), `src/CutSense.Core/Agent/ReadTools.cs` (`MopLine`)
 
 ### [ ] Mutation feedback and document overview
 

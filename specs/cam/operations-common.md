@@ -132,7 +132,7 @@ Sources: `src/CutSense.Core/Model/Machining.cs` (`Part`), `src/CutSense.Core/Mod
 ### [X] Toolpath generation
 
 - Scopes: single MOP, or all enabled MOPs (enabled Part + enabled MOP). Generation synchronous, single-threaded, loops MOPs in order.
-- Result stored per MOP; warnings/info/statistics logged per MOP; content revision incremented.
+- Result stored per MOP with the ContentRevision at storing (toolpath state none, current or stale); warnings/info/statistics logged per MOP; display revision incremented, ContentRevision unchanged.
 - Commands: MOP context menu (single MOP), Machining folder menu + Ctrl+T (all enabled). No Part-only generate command.
 
 Sources: `src/CutSense.Core/Session/Workspace.cs` (`Workspace`), `src/CutSense.Core/Cam/MopToolpaths.cs` (`MopToolpaths`)
