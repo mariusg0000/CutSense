@@ -57,6 +57,10 @@ public class AgentCadToolsTests
 
     private static List<Entity> Pick(Workspace ws, params int[] ids) => ids.Select(i => ws.Drawing.FindEntity(i)!).ToList();
 
+    private static List<int> ExpandRefs(IEnumerable<string> refs) => refs.SelectMany(r => ReadTools.ExpandEntityItem(JsonValue.Create(r)!)).ToList();
+
+    private static string[] Refs(JsonObject r, string key) => r[key]!.AsArray().Select(x => (string)x!).ToArray();
+
     public static IEnumerable<object[]> Ops() => new[]
     {
         new object[] { "move", """{"dx":3,"dy":-2,"dz":0}""" },
@@ -162,8 +166,8 @@ public class AgentCadToolsTests
     {
         var ws = Doc();
         var r = await Call(Session(ws), "edit_entities", """{"op":"explode","ids":[1]}""");
-        Assert.Equal("entity:1", (string?)r["removed"]![0]);
-        Assert.True(r["created"]!.AsArray().Count >= 2);
+        Assert.Equal(new[] { "entity:1" }, Refs(r, "removed"));
+        Assert.Equal(new[] { "entity:4..7" }, Refs(r, "created"));
     }
 
     [Fact]
@@ -208,7 +212,7 @@ public class AgentCadToolsTests
         var ws = new Workspace();
         var entities = string.Join(",", Enumerable.Range(0, 25).Select(i => $"{{\"type\":\"Circle\",\"center\":[{i * 10},0,0],\"diameter\":10}}"));
         var r = await Call(Session(ws), "create_entities", $$"""{"entities":[{{entities}}]}""");
-        Assert.Equal(25, r["created"]!.AsArray().Count);
+        Assert.Equal(new[] { "entity:1..25" }, Refs(r, "created"));
         Assert.Equal(20, r["affected"]!.AsArray().Count);
         Assert.Equal(25, (int)r["affected_count"]!);
         var bbox = r["bbox"]!.AsArray().Select(v => (double)v!).ToArray();
@@ -307,15 +311,11 @@ public class AgentCadToolsTests
         var ws = Doc();
         ws.Drawing.RemoveEntity(ws.Drawing.FindEntity(2)!);
         var r = await Call(Session(ws), "create_entities", """{"entities":[{"type":"Circle","center":[0,0],"diameter":10},{"type":"Line","points":[[0,0],[1,1]]},{"type":"Text","text":"Hi","location":[0,0],"height":5},{"type":"Rectangle","lowerLeft":[0,0],"width":20,"height":10},{"type":"Polyline","closed":true,"points":[[0,0],[10,0],[10,5]]}]}""");
-        var created = r["created"]!.AsArray().Select(x => (string)x!).ToArray();
+        var created = ExpandRefs(Refs(r, "created"));
         var types = new[] { "Circle", "Line", "Text", "Rectangle", "Polyline" };
-        Assert.Equal(types.Length, created.Length);
+        Assert.Equal(types.Length, created.Count);
         for (var i = 0; i < types.Length; i++)
-        {
-            Assert.StartsWith("entity:", created[i]);
-            var id = int.Parse(created[i]["entity:".Length..]);
-            Assert.Equal(types[i], ws.Drawing.FindEntity(id)!.TypeName);
-        }
+            Assert.Equal(types[i], ws.Drawing.FindEntity(created[i])!.TypeName);
     }
 
     [Fact]
@@ -427,7 +427,7 @@ public class AgentCadToolsTests
         var ws = new Workspace();
         var s = Session(ws);
         var r = await Call(s, "import_file", JsonSerializer.Serialize(new { path = dxf }));
-        Assert.Equal(3, r["created"]!.AsArray().Count);
+        Assert.Equal(new[] { "entity:1..3" }, Refs(r, "created"));
         await Call(s, "import_file", JsonSerializer.Serialize(new { path = stl }));
         Assert.Equal(4, ws.Drawing.AllEntities.Count());
         await Call(s, "import_file", JsonSerializer.Serialize(new { path = nc }), "blocked");
@@ -506,6 +506,123 @@ public class AgentCadToolsTests
         var s = Session(ws);
         await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":["group:1"]}}""", "error");
         Assert.Equal(new[] { 1 }, mop.PrimitiveIds);
+    }
+
+    [Fact]
+    public async Task CreateEntities_1032_SingleRange()
+    {
+        var ws = new Workspace();
+        var entities = string.Join(",", Enumerable.Range(0, 1032).Select(i => $"{{\"type\":\"Circle\",\"center\":[{i},0,0],\"diameter\":10}}"));
+        var r = await Call(Session(ws), "create_entities", $$"""{"entities":[{{entities}}]}""");
+        var created = Refs(r, "created");
+        var single = Assert.Single(created);
+        Assert.Equal("entity:1..1032", single);
+        var bounds = single["entity:".Length..].Split("..").Select(int.Parse).ToArray();
+        Assert.Equal(1031, bounds[1] - bounds[0]);
+        Assert.Empty(Refs(r, "removed"));
+    }
+
+    [Fact]
+    public async Task CreateEntities_Two_SingleRefs()
+    {
+        var ws = new Workspace();
+        var r = await Call(Session(ws), "create_entities", """{"entities":[{"type":"Circle","center":[0,0,0],"diameter":10},{"type":"Circle","center":[20,0,0],"diameter":10}]}""");
+        Assert.Equal(new[] { "entity:1", "entity:2" }, Refs(r, "created"));
+        Assert.Empty(Refs(r, "removed"));
+    }
+
+    [Fact]
+    public async Task Delete_LayerWithThreeEntities_RemovedIsOneRange()
+    {
+        var ws = Doc();
+        var layer = ws.Drawing.AddLayer("Cuts");
+        for (var i = 0; i < 3; i++)
+            ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(60 + i * 20, 0, 0), Diameter = 10 }, layer);
+        var r = await Call(Session(ws), "delete", $$"""{"refs":["layer:{{layer.Id}}"]}""");
+        Assert.Equal(new[] { "entity:4..6" }, Refs(r, "removed"));
+        Assert.Empty(Refs(r, "created"));
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task Organize_RangeIds_MovedAndMembersAreRanges()
+    {
+        var ws = Doc();
+        var s = Session(ws);
+        var layer = await Call(s, "organize", """{"op":"create_layer","params":{"name":"Cuts"}}""");
+        var lref = (string)layer["ref"]!;
+        var moved = await Call(s, "organize", $$$"""{"op":"move_to_layer","params":{"ids":["entity:1..3"],"layer":"{{{lref}}}"}}""");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(moved, "moved"));
+        var group = await Call(s, "organize", """{"op":"group","params":{"ids":["entity:1..3"]}}""");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(group, "members"));
+    }
+
+    [Fact]
+    public async Task Delete_RangeRefs_RemovesAll()
+    {
+        var ws = Doc();
+        var r = await Call(Session(ws), "delete", """{"refs":["entity:1..3"]}""");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(r, "removed"));
+        Assert.Empty(Refs(r, "created"));
+        Assert.Empty(ws.Drawing.AllEntities);
+    }
+
+    [Fact]
+    public async Task Delete_RangeWithMissingId_ErrorsNamingItAndDeletesNothing()
+    {
+        var ws = Doc();
+        var r = await Call(Session(ws), "delete", """{"refs":["entity:2..9"]}""", "error");
+        Assert.Contains("No object entity:4.", (string?)r["message"] ?? "");
+        Assert.Equal(3, ws.Drawing.AllEntities.Count());
+    }
+
+    [Fact]
+    public async Task EditEntities_RangeIds_MovesAll()
+    {
+        var ws = Doc();
+        var r = await Call(Session(ws), "edit_entities", """{"op":"move","ids":["entity:1..3"],"params":{"dx":5}}""");
+        Assert.Equal(3, (int)r["affected_count"]!);
+        Assert.Equal(30, ((CircleEntity)ws.Drawing.FindEntity(2)!).Center.X);
+    }
+
+    [Fact]
+    public async Task EditEntities_RangeWithMissingId_ErrorsNamingItAndMovesNothing()
+    {
+        var ws = Doc();
+        var r = await Call(Session(ws), "edit_entities", """{"op":"move","ids":["entity:2..9"],"params":{"dx":5}}""", "error");
+        Assert.Contains("No object entity:4.", (string?)r["message"] ?? "");
+        Assert.Equal(25, ((CircleEntity)ws.Drawing.FindEntity(2)!).Center.X);
+        Assert.Equal(-5, ((LineEntity)ws.Drawing.FindEntity(3)!).Points[0].X);
+    }
+
+    [Fact]
+    public async Task SetProperties_MopSources_RangesExpandAndGetObjectWritesRange()
+    {
+        var ws = Doc();
+        var mop = ws.AddMop(MopType.Profile, new[] { ws.Drawing.FindEntity(1)! });
+        var s = new AgentSession(ws, w => w());
+        CadTools.Register(s);
+        ReadTools.Register(s);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":["entity:1..3"]}}""");
+        Assert.Equal(new[] { 1, 2, 3 }, mop.PrimitiveIds);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":"entity:2..3"}}""");
+        Assert.Equal(new[] { 2, 3 }, mop.PrimitiveIds);
+        await Call(s, "set_properties", $$$"""{"ref":"mop:{{{mop.Id}}}","properties":{"sources":["entity:1..3"]}}""");
+        var obj = await Call(s, "get_object", $$"""{"ref":"mop:{{mop.Id}}","detail":"medium"}""");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(obj, "sources"));
+    }
+
+    [Fact]
+    public async Task Show_RangeIds_SelectedAndDocumentSelectionAreRanges()
+    {
+        var ws = Doc();
+        var s = new AgentSession(ws, w => w());
+        CadTools.Register(s);
+        ReadTools.Register(s);
+        var r = await Call(s, "show", """{"ids":["entity:1..3"]}""");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(r, "selected"));
+        var doc = await Call(s, "get_document", "{}");
+        Assert.Equal(new[] { "entity:1..3" }, Refs(doc, "selection"));
     }
 
     // WHAT: Every get_object full key that maps to a writable grid row (same mapping as set_properties:

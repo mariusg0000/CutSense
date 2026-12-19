@@ -62,6 +62,17 @@ public class AgentCamToolsTests
     }
 
     [Fact]
+    public async Task CreateMop_RangeSources()
+    {
+        var ws = Doc();
+        ws.Drawing.AddEntity(new CircleEntity { Center = new Point3(30, 10, 0), Diameter = 6 });
+        var s = Session(ws);
+        await Call(s, "create_mop", """{"type":"Profile","sources":["entity:1..3"]}""");
+        var mop = ws.Drawing.Machining.AllMops.Single();
+        Assert.Equal(new[] { 1, 2, 3 }, mop.PrimitiveIds);
+    }
+
+    [Fact]
     public async Task CreateMop_AppliesPropertiesAndStyle()
     {
         var ws = Doc();

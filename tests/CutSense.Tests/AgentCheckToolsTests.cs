@@ -118,6 +118,21 @@ public class AgentCheckToolsTests
     }
 
     [Fact]
+    public async Task Measure_RangeIds()
+    {
+        var (_, s) = Setup(ws =>
+        {
+            ws.Drawing.AddEntity(Rect());
+            ws.Drawing.AddEntity(Line());
+        });
+        var r = await Call(s, "measure", new JsonObject { ["ids"] = new JsonArray { "entity:1..2" } });
+        Assert.Equal(2, (int)r["count"]!);
+        Assert.Equal(70, (double)r["length"]!);
+        Assert.Equal(200, (double)r["area"]!);
+        Assert.Equal(2, r["entities"]!.AsArray().Count);
+    }
+
+    [Fact]
     public async Task Measure_TwentyIds_ListPresent_TwentyOneIds_NoList()
     {
         var rects = Enumerable.Range(0, 21).Select(_ => Rect()).ToList();

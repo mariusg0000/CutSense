@@ -46,33 +46,33 @@ public static class CadTools
             "Sets named properties on one or more objects with the property grid's setter and validation, in one undo step. Returns the changed properties with their previous values. Gcode text properties and scripts are blocked.",
             ReadTools.Schema(
                 ReadTools.P("ref", ReadTools.Types("string", "array"), "Object reference or array of references: entity:N, layer:N, group:N, part:N, mop:N, machining, document, tool:Lib/Index, preset:Lib/Name, tool_library:Name or preset_library:Name.", items: ReadTools.ItemSchema("string"), required: true),
-                ReadTools.P("properties", "object", "Properties {name: value}; names as in the grid or as get_object returns them, matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its inherited value (preset, auto or schema). On a MOP, sources/source_groups also accept entity:N/group:N refs or plain ids, and tool accepts tool:Library/Index or a number.", required: true)), SetProperties, "Set properties", false, true, true));
+                ReadTools.P("properties", "object", "Properties {name: value}; names as in the grid or as get_object returns them, matched case-insensitively with spaces, underscores and hyphens ignored (\"LineWidth\", \"cut_depth\"). Numbers, booleans and strings as is; points as [x,y,z]. null returns a MOP property to its inherited value (preset, auto or schema). On a MOP, sources/source_groups also accept entity:N/group:N refs or plain ids (entity:A..B ranges for sources), and tool accepts tool:Library/Index or a number.", required: true)), SetProperties, "Set properties", false, true, true));
         session.Register(AgentTool.Sync("edit_entities",
             "Runs one edit command on entities in a single undo step. Returns created and removed entity references.",
             ReadTools.Schema(
                 ReadTools.P("op", "string", "Edit operation (see params for its fields).", EditOps, required: true),
-                ReadTools.P("ids", "array", "Entity IDs the operation applies to; required for every op.", items: ReadTools.ItemSchema("integer"), required: true),
+                ReadTools.P("ids", "array", "Entity IDs, entity:N references or entity:A..B ranges the operation applies to; required for every op.", items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }, required: true),
                 ReadTools.P("params", "object", "Fields per op (points are [x,y,z]): move{dx,dy,dz}; rotate{center,degrees,axis (X, Y or Z; default Z)}; resize{sx,sy,sz (default 1)} about the lower corner; mirror{a,b} (adds a copy); align{x,y,z: {point: none|min|center|max, target}}; center{of_points}; array{count,offset,scale (default 1)}; polar_array{center,count,angles}; explode; join{tolerance (default the document tolerance)}; offset{distance}; open_offset{distance}; union; subtract (first minus the rest); intersect; trim{cutters: [entity IDs], delete_inside}; fillet{radius}; intersection_points; break_at_intersections; break_at_points; to_polylines; to_region; reverse; clean; arc_fit{tolerance (default the document tolerance)}; set_start_point{point}; remove_overlaps; apply_transform; divide{count}; step_around{distance}; fill{step,offset_rows}; centers.")), EditEntities, "Edit entities", false, true, false));
         session.Register(AgentTool.Sync("organize",
             "Organizes layers, groups and parts in one undo step. Returns the reference of a created layer, group or part where applicable.",
             ReadTools.Schema(
                 ReadTools.P("op", "string", "Organization operation (see params for its fields).", OrganizeOps, required: true),
-                ReadTools.P("params", "object", "Fields per op (references as in get_object; ids are entity IDs): create_layer{name}; set_active_layer{layer: layer:N}; move_to_layer{ids, layer: layer:N}; group{ids}; ungroup{ids}; create_part (no fields); set_active_part{part: part:N}; move_mop{mop: mop:N, part: part:N, index}; rename{ref, name}.")), Organize, "Organize document", false, true, false));
+                ReadTools.P("params", "object", "Fields per op (references as in get_object; ids are entity IDs, entity:N references or entity:A..B ranges): create_layer{name}; set_active_layer{layer: layer:N}; move_to_layer{ids, layer: layer:N}; group{ids}; ungroup{ids}; create_part (no fields); set_active_part{part: part:N}; move_mop{mop: mop:N, part: part:N, index}; rename{ref, name}.")), Organize, "Organize document", false, true, false));
         session.Register(AgentTool.Sync("delete",
             "Deletes objects by reference in one undo step. Returns created and removed entity references. The last layer cannot be deleted.",
-            ReadTools.Schema(ReadTools.P("refs", "array", "References to delete: entity:N, layer:N, part:N or mop:N.", items: ReadTools.ItemSchema("string"), required: true)), Delete, "Delete objects", false, true, false));
+            ReadTools.Schema(ReadTools.P("refs", "array", "References to delete: entity:N, entity:A..B ranges, layer:N, part:N or mop:N.", items: ReadTools.ItemSchema("string"), required: true)), Delete, "Delete objects", false, true, false));
         session.Register(AgentTool.Sync("import_file",
             "Adds the content of a file to the open document in one undo step. Returns created entity references plus skipped/message (DXF) or warnings (Gerber). Gcode files are not accepted.",
             ReadTools.Schema(
                 ReadTools.P("path", ReadTools.Types("string", "array"), "File path; with format \"gerber\" an array of paths. Accepted: .dxf (entities go to the active layer), meshes (.stl .3ds .raw .step .stp) and bitmaps (.png .jpg .jpeg .bmp .gif).", items: ReadTools.ItemSchema("string"), required: true),
                 ReadTools.P("format", "string", "Set to \"gerber\" for Gerber/drill files; omit to infer the kind from the file extension.", ImportFormats)), ImportFile, "Import file", false, false, false));
         session.Register(new AgentTool("show", "Selects entities in the GUI and zooms to them. Returns the selected entity references.",
-            ReadTools.Schema(ReadTools.P("ids", "array", "Entity IDs to select and frame; omit to clear the selection.", items: ReadTools.ItemSchema("integer"))), (ctx, args) =>
+            ReadTools.Schema(ReadTools.P("ids", "array", "Entity IDs, entity:N references or entity:A..B ranges to select and frame; omit to clear the selection.", items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") })), (ctx, args) =>
             {
                 var entities = args["ids"] is null ? new List<Entity>() : Entities(ctx.Workspace, args, "ids");
                 ctx.Workspace.Select(entities);
                 if (entities.Count > 0) zoom?.Invoke(entities);
-                return Task.FromResult(new JsonObject { ["selected"] = new JsonArray(entities.Select(e => (JsonNode)$"entity:{e.Id}").ToArray()) });
+                return Task.FromResult(new JsonObject { ["selected"] = ReadTools.EntityRefList(entities.Select(e => e.Id)) });
             }, "Show objects", false, false, true));
     }
 
@@ -160,9 +160,18 @@ public static class CadTools
         {
             var kind = row.Name == "Primitive IDs" ? "entity" : "group";
             if (value is JsonArray a)
+            {
+                if (kind == "entity")
+                    return new JsonArray(a.SelectMany(x => ReadTools.ExpandEntityItem(x!)).Select(id => (JsonNode)JsonValue.Create(id.ToString())).ToArray());
                 return new JsonArray(a.Select(x => (JsonNode)JsonValue.Create(ReadTools.RefId(x!, kind).ToString())).ToArray());
+            }
             if (value is JsonValue v && v.TryGetValue<string>(out var s) && s.Contains(':'))
+            {
+                // WHAT: A single entity range in a MOP's Primitive IDs becomes the array of its IDs.
+                if (kind == "entity" && ReadTools.IsEntityRange(s))
+                    return new JsonArray(ReadTools.ExpandEntityItem(value).Select(id => (JsonNode)JsonValue.Create(id.ToString())).ToArray());
                 return JsonValue.Create(ReadTools.RefId(value, kind).ToString());
+            }
             return value;
         }
         if (row.Name is "Tool" or "Flat Clearing Tool" && value is JsonValue tv && tv.TryGetValue<string>(out var text))
@@ -318,14 +327,14 @@ public static class CadTools
                 var from = entities.ToDictionary(e => e.Id, e => ReadTools.LayerOf(ws, e).Id);
                 TreeCommands.MoveToLayer(ws, entities, layer);
                 result["layer"] = $"layer:{layer.Id}";
-                result["moved"] = new JsonArray(entities.Where(e => from[e.Id] != layer.Id).Select(e => (JsonNode)$"entity:{e.Id}").ToArray());
+                result["moved"] = ReadTools.EntityRefList(entities.Where(e => from[e.Id] != layer.Id).Select(e => e.Id));
                 break;
             }
             case "group":
             {
                 var entities = Entities(ws, p, "ids").GroupBy(e => e.Id).Select(g => g.First()).ToList();
                 result["ref"] = GroupCommands.Group(ws, entities) is { } g ? $"group:{g.Id}" : throw new ArgumentException("A group needs at least two entities.");
-                result["members"] = new JsonArray(entities.Select(e => (JsonNode)$"entity:{e.Id}").ToArray());
+                result["members"] = ReadTools.EntityRefList(entities.Select(e => e.Id));
                 break;
             }
             case "ungroup":
@@ -377,7 +386,16 @@ public static class CadTools
     {
         var ws = ctx.Workspace;
         var refs = args["refs"] as JsonArray ?? throw new ArgumentException("refs is required.");
-        var nodes = refs.Select(r => Node(ws, r!.GetValue<string>())).ToList();
+        var nodes = new List<object>();
+        foreach (var r in refs)
+        {
+            var reference = r!.GetValue<string>();
+            // WHAT: An entity range expands to its entity references before Node resolution, so a missing
+            // ID inside the range fails with that entity's missing error and nothing is deleted.
+            if (ReadTools.IsEntityRange(reference))
+                foreach (var id in ReadTools.ExpandEntityItem(r)) nodes.Add(Node(ws, $"entity:{id}"));
+            else nodes.Add(Node(ws, reference));
+        }
         if (nodes.Any(n => n is not (Entity or Layer or Part or Mop))) throw new ArgumentException("Only entities, layers, parts and MOPs can be deleted.");
         var before = Ids(ws);
         ws.DeleteEntities(nodes.OfType<Entity>());
@@ -458,15 +476,19 @@ public static class CadTools
         var now = Ids(ws);
         return new JsonObject
         {
-            ["created"] = new JsonArray(now.Except(before).Order().Select(i => (JsonNode)$"entity:{i}").ToArray()),
-            ["removed"] = new JsonArray(before.Except(now).Order().Select(i => (JsonNode)$"entity:{i}").ToArray()),
+            ["created"] = ReadTools.EntityRefList(now.Except(before).Order()),
+            ["removed"] = ReadTools.EntityRefList(before.Except(now).Order()),
         };
     }
 
     public static List<Entity> Entities(Workspace ws, JsonObject args, string key)
     {
         var ids = args[key] as JsonArray ?? throw new ArgumentException($"{key} is required.");
-        return ids.Select(i => ws.Drawing.FindEntity(ReadTools.RefId(i!, "entity")) ?? throw ReadTools.Missing($"entity:{i}")).ToList();
+        var entities = new List<Entity>();
+        foreach (var item in ids)
+            foreach (var id in ReadTools.ExpandEntityItem(item!))
+                entities.Add(ws.Drawing.FindEntity(id) ?? throw ReadTools.Missing($"entity:{id}"));
+        return entities;
     }
 
     private static double Num(JsonObject o, string key, double? fallback = null) =>

@@ -251,4 +251,40 @@ public class AgentReadToolsTests
         Assert.Equal(before, ws.Revision);
         Assert.False(ws.Undo.NextUndoName?.StartsWith("Agent") ?? false);
     }
+
+    private static string[] Format(params int[] ids) =>
+        ReadTools.EntityRefList(ids).AsArray().Select(x => (string)x!).ToArray();
+
+    [Fact]
+    public void EntityRefList_Runs()
+    {
+        Assert.Equal(new[] { "entity:1..3", "entity:5", "entity:7..10" }, Format(1, 2, 3, 5, 7, 8, 9, 10));
+        Assert.Equal(new[] { "entity:4", "entity:5" }, Format(4, 5));
+        Assert.Empty(Format());
+        Assert.Equal(new[] { "entity:5", "entity:4", "entity:3" }, Format(5, 4, 3));
+        Assert.Equal(new[] { "entity:1..3" }, Format(1, 2, 3));
+    }
+
+    [Fact]
+    public void ExpandEntityItem_Forms()
+    {
+        Assert.Equal(new[] { 3, 4, 5 }, ReadTools.ExpandEntityItem(JsonValue.Create("entity:3..5")!));
+        Assert.Equal(new[] { 7 }, ReadTools.ExpandEntityItem(JsonValue.Create("entity:7")!));
+        Assert.Equal(new[] { 7 }, ReadTools.ExpandEntityItem(JsonValue.Create(7)!));
+        var reversed = Assert.Throws<ArgumentException>(() => ReadTools.ExpandEntityItem(JsonValue.Create("entity:5..3")!));
+        Assert.Equal("Invalid entity range 'entity:5..3': expected entity:A..B with A <= B.", reversed.Message);
+        var nonInteger = Assert.Throws<ArgumentException>(() => ReadTools.ExpandEntityItem(JsonValue.Create("entity:a..5")!));
+        Assert.Equal("Invalid entity range 'entity:a..5': expected entity:A..B with A <= B.", nonInteger.Message);
+        var missingBound = Assert.Throws<ArgumentException>(() => ReadTools.ExpandEntityItem(JsonValue.Create("entity:5..")!));
+        Assert.Equal("Invalid entity range 'entity:5..': expected entity:A..B with A <= B.", missingBound.Message);
+    }
+
+    [Fact]
+    public async Task ListEntities_FilterIdsRange()
+    {
+        var (_, s, _, _, _) = Setup();
+        var r = await Call(s, "list_entities", Args("{\"filters\":{\"ids\":[\"entity:1..2\"]}}"));
+        Assert.Equal(2, (int)r["total"]!);
+        Assert.Equal(new[] { "entity:1", "entity:2" }, r["entities"]!.AsArray().Select(e => (string)e!["ref"]!).ToArray());
+    }
 }

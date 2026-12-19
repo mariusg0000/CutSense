@@ -23,14 +23,14 @@ public static class SvgTool
     {
         session.Register(ReadTools.Read("render_svg",
             "Renders the visible entities in a scope (or the given ids) as an SVG string in drawing units with Y up, for text-only clients. " +
-            "Parameters: scope (\"document\" by default, layer:N, group:N, part:N, mop:N or entity:N; ignored when ids is given), ids (entity IDs or entity:N references; overrides scope), " +
+            "Parameters: scope (\"document\" by default, layer:N, group:N, part:N, mop:N or entity:N; ignored when ids is given), ids (entity IDs, entity:N references or entity:A..B ranges; overrides scope), " +
             "labels (entity number labels, default true) and toolpaths (stored toolpaths of the scoped MOPs, default false). " +
             "Returns svg (the SVG markup; one group id=\"entity:N\" with data-layer=\"layer:M\" per entity, layer colours, non-scaling strokes, dashed toolpath rapids when toolpaths is true), " +
             "count (entities rendered) and bbox [minX,minY,minZ,maxX,maxY,maxZ] of the rendered entities (null when none are rendered). " +
             "At most 1000 visible entities are rendered; use a narrower scope or ids beyond that.",
             ReadTools.Schema(
                 ReadTools.P("scope", "string", "Scope: \"document\" (default), layer:N, group:N, part:N, mop:N or entity:N; ignored when ids is given.", def: "document"),
-                ReadTools.P("ids", "array", "Entity IDs or entity:N references to render; when present overrides scope.",
+                ReadTools.P("ids", "array", "Entity IDs, entity:N references or entity:A..B ranges to render; when present overrides scope.",
                     items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }),
                 ReadTools.P("labels", "boolean", "Draw the entity number at each entity's centre.", def: true),
                 ReadTools.P("toolpaths", "boolean", "Also draw the stored toolpaths of the scoped MOPs (rapids dashed).", def: false)),

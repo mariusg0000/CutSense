@@ -141,6 +141,26 @@ public class AgentSvgToolTests
     }
 
     [Fact]
+    public async Task IdsRange_RendersBothEntities()
+    {
+        var first = Rect();
+        var second = Rect(20);
+        var (_, s) = Setup(ws =>
+        {
+            ws.Drawing.AddEntity(first);
+            ws.Drawing.AddEntity(second);
+        });
+        var r = await Call(s, new JsonObject
+        {
+            ["ids"] = new JsonArray { $"entity:{first.Id}..{second.Id}" },
+        });
+        Assert.Equal(2, (int)r["count"]!);
+        var doc = SvgOf(r);
+        Assert.Single(Groups(doc, $"entity:{first.Id}"));
+        Assert.Single(Groups(doc, $"entity:{second.Id}"));
+    }
+
+    [Fact]
     public async Task LayerScope_OnlyThatLayer_UnknownScopeIsError()
     {
         var onDefault = Rect();

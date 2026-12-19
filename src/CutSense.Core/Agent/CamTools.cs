@@ -35,7 +35,7 @@ public static class CamTools
             ReadTools.Schema(
                 ReadTools.P("type", "string", "MOP type; NcFile cannot be created.", CreatableMopTypes, required: true),
                 ReadTools.P("part", "string", "Target part reference part:N; default the active part."),
-                ReadTools.P("sources", "array", "Source entity IDs.", items: ReadTools.ItemSchema("integer"), required: true),
+                ReadTools.P("sources", "array", "Source entity IDs, entity:N references or entity:A..B ranges.", items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }, required: true),
                 ReadTools.P("preset", "string", "Preset name to apply to the MOP."),
                 ReadTools.P("properties", "object", "MOP properties as in set_properties, e.g. {\"TargetDepth\":-3,\"Tool Number\":2}; preset also sets the Preset property.")), CreateMop, "Create machining operation", false, false, false));
         session.Register(AgentTool.Sync("tabs",

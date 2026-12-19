@@ -12,12 +12,7 @@ User (Romanian): "implementeaza toate 3" — the three improvements proposed fro
 - Project status development: no compatibility for the old list form.
 
 ## Tasks
-### [ ] 1. Compact entity reference lists — ranges in results, range form accepted in inputs
-- Scope: `src/CutSense.Core/Agent/CadTools.cs` (`Changes`, organize results `moved`/`members`, `Entities`, `Delete`), `src/CutSense.Core/Agent/ReadTools.cs` (`RefId` users: list_entities filter ids, group `members`, any other `$"entity:{..}"` list in results), `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`), tool and parameter descriptions mentioning entity lists; tests `tests/CutSense.Tests/AgentCadToolsTests.cs`, `AgentSessionTests.cs` (instructions literal), read tool tests as needed. Out: user_changes diff format, `affected` (already capped at 20), non-entity refs (group:, layer:, mop:).
-- One helper formats an entity ID sequence: runs of >= 3 consecutive ascending IDs (next = previous + 1) in list order → `entity:A..B`; others `entity:N`. One helper expands inputs: `entity:A..B` (A <= B) → A..B; malformed range (A > B, non-numeric) → ArgumentException naming the value. Inputs: every parameter taking entity IDs or entity refs (edit_entities/organize/show/measure/render_svg/screenshot `ids` via `CadTools.Entities`, list_entities filter `ids`, delete `refs`). Missing entity inside a range → existing missing-entity error naming that entity.
-- Instructions: one sentence (verbatim text chosen in contract) stating the range form in results and inputs.
-- Acceptance: create 1032 entities → created == ["entity:A..B"]; create 2 → two single refs; IDs [1,2,3,5,7,8,9,10] → ["entity:1..3","entity:5","entity:7..10"]; delete of a layer with 1032 entities → removed one range; organize group/move_to_layer large sets → ranges; delete refs ["entity:3..5"] deletes 3 entities; edit_entities move ids ["entity:3..5"] moves 3; list_entities filter ids with range; "entity:5..3" → error; range including a missing ID → missing-entity error, nothing changed; created order test (input order) still passes after expanding ranges.
-- Specs: agent-mcp.md "CAD tools", "Mutation feedback and document overview", "Server and transport" (references), "Server instructions".
+### [X] 1. Compact entity reference lists — results write runs of >= 3 consecutive IDs as entity:A..B; every entity ID input accepts ranges
 
 ### [ ] 2. create_entities from a JSON file (depends on 1)
 - Scope: `src/CutSense.Core/Agent/CadTools.cs` (`CreateEntities`, registration), `src/CutSense.Core/Agent/McpServer.cs` (`Instructions`); tests `AgentCadToolsTests.cs`, `AgentSessionTests.cs`.

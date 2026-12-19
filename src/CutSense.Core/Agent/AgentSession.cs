@@ -225,8 +225,7 @@ public sealed class AgentSession
             }
             list.Add(o);
         }
-        var selection = new JsonArray();
-        foreach (var e in Workspace.Selection) selection.Add($"entity:{e.Id}");
+        var selection = ReadTools.EntityRefList(Workspace.Selection.Select(e => e.Id));
         return new JsonObject { ["kind"] = "user_changes", ["changes"] = list, ["selection"] = selection };
     }
 

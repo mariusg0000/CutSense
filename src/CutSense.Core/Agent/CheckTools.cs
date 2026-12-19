@@ -22,9 +22,9 @@ public static class CheckTools
     public static void Register(AgentSession session)
     {
         session.Register(ReadTools.Read("measure",
-            "Measures entities by ids (entity ids or entity:N references). Returns count, bbox [minX,minY,minZ,maxX,maxY,maxZ], size [dx,dy,dz], center [x,y,z], length (sum of flattened outline lengths), area (sum of closed-outline areas, holes subtracted), closed_count, open_count, and entities [{ref,length,area,closed}] when at most 20 entities are measured.",
+            "Measures entities by ids (entity ids, entity:N references or entity:A..B ranges). Returns count, bbox [minX,minY,minZ,maxX,maxY,maxZ], size [dx,dy,dz], center [x,y,z], length (sum of flattened outline lengths), area (sum of closed-outline areas, holes subtracted), closed_count, open_count, and entities [{ref,length,area,closed}] when at most 20 entities are measured.",
             ReadTools.Schema(
-                ReadTools.P("ids", "array", "Entity IDs or entity:N references to measure.",
+                ReadTools.P("ids", "array", "Entity IDs, entity:N references or entity:A..B ranges to measure.",
                     items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }, required: true)),
             Measure, "Measure entities"));
         session.Register(ReadTools.Read("validate",

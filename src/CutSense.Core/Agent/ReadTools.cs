@@ -30,7 +30,7 @@ public static class ReadTools
         session.Register(Read("list_entities", "Lists entities in a scope, paged and optionally filtered (get_object returns long geometry whole). Returns total, page, page_size, page_count and the entities at the requested detail.",
             Schema(
                 P("scope", "string", "Scope: \"document\" (default), layer:N, group:N, part:N, mop:N or entity:N.", def: "document"),
-                P("filters", "object", "Filters: {type (entity type name or array of names), layer (layer:N or a layer id), group (group:N or a group id), visible (boolean), bbox [minX,minY,maxX,maxY], ids (array of entity IDs or entity:N references)}.") ,
+                P("filters", "object", "Filters: {type (entity type name or array of names), layer (layer:N or a layer id), group (group:N or a group id), visible (boolean), bbox [minX,minY,maxX,maxY], ids (array of entity IDs, entity:N references or entity:A..B ranges)}.") ,
                 P("detail", "string", "Detail: summary (identity and extents), medium (all properties; arrays over 8 items replaced by <name>Count), full (everything; in lists arrays over 200 items are cut and named under truncated).", DetailValues, def: "summary"),
                 P("page", "integer", "Page number, 1-based, clamped to the last page.", def: 1),
                 P("page_size", "integer", "Entities per page, clamped to 1..200.", def: PageSize)), ListEntities, "List entities"));
@@ -136,7 +136,7 @@ public static class ReadTools
                 ["active_part"] = d.Machining.ActivePart is { } ap ? $"part:{ap.Id}" : null,
             },
             ["active_layer"] = $"layer:{d.ActiveLayer.Id}",
-            ["selection"] = new JsonArray(ws.Selection.Select(e => (JsonNode)$"entity:{e.Id}").ToArray()),
+            ["selection"] = EntityRefList(ws.Selection.Select(e => e.Id)),
             ["documents"] = new JsonArray(new JsonObject { ["name"] = d.Name, ["active"] = true }),
         };
     }
@@ -209,7 +209,7 @@ public static class ReadTools
         }
         if (f["ids"] is JsonArray ids)
         {
-            var set = ids.Select(x => RefId(x!, "entity")).ToHashSet();
+            var set = ids.SelectMany(x => ExpandEntityItem(x!)).ToHashSet();
             entities = entities.Where(e => set.Contains(e.Id));
         }
         if (f["bbox"] is JsonArray b && b.Count == 4)
@@ -227,6 +227,53 @@ public static class ReadTools
     /// <summary>An ID given as a number or as a reference string such as "layer:2".</summary>
     internal static int RefId(JsonNode n, string kind) =>
         n is JsonValue v && v.TryGetValue<string>(out var s) ? (Split(s) is var (k, id) && k == kind ? id : throw new ArgumentException($"Expected a {kind} reference, got '{s}'.")) : n.GetValue<int>();
+
+    // WHAT: Entity references of an ID sequence in given order (no sorting, no dedup): a maximal run of
+    // 3 or more consecutive ascending IDs becomes one "entity:A..B" item, every other ID "entity:N".
+    public static JsonArray EntityRefList(IEnumerable<int> ids)
+    {
+        var list = ids.ToList();
+        var result = new JsonArray();
+        var i = 0;
+        while (i < list.Count)
+        {
+            var start = i;
+            while (i + 1 < list.Count && list[i + 1] == list[i] + 1) i++;
+            if (i - start + 1 >= 3) result.Add($"entity:{list[start]}..{list[i]}");
+            else for (var j = start; j <= i; j++) result.Add($"entity:{list[j]}");
+            i++;
+        }
+        return result;
+    }
+
+    // WHAT: Whether a string is an entity range reference "entity:A..B" (bounds not yet validated).
+    public static bool IsEntityRange(string s) =>
+        s.StartsWith("entity:", StringComparison.Ordinal) && s["entity:".Length..].Contains("..", StringComparison.Ordinal);
+
+    // WHAT: The entity IDs of one input item: a number, "entity:N", or "entity:A..B" expanded ascending.
+    // HOW: A malformed range (A > B, non-integer or missing bound) is an ArgumentException naming the
+    // value; any other string keeps RefId's error for a non-entity reference.
+    public static List<int> ExpandEntityItem(JsonNode item)
+    {
+        if (item is JsonValue v && v.TryGetValue<string>(out var s))
+        {
+            if (IsEntityRange(s))
+            {
+                var parts = s["entity:".Length..].Split("..");
+                if (parts.Length != 2 || !int.TryParse(parts[0], out var a) || !int.TryParse(parts[1], out var b) || a > b)
+                    throw new ArgumentException($"Invalid entity range '{s}': expected entity:A..B with A <= B.");
+                var ids = new List<int>();
+                for (var id = a; ; id++)
+                {
+                    ids.Add(id);
+                    if (id == b) break;
+                }
+                return ids;
+            }
+            return new List<int> { RefId(item, "entity") };
+        }
+        return new List<int> { item.GetValue<int>() };
+    }
 
     // ------------------------------------------------------------------ get_object
 
@@ -255,7 +302,7 @@ public static class ReadTools
             case "group":
                 var g = d.FindGroup(id) is { } found && d.GroupMembers(found).Any() ? found : throw Missing(reference);
                 var gj = new JsonObject { ["id"] = g.Id, ["name"] = g.Name };
-                gj["members"] = new JsonArray(d.GroupMembers(g).Select(e => (JsonNode)$"entity:{e.Id}").ToArray());
+                gj["members"] = EntityRefList(d.GroupMembers(g).Select(e => e.Id));
                 return Shape(reference, gj, detail, "name");
             case "part":
                 var part = d.Machining.Parts.FirstOrDefault(p => p.Id == id) ?? throw Missing(reference);
@@ -363,7 +410,7 @@ public static class ReadTools
         var d = ws.Drawing;
         var ctx = ws.ContextFor(part, mop);
         o["preset"] = mop.Preset;
-        o["sources"] = new JsonArray(mop.PrimitiveIds.Select(i => (JsonNode)$"entity:{i}").ToArray());
+        o["sources"] = EntityRefList(mop.PrimitiveIds);
         if (mop.GroupIds.Count > 0) o["source_groups"] = new JsonArray(mop.GroupIds.Select(i => (JsonNode)$"group:{i}").ToArray());
         var library = ctx.ToolLibraryName(d.Units);
         o["tool"] = $"tool:{library}/{ctx.ToolNumber}";

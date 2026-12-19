@@ -31,11 +31,11 @@ public partial class MainWindow
         CheckTools.Register(_agent);
         SvgTool.Register(_agent);
         _agent.Register(ReadTools.Read("screenshot", "PNG rendered offscreen with its own camera; the user's view is never changed. " +
-            "Parameters: ids (entity IDs as integers or entity:N references), frame (\"view\" to keep the user's framing at the requested size, \"all\" to fit the whole drawing, or \"ids\" to fit the ids entities; default \"ids\" when ids is given, else \"view\"), " +
+            "Parameters: ids (entity IDs as integers, entity:N references or entity:A..B ranges), frame (\"view\" to keep the user's framing at the requested size, \"all\" to fit the whole drawing, or \"ids\" to fit the ids entities; default \"ids\" when ids is given, else \"view\"), " +
             "highlight (draw the ids entities highlighted; default true when ids is given), annotate (draw coordinate ticks, origin, scale bar and, with labels, entity number labels; default true), labels (entity number labels when annotate is true; default true), size ([width,height] in pixels, default [1024,768], each side 64..2048). " +
             "Returns width, height, image_png (base64 PNG) and view {min_x, min_y, max_x, max_y, px_per_unit, units} with the visible model rectangle for a top orthographic view; otherwise view is null and projection is \"perspective\" or \"orthographic\". When annotate is true, also returns labeled (number of entity labels drawn; 0 when labels is false) and labels_omitted (true when labels were limited to the requested ids entities).",
             ReadTools.Schema(
-                ReadTools.P("ids", "array", "Entity IDs (integers) or entity:N references to frame and optionally highlight.",
+                ReadTools.P("ids", "array", "Entity IDs (integers), entity:N references or entity:A..B ranges to frame and optionally highlight.",
                     items: new JsonObject { ["type"] = ReadTools.Types("integer", "string") }),
                 ReadTools.P("frame", "string", "Framing: \"view\" (the user's framing), \"all\" (whole drawing) or \"ids\" (the ids entities); default \"ids\" when ids is given, else \"view\".", ScreenshotFrames),
                 ReadTools.P("highlight", "boolean", "Highlight the ids entities; default true when ids is given, otherwise nothing is highlighted."),
